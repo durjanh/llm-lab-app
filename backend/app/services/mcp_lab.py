@@ -115,4 +115,5 @@ class McpLab:
                 messages.append({"role": "user", "content": results})
             else:
                 steps.append({"kind": "answer", "text": "(Stopped after the maximum number of steps.)"})
-        return {"steps": steps, "cost": round(cost, 5), "spent_usd": round(self.spend.spent_usd, 4)}
+        return {"steps": steps, "cost": round(cost, 5), "spent_usd": round(self.spend.spent_usd, 4),
+                "tools": [{"name": t["name"], "reads": t["name"] in read_only} for t in tools]}

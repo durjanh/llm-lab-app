@@ -27,7 +27,7 @@ def info(service: CodingService = Depends(coding)) -> dict[str, Any]:
 def run(body: CodingRun, service: CodingService = Depends(coding)) -> StreamingResponse:
     """One request to the agent; every call, diff, prompt and to-do list is streamed as it happens."""
     return StreamingResponse(service.run(body.prompt.strip(), body.session_id, body.mode, body.model,
-                                         [m.model_dump() for m in body.memory]), **NDJSON)
+                                         [m.model_dump() for m in body.memory], system=body.system.strip()), **NDJSON)
 
 
 @router.post("/coding/sdk-run", dependencies=[Depends(require_budget)])
@@ -45,7 +45,7 @@ def approve(body: ApproveRequest, service: CodingService = Depends(coding)) -> d
 @router.post("/coding/sessions")
 def create(body: CodingSession, service: CodingService = Depends(coding)) -> dict[str, Any]:
     """A session before its first request: the practice project, or an empty workspace for your own files."""
-    return service.create(body.workspace, [m.model_dump() for m in body.memory])
+    return service.create(body.workspace, [m.model_dump() for m in body.memory], body.system.strip())
 
 
 @router.post("/coding/sessions/{session_id}/files")

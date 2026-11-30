@@ -523,3 +523,24 @@ def test_the_same_harness_runs_on_a_gpt_deployment(tmp_path: Path, monkeypatch) 
     assert refused.status_code in (400, 422)
     unknown = client.post("/api/coding/run", json={"prompt": "x", "mode": "default", "model": "gpt-9"}, headers=LAB)
     assert unknown.status_code == 400 and "gpt-5.4-mini" in unknown.json()["error"]["message"]
+
+
+def test_a_custom_system_prompt_is_added_to_the_agent(tmp_path: Path) -> None:
+    """You give the agent standing instructions; they ride in its system prompt, after the project's own."""
+    fake = Scripted([reply(text("Understood."))])
+    client = lab(tmp_path, fake)
+    persona = "You are Scout. Always explain your reasoning in one sentence before each change."
+    out = events(client, {"prompt": "Say hello.", "mode": "plan", "system": persona})
+    system = fake.requests[0]["system"][0]["text"]
+    assert persona in system and "Money is `decimal.Decimal`" in system  # the project's own instructions remain
+    # The same session reuses the persona; a later request does not need to resend it.
+    sid = out[-1]["state"]["session_id"]
+    fake.replies.append(reply(text("Still Scout.")))
+    events(client, {"prompt": "Carry on.", "session_id": sid, "mode": "plan", "system": "ignored on an existing session"})
+    assert "ignored on an existing session" not in fake.requests[-1]["system"][0]["text"]
+    assert persona in fake.requests[-1]["system"][0]["text"]
+    # The 'Your files' path makes the session before the first request, so the persona attaches there too.
+    made = client.post("/api/coding/sessions", json={"workspace": "files", "system": persona}, headers=LAB).json()
+    fake.replies.append(reply(text("Hello from files.")))
+    events(client, {"prompt": "Hi.", "session_id": made["session_id"], "mode": "plan"})
+    assert persona in fake.requests[-1]["system"][0]["text"]

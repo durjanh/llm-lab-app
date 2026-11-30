@@ -507,11 +507,13 @@ class CodingRun(BaseModel):
     session_id: str | None = Field(default=None, max_length=40)
     mode: Literal["default", "accept_edits", "plan", "bypass", "auto"] = "default"
     memory: list[MemoryMount] = Field(default_factory=list, max_length=8)  # only when this starts a new session
+    system: str = Field(default="", max_length=4000)  # extra standing instructions, applied when a session starts
 
 
 class CodingSession(BaseModel):
     workspace: Literal["practice", "files"] = "practice"
     memory: list[MemoryMount] = Field(default_factory=list, max_length=8)
+    system: str = Field(default="", max_length=4000)  # standing instructions, applied when the session starts
 
 
 class CodingSdkRun(ModelChoice):

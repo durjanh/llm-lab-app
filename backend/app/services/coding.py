@@ -86,7 +86,7 @@ class CodingService:
 
     # ----- sessions -----
     def _session(self, session_id: str | None, model: str, workspace: str = "practice",
-                 memory: list[dict[str, Any]] | None = None) -> Session:
+                 memory: list[dict[str, Any]] | None = None, system: str = "") -> Session:
         with self._lock:
             if session_id and session_id in self.sessions:
                 return self.sessions[session_id]
@@ -102,6 +102,8 @@ class CodingService:
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_text(text, encoding="utf-8")
             s = Session(sid, folder, C.CodingAgent(self.claude.client, model, folder), workspace, mounts=mounts)
+            if system:  # the person's own standing instructions, added once when the session starts
+                s.agent.system += "\n\n" + system
             if mounts:
                 s.agent.system += memory_note(mounts, session_label(sid))
             if any(m["access"] == "read_write" for m in mounts):
@@ -218,10 +220,10 @@ class CodingService:
         return {"path": ws.rel(p), "content": data.decode("utf-8", errors="replace"),
                 "original": ws.original.get(ws.rel(p))}
 
-    def create(self, workspace: str, memory: list[dict[str, Any]] | None = None) -> dict[str, Any]:
-        """A session before its first request, so files can be added to it. Memory stores attach here, as in
-        Managed Agents: at the start of a session only."""
-        return self.state(self._session(None, DEFAULT_MODEL, workspace, memory).id)
+    def create(self, workspace: str, memory: list[dict[str, Any]] | None = None, system: str = "") -> dict[str, Any]:
+        """A session before its first request, so files can be added to it. Memory stores and standing instructions
+        attach here, as in Managed Agents: at the start of a session only."""
+        return self.state(self._session(None, DEFAULT_MODEL, workspace, memory, system).id)
 
     def add_file(self, session_id: str, name: str, content: bytes) -> dict[str, Any]:
         """Puts a file in inputs/ and tells the agent at its next request. The file counts as part of the starting
@@ -268,9 +270,9 @@ class CodingService:
 
     # ----- the hand-built harness -----
     def run(self, prompt: str, session_id: str | None, mode: str, model: str | None,
-            memory: list[dict[str, Any]] | None = None) -> Iterator[str]:
+            memory: list[dict[str, Any]] | None = None, system: str = "") -> Iterator[str]:
         model = self._model(model)
-        s = self._session(session_id, model, memory=memory)
+        s = self._session(session_id, model, memory=memory, system=system)
         if not s.lock.acquire(blocking=False):
             raise ApiError(409, "busy", "The agent is still working on the last request.")
         run = Run(self.approval_timeout_s)

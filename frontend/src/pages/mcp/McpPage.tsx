@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import McpFlow, { buildFlow } from './McpFlow';
 import { CodeBlock } from '@/components/CodeBlock';
 import { modelName, modelNameStart } from '@/lib/models';
 import { mcpLabService, statusService, type LiveStatus, type McpExchange, type McpStep } from '@/services';
@@ -7,21 +8,57 @@ import './mcp.css';
 // Ready-made requests for the live server. Each is a real MCP JSON-RPC method with its params.
 const REQUESTS: { id: string; label: string; method: string; params: unknown }[] = [
   { id: 'list', label: 'List the tools (tools/list)', method: 'tools/list', params: {} },
-  { id: 'search', label: 'Search engagements', method: 'tools/call', params: { name: 'search_engagements', arguments: { query: '', status: 'all', limit: 2 } } },
-  { id: 'get', label: 'Get one engagement', method: 'tools/call', params: { name: 'get_engagement', arguments: { engagement_id: 'ENG-104' } } },
-  { id: 'missing', label: 'Get an id that does not exist', method: 'tools/call', params: { name: 'get_engagement', arguments: { engagement_id: 'ENG-999' } } },
+  {
+    id: 'search',
+    label: 'Search engagements',
+    method: 'tools/call',
+    params: { name: 'search_engagements', arguments: { query: '', status: 'all', limit: 2 } },
+  },
+  {
+    id: 'get',
+    label: 'Get one engagement',
+    method: 'tools/call',
+    params: { name: 'get_engagement', arguments: { engagement_id: 'ENG-104' } },
+  },
+  {
+    id: 'missing',
+    label: 'Get an id that does not exist',
+    method: 'tools/call',
+    params: { name: 'get_engagement', arguments: { engagement_id: 'ENG-999' } },
+  },
   {
     id: 'write',
     label: 'Log a risk (writes)',
     method: 'tools/call',
     params: {
       name: 'log_risk',
-      arguments: { engagement_id: 'ENG-104', title: 'Legal team on leave until December', severity: 'high', owner: 'Priya Shah', idempotency_key: 'page-0001-abcd' },
+      arguments: {
+        engagement_id: 'ENG-104',
+        title: 'Legal team on leave until December',
+        severity: 'high',
+        owner: 'Priya Shah',
+        idempotency_key: 'page-0001-abcd',
+      },
     },
   },
-  { id: 'bad', label: 'Break the input schema', method: 'tools/call', params: { name: 'search_engagements', arguments: { limit: 500 } } },
-  { id: 'resource', label: 'Read a resource (resources/read)', method: 'resources/read', params: { uri: 'engagement://ENG-101/brief' } },
-  { id: 'prompt', label: 'Get a prompt (prompts/get)', method: 'prompts/get', params: { name: 'weekly_update', arguments: { engagement_id: 'ENG-101' } } },
+  {
+    id: 'bad',
+    label: 'Break the input schema',
+    method: 'tools/call',
+    params: { name: 'search_engagements', arguments: { limit: 500 } },
+  },
+  {
+    id: 'resource',
+    label: 'Read a resource (resources/read)',
+    method: 'resources/read',
+    params: { uri: 'engagement://ENG-101/brief' },
+  },
+  {
+    id: 'prompt',
+    label: 'Get a prompt (prompts/get)',
+    method: 'prompts/get',
+    params: { name: 'weekly_update', arguments: { engagement_id: 'ENG-101' } },
+  },
 ];
 
 const TASKS = [
@@ -78,7 +115,11 @@ export default function McpPage() {
     mcpLabService
       .info()
       .then(setInfo)
-      .catch(() => setProblem('The lab backend is not running, or is older than this page. Start or restart it: python -m backend --budget 1'));
+      .catch(() =>
+        setProblem(
+          'The lab backend is not running, or is older than this page. Start or restart it: python -m backend --budget 1',
+        ),
+      );
   }, []);
 
   return (
@@ -97,15 +138,22 @@ export default function McpPage() {
         <div className="mc-grid">
           <div className="card">
             <h3>Tools</h3>
-            <p className="small">Functions the <b>model</b> decides to call, such as search or log a risk. Each has a name, a description and a JSON schema.</p>
+            <p className="small">
+              Functions the <b>model</b> decides to call, such as search or log a risk. Each has a name, a description
+              and a JSON schema.
+            </p>
           </div>
           <div className="card">
             <h3>Resources</h3>
-            <p className="small">Data the <b>person or app</b> chooses to attach, by URI, such as a one-page brief of an engagement.</p>
+            <p className="small">
+              Data the <b>person or app</b> chooses to attach, by URI, such as a one-page brief of an engagement.
+            </p>
           </div>
           <div className="card">
             <h3>Prompts</h3>
-            <p className="small">Starting messages the <b>person</b> picks, which show up as slash commands in Claude Code.</p>
+            <p className="small">
+              Starting messages the <b>person</b> picks, which show up as slash commands in Claude Code.
+            </p>
           </div>
           <div className="card">
             <h3>Transports</h3>
@@ -124,10 +172,11 @@ export default function McpPage() {
         <h2>Design decisions</h2>
         <ol className="mc-design">
           <li>
-            <b>Write tools for the model, like an API for a new colleague.</b> Few tools, each a whole task. Clear names and
-            descriptions with examples. Constrained inputs, enforced before your code runs. With a plain tools list, every
-            tool's description is in Claude's context on every request, so fewer, better tools beat many small ones.
-            Clients such as Claude Code can defer MCP tools behind a tool search, sending only names until one is needed.
+            <b>Write tools for the model, like an API for a new colleague.</b> Few tools, each a whole task. Clear names
+            and descriptions with examples. Constrained inputs, enforced before your code runs. With a plain tools list,
+            every tool's description is in Claude's context on every request, so fewer, better tools beat many small
+            ones. Clients such as Claude Code can defer MCP tools behind a tool search, sending only names until one is
+            needed.
           </li>
           <li>
             <b>Keep results small.</b> Search returns summaries and the detail is one call away. Page long lists with an
@@ -140,12 +189,13 @@ export default function McpPage() {
           <li>
             <b>Say what changes data, and make writes safe to retry.</b> Annotations hint which tools are read-only or
             writing, so the client can ask a person first. They are hints: a client should not trust them from a server
-            it does not trust. Scopes on the server and policy in the client do the enforcing. An idempotency key stops a retried call from logging a risk twice.
+            it does not trust. Scopes on the server and policy in the client do the enforcing. An idempotency key stops
+            a retried call from logging a risk twice.
           </li>
           <li>
             <b>Host it stateless, authenticate every request.</b> Any copy of the server can answer any request, so it
-            scales behind a load balancer. Bearer tokens carry scopes (read, write), and a token issued for another server
-            is refused.
+            scales behind a load balancer. Bearer tokens carry scopes (read, write), and a token issued for another
+            server is refused.
           </li>
         </ol>
         <CodeBlock html={esc(SERVER_CODE)} />
@@ -165,7 +215,9 @@ export default function McpPage() {
             <tbody>
               <tr>
                 <td>Claude Code</td>
-                <td>Claude Code, from <code>.mcp.json</code> or a plugin</td>
+                <td>
+                  Claude Code, from <code>.mcp.json</code> or a plugin
+                </td>
                 <td>Developers' own tools, shared with the team in the repo</td>
               </tr>
               <tr>
@@ -191,22 +243,23 @@ export default function McpPage() {
         <h2>When a backend calls the server</h2>
         <ul className="mc-design">
           <li>
-            <b>As itself</b> (a report job, an internal service): the OAuth client credentials grant. It gets a short-lived
-            token for the server's URL with only the scopes it needs. On Azure a managed identity needs no secret; on AWS
-            read the secret from Secrets Manager with the service's IAM role.
+            <b>As itself</b> (a report job, an internal service): the OAuth client credentials grant. It gets a
+            short-lived token for the server's URL with only the scopes it needs. On Azure a managed identity needs no
+            secret; on AWS read the secret from Secrets Manager with the service's IAM role.
           </li>
           <li>
             <b>For a signed-in user:</b> never forward the user's token. Exchange it (token exchange, or On-Behalf-Of in
-            Entra) for one meant for the MCP server that still names the user, so the server can apply that user's access.
+            Entra) for one meant for the MCP server that still names the user, so the server can apply that user's
+            access.
           </li>
           <li>
-            <b>Through the MCP connector:</b> your backend passes a short-lived, read-only token in each request, and the
-            toolset allowlists only the tools that integration needs.
+            <b>Through the MCP connector:</b> your backend passes a short-lived, read-only token in each request, and
+            the toolset allowlists only the tools that integration needs.
           </li>
         </ul>
         <p className="small muted">
-          The code is in <code>examples/mcp/</code>: the server, tests, a harness with approvals, the connector example and a
-          README with the full design notes. It uses the MCP Python SDK 2.x.
+          The code is in <code>examples/mcp/</code>: the server, tests, a harness with approvals, the connector example
+          and a README with the full design notes. It uses the MCP Python SDK 2.x.
         </p>
       </section>
     </main>
@@ -281,14 +334,23 @@ function RawCalls({ url, tokens }: { url?: string; tokens?: Record<string, strin
           <button className="btn primary" disabled={!url || busy} onClick={() => void send()}>
             {busy ? 'Sending…' : 'Send'}
           </button>
-          <button className="btn small" disabled={busy} onClick={() => void mcpLabService.reset().then(() => setNote('Back to the sample data.'))}>
+          <button
+            className="btn small"
+            disabled={busy}
+            onClick={() => void mcpLabService.reset().then(() => setNote('Back to the sample data.'))}
+          >
             Reset data
           </button>
         </div>
         <label className="small muted">
           params for <code>{method}</code>
         </label>
-        <textarea className="mc-body" rows={Math.min(12, body.split('\n').length + 1)} value={body} onChange={(e) => setBody(e.target.value)} />
+        <textarea
+          className="mc-body"
+          rows={Math.min(12, body.split('\n').length + 1)}
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+        />
         {note && <p className="small muted">{note}</p>}
         {exchange && (
           <div className="mc-wire">
@@ -327,6 +389,7 @@ function AskClaude({ status }: { status: LiveStatus | null }) {
   const [model, setModel] = useState('');
   const [allowWrites, setAllowWrites] = useState(false);
   const [steps, setSteps] = useState<McpStep[]>([]);
+  const [tools, setTools] = useState<{ name: string; reads: boolean }[]>([]);
   const [cost, setCost] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
@@ -337,13 +400,16 @@ function AskClaude({ status }: { status: LiveStatus | null }) {
   }, [status]);
 
   async function ask() {
+    if (busy) return; // one run at a time, so two results never mix
     setBusy(true);
     setProblem('');
     setSteps([]);
+    setTools([]);
     setCost(null);
     try {
       const r = await mcpLabService.ask(task, allowWrites, model);
       setSteps(r.steps);
+      setTools(r.tools ?? []); // an older backend may not send them; the flow still works
       setCost(r.cost);
     } catch (err) {
       setProblem((err as Error).message);
@@ -351,6 +417,8 @@ function AskClaude({ status }: { status: LiveStatus | null }) {
       setBusy(false);
     }
   }
+
+  const messages = useMemo(() => buildFlow(steps, tools), [steps, tools]);
 
   return (
     <section>
@@ -367,7 +435,8 @@ function AskClaude({ status }: { status: LiveStatus | null }) {
             ))}
           </select>
           <label className="small">
-            <input type="checkbox" checked={allowWrites} onChange={(e) => setAllowWrites(e.target.checked)} /> Allow writes
+            <input type="checkbox" checked={allowWrites} onChange={(e) => setAllowWrites(e.target.checked)} /> Allow
+            writes
           </label>
           <button className="btn primary" disabled={!ready || busy || !task.trim()} onClick={() => void ask()}>
             {busy ? `${modelNameStart(model)} is working…` : `Ask ${modelName(model)}`}
@@ -382,8 +451,11 @@ function AskClaude({ status }: { status: LiveStatus | null }) {
           ))}
         </div>
         <textarea className="mc-body" rows={2} value={task} onChange={(e) => setTask(e.target.value)} />
-        {!ready && status && <p className="small muted">{status.reason ?? 'Live Claude needs the lab backend and an API key.'}</p>}
+        {!ready && status && (
+          <p className="small muted">{status.reason ?? 'Live Claude needs the lab backend and an API key.'}</p>
+        )}
         {problem && <p className="small mc-problem">{problem}</p>}
+        {steps.length > 0 && <McpFlow messages={messages} />}
         {steps.length > 0 && (
           <div className="mc-steps">
             {steps.map((s, i) =>
@@ -393,7 +465,11 @@ function AskClaude({ status }: { status: LiveStatus | null }) {
                     <code>
                       {s.tool}({JSON.stringify(s.input)})
                     </code>
-                    {s.writes || s.declined ? <span className="mc-tag write">writes</span> : <span className="mc-tag">reads</span>}
+                    {s.writes || s.declined ? (
+                      <span className="mc-tag write">writes</span>
+                    ) : (
+                      <span className="mc-tag">reads</span>
+                    )}
                     {s.declined && <span className="mc-tag err">declined by the harness</span>}
                     {!s.declined && s.is_error && <span className="mc-tag err">error</span>}
                   </summary>

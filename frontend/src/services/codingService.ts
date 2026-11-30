@@ -105,7 +105,7 @@ export class CodingService {
     return this.client.get('/api/coding/info');
   }
   run(
-    body: { prompt: string; session_id?: string; mode: CodingMode; model?: string; memory?: MemoryMount[] },
+    body: { prompt: string; session_id?: string; mode: CodingMode; model?: string; memory?: MemoryMount[]; system?: string },
     onEvent: (e: CodingEvent) => void,
     signal?: AbortSignal,
   ): Promise<void> {
@@ -131,8 +131,8 @@ export class CodingService {
     return this.client.get(`/api/coding/sessions/${sessionId}/file`, { params: { path } });
   }
   /** A session before its first request. Memory stores attach here, at the start of a session only. */
-  create(workspace: CodingWorkspace, memory: MemoryMount[] = []): Promise<CodingState> {
-    return this.client.post('/api/coding/sessions', { workspace, memory });
+  create(workspace: CodingWorkspace, memory: MemoryMount[] = [], system = ''): Promise<CodingState> {
+    return this.client.post('/api/coding/sessions', { workspace, memory, system });
   }
   addFile(sessionId: string, file: File): Promise<CodingState> {
     const form = new FormData();

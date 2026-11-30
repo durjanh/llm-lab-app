@@ -166,6 +166,7 @@ export default function CodingAgentPage() {
   // Memory stores to mount when the next session starts (they attach at the start of a session only).
   const [stores, setStores] = useState<MemoryStoreSummary[]>([]);
   const [mounts, setMounts] = useState<MemoryMount[]>([]);
+  const [system, setSystem] = useState(''); // standing instructions, applied when a new session starts
   const [sdkDiff, setSdkDiff] = useState('');
   const [tab, setTab] = useState<'changes' | 'files'>('changes');
   const [file, setFile] = useState<{ path: string; content: string; image?: string } | null>(null);
@@ -368,10 +369,11 @@ export default function CodingAgentPage() {
     toolCount.current = 0;
     try {
       const memory = viaSdk || session.current ? undefined : await liveMounts();
+      const extra = !viaSdk && !session.current && system.trim() ? system.trim() : undefined;
       if (viaSdk) await svc.sdkRun({ prompt, mode, model }, (e) => onEvent(e, true, started), ctl.signal);
       else
         await svc.run(
-          { prompt, mode, model, session_id: session.current, memory },
+          { prompt, mode, model, session_id: session.current, memory, system: extra },
           (e) => onEvent(e, false, started),
           ctl.signal,
         );
@@ -386,7 +388,7 @@ export default function CodingAgentPage() {
   /** The session for Your files is made before the first request, so files can go into it. */
   async function sessionForFiles(): Promise<string> {
     if (session.current) return session.current;
-    const st = await svc.create('files', await liveMounts());
+    const st = await svc.create('files', await liveMounts(), system.trim());
     session.current = st.session_id;
     setState(st);
     return st.session_id;
@@ -548,6 +550,17 @@ export default function CodingAgentPage() {
         <button className="btn small" onClick={newSession}>
           New session
         </button>
+      </div>
+      <div className="cg-bar cg-system small">
+        <label htmlFor="cg-system">System prompt</label>
+        <textarea
+          id="cg-system"
+          value={system}
+          rows={2}
+          placeholder="Optional standing instructions (the agent's persona and rules), applied when a new session starts. Add a memory store below so it keeps what it learns."
+          disabled={!!state || sdk || busy || items.length > 0}
+          onChange={(e) => setSystem(e.target.value)}
+        />
       </div>
       {stores.length > 0 && (
         <div className="cg-bar cg-memory small">

@@ -32,7 +32,11 @@ export class McpLabService {
     return this.client.post('/api/mcp-lab/reset', {});
   }
 
-  ask(task: string, allowWrites: boolean, model?: string): Promise<{ steps: McpStep[]; cost: number }> {
+  ask(
+    task: string,
+    allowWrites: boolean,
+    model?: string,
+  ): Promise<{ steps: McpStep[]; cost: number; tools: { name: string; reads: boolean }[] }> {
     return this.client.post('/api/mcp-lab/ask', { task, allow_writes: allowWrites, ...(model ? { model } : {}) });
   }
 
@@ -62,7 +66,13 @@ export class McpLabService {
       const v = r.headers.get(h);
       if (v) shown[h] = v;
     }
-    return { request: { url, headers, body }, status: r.status, headers: shown, body: parsed, ms: Math.round(performance.now() - started) };
+    return {
+      request: { url, headers, body },
+      status: r.status,
+      headers: shown,
+      body: parsed,
+      ms: Math.round(performance.now() - started),
+    };
   }
 }
 

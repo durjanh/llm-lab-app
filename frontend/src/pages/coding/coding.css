@@ -305,3 +305,16 @@
   font: inherit;
   padding: 1px 4px;
 }
+
+.page-coding .cg-system {
+  align-items: flex-start;
+}
+
+.page-coding .cg-system textarea {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 6px 8px;
+  resize: vertical;
+}

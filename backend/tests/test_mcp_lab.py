@@ -89,3 +89,6 @@ def test_claude_uses_the_tools_and_writes_only_when_allowed(tmp_path: Path, allo
         results = claude.requests[1]["messages"][-1]["content"]
         assert [x["type"] for x in results] == ["tool_result", "tool_result"]
         assert r.json()["cost"] > 0
+        tools = r.json()["tools"]
+        assert {t["name"] for t in tools} == {"search_engagements", "get_engagement", "log_risk"}
+        assert next(t for t in tools if t["name"] == "log_risk")["reads"] is False
