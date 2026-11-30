@@ -1,0 +1,105 @@
+/* Cowork: a folder, a task, the changes reviewed. */
+
+.lab main.page-cowork {
+  max-width: 1200px;
+}
+.page-cowork .card + .card,
+.page-cowork .cw-layout + .card {
+  margin-top: 16px;
+}
+.page-cowork .card > h2:first-child {
+  margin-top: 0;
+}
+.page-cowork .cw-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 16px;
+}
+@media (max-width: 800px) {
+  .page-cowork .cw-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.page-cowork .cw-folders,
+.page-cowork .cw-sessions,
+.page-cowork .cw-changes {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+}
+.page-cowork .cw-folders {
+  max-height: 260px;
+  overflow: auto;
+}
+.page-cowork .link {
+  border: 0;
+  background: none;
+  color: var(--brand);
+  cursor: pointer;
+  padding: 2px 0;
+  font: inherit;
+  text-align: left;
+}
+.page-cowork .cw-permission {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--brand);
+  border-radius: 10px;
+}
+.page-cowork .cw-templates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.page-cowork .chip {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface2);
+  color: inherit;
+  padding: 4px 10px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+.page-cowork textarea {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 8px;
+}
+.page-cowork .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+}
+.page-cowork .cw-progress {
+  font-size: 13px;
+  max-height: 280px;
+  overflow: auto;
+  padding-left: 20px;
+}
+.page-cowork .cw-badge,
+.page-cowork .cw-waiting {
+  color: #b45309;
+  font-weight: 600;
+}
+.page-cowork .cw-badge {
+  margin-left: 6px;
+  font-size: 12px;
+}
+.page-cowork .cw-added {
+  color: #15803d;
+}
+.page-cowork .cw-edited {
+  color: #b45309;
+}
+.page-cowork .cw-deleted {
+  color: #b91c1c;
+}
+.page-cowork .cw-changes pre {
+  font-size: 12px;
+  overflow: auto;
+  max-height: 260px;
+}

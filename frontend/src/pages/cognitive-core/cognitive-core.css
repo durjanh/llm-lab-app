@@ -118,3 +118,6 @@
   font-size: 13px;
   margin-top: 4px;
 }
+.page-cognitive-core .card > h2:first-child {
+  margin-top: 0;
+}

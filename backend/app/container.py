@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from .gateways.agent_framework import AgentFramework, FrameworkAgents
@@ -41,7 +42,9 @@ from .services.image_to_3d import ImageTo3DService
 from .services.lora import LoraService
 from .services.planning_patterns import PlanningPatternsService
 from .services.cognitive_core import CognitiveCoreService
+from .services.cowork import CoworkService
 from .gateways.core_model import CoreModel
+from .services.pentest import PentestService
 from .services.red_team import RedTeamService
 from .services.vectordb import VectorDbService
 from .gateways.pgvector import PgVector
@@ -149,6 +152,7 @@ class Container:
     failover: FailoverGateway  # every page's model calls, failing over across the catalog
     planning_patterns: PlanningPatternsService
     cognitive_core: CognitiveCoreService
+    pentest: PentestService
     red_team: RedTeamService
     token_counter: TokenCounterService
     local_embeddings: LocalEmbedder
@@ -184,6 +188,8 @@ class Container:
     control_layer: ControlLayerService | None = None
     # The shopping assistant: an invented shop on the pgvector database, with per-shopper row-level security.
     shop: ShopService | None = None
+    # Cowork: an agent that works on a folder on this machine, on the assistant's engine, with changes reviewed.
+    cowork: CoworkService | None = None
 
     def lifecycle(self) -> list[Hook]:
         """What starts with the app and stops with it. Deck and harness runs end at once, so their streams close and
@@ -193,6 +199,9 @@ class Container:
         hooks = [Hook("Runs in progress", stop=self._end_runs)]
         if self.shop is not None:
             hooks.append(Hook("The shop's import and embedding worker", start=self.shop.start, stop=self.shop.shutdown))
+        if self.cowork is not None:
+            hooks.append(Hook("Cowork's scheduled tasks", start=self.cowork.start_scheduler,
+                              stop=self.cowork.stop_scheduler))
         hooks.append(Hook("Voice replies", stop=self.voice_agent.shutdown))
         return hooks
 
@@ -268,6 +277,9 @@ class Container:
                                         settings.aftercare_callback_url, settings.medassist_phone_token,
                                         spoken_date_reader(claude), line_missing, archive, translate,
                                         settings.medassist_phone_language)
+        assistant = AssistantService(claude, spend, registry, streamer, ChatStore(settings.generated_dir / "assistant"),
+                                     settings, McpServers(settings.generated_dir / "assistant" / "mcp.json",
+                                                          StreamableHttpMcp(), {settings.port, *settings.extra_ports}))
         return cls(
             settings=settings,
             spend=spend,
@@ -332,7 +344,8 @@ class Container:
             code_graph=CodeGraphService(claude, spend, settings.generated_dir / "code-graph"),
             whiteboard=WhiteboardService(claude, spend, imagegen),
             brain=BrainCheckService(claude, spend, settings.generated_dir / "brain-check"),
-            scans=ScanService(claude, spend),
+            scans=ScanService(claude, spend, CoreModel(settings.medical_model, settings.local_url)),
+            pentest=PentestService(claude, spend, settings.pentest_targets, streamer),
             red_team=RedTeamService(claude, spend, settings.generated_dir / "red-team", streamer),
             tabular=TabularService(claude, spend, settings.generated_dir / "tabular", streamer),
             lora=LoraService(settings.generated_dir / "lora", streamer),
@@ -353,9 +366,8 @@ class Container:
             coding=CodingService(claude, spend, registry, streamer, settings.generated_dir / "coding-agent", gpt=gpt,
                                  memory=memory_stores,
                                  run_budget_usd=settings.run_budget_usd, approval_timeout_s=settings.approval_timeout_s),
-            assistant=AssistantService(claude, spend, registry, streamer, ChatStore(settings.generated_dir / "assistant"),
-                                       settings, McpServers(settings.generated_dir / "assistant" / "mcp.json",
-                                                            StreamableHttpMcp(), {settings.port, *settings.extra_ports})),
+            assistant=assistant,
+            cowork=CoworkService(assistant, settings.generated_dir / "cowork", Path.home(), [ROOT]),
             software_factory=SoftwareFactoryService(claude, spend, registry, streamer,
                                                     settings.generated_dir / "software-factory", settings, gpt=gpt),
             searchlab=SearchLabService(tools, search, understanding, spend, settings.generated_dir / "search"),

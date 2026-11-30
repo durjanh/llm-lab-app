@@ -538,6 +538,40 @@
 
 **What I built:** a backend that streams four patterns in parallel against one tool set, with step caps (14 model calls, 24 for plan and execute) and a budget per run.
 
+## Cowork (`/cowork`)
+**In one line:** an agent that works on a folder on your own machine, as Anthropic's Cowork and OpenAI's ChatGPT Work do, with every change reviewed before it reaches the folder, backups, undo and scheduled tasks.
+
+**Key terms**
+- **Folder permission**: read or edit, once or always; hidden, settings and credential folders are never offered.
+- **Working on a copy**: the agent edits a copy in the sandbox, so its commands never run next to the real files or the backend's keys.
+- **Change review**: added, edited and deleted files with their diffs; only what the person approves is written back.
+- **Conflict**: a file the person changed while the agent worked is left alone, never overwritten.
+
+**Questions they could ask**
+- **Q:** How is this different from a chat assistant?
+  **A:** It works on your files rather than files you upload: it reads a whole folder, makes and edits documents, spreadsheets and decks in place, and runs on a schedule. The risk is the same reason it is useful, so it never writes on its own: every change is shown, chosen, backed up and undoable.
+- **Q:** How would you make an agent safe on someone's own files?
+  **A:** Least access (one folder, read or edit, once or always), work on a copy in a sandbox, a reviewed change set instead of direct writes, a backup of everything replaced or deleted, conflict detection by hash, and scheduled runs that wait for review instead of applying.
+
+**What I built:** a service on the assistant's engine that copies a folder into the agent's workspace, diffs the result by hash, writes back chosen changes with backups and undo, and runs scheduled tasks from the app's lifecycle, with its page.
+
+## Predicting Cancer Risk from Images (`/risk-prediction`)
+**In one line:** how an image-based cancer risk model is judged, on an invented cohort of 20,000 women in the browser: the horizon trap, screening by risk, calibration at another hospital, and results by group.
+
+**Key terms**
+- **Risk prediction, not detection**: the model reads mammograms called normal and is trained on whether cancer was diagnosed in the years after.
+- **Time-dependent AUC**: the score for cancers within one, three or five years, against women with none.
+- **Calibration**: whether a predicted 4% really means 4%; recalibration fixes the level at a new site but not the ranking.
+- **Women screened per cancer found**: the number that decides whether screening by risk is worth it.
+
+**Questions they could ask**
+- **Q:** Is "predicts cancer three years in advance" true?
+  **A:** Partly, and the horizon matters. Some cancers found in the first year were already on the image and missed, so a model that spots them looks predictive when it is detecting. On the page, missed cancers lift the one-year AUC from about 0.70 to 0.89 while the five-year AUC barely moves. Ask for three- and five-year results, or the first year left out.
+- **Q:** What would you check before using such a model?
+  **A:** That it beats the questionnaire models already in use on the same women; external validation at other hospitals and scanners, with calibration as well as AUC; results by density, age and ethnicity with the number of cancers behind each; a trial showing that screening by risk helps; and clearance as a medical device, with a clinician accountable.
+
+**What I built:** a seeded cohort simulation in TypeScript with AUC by rank, calibration by tenths, a screening policy and recalibration, each covered by tests.
+
 ## The Cognitive Core (`/cognitive-core`)
 **In one line:** Andrej Karpathy's idea that a small model which reasons and uses tools could replace a big one that memorises, tested: two models, three setups each, ten questions marked by code, then distillation in the browser.
 

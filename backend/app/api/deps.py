@@ -70,6 +70,8 @@ from ..services.status import StatusService
 from ..services.video_translate import VideoTranslateService
 from ..services.planning_patterns import PlanningPatternsService
 from ..services.cognitive_core import CognitiveCoreService
+from ..services.cowork import CoworkService
+from ..services.pentest import PentestService
 from ..services.red_team import RedTeamService
 from ..services.shop import ShopService
 
@@ -92,6 +94,10 @@ def cognitive_core(c: Container = Depends(container)) -> CognitiveCoreService:
 
 def red_team(c: Container = Depends(container)) -> RedTeamService:
     return c.red_team
+
+
+def pentest(c: Container = Depends(container)) -> PentestService:
+    return c.pentest
 
 
 def messages_service(c: Container = Depends(container)) -> MessagesService:
@@ -364,3 +370,9 @@ def shop(c: Container = Depends(container)) -> ShopService:
     if c.shop is None:
         raise ApiError(503, "unavailable", "The shop is not set up in this server.")
     return c.shop
+
+
+def cowork(c: Container = Depends(container)) -> CoworkService:
+    if c.cowork is None:
+        raise ApiError(503, "not_configured", "Cowork is not set up on this server.")
+    return c.cowork

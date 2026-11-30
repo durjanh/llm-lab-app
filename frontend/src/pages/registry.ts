@@ -91,6 +91,7 @@ export const MENU_COLUMNS: Partial<Record<(typeof GROUPS)[number], Record<string
     ],
     'Agents to try': [
       'assistant',
+      'cowork',
       'shop-assistant',
       'coding',
       'software-factory',
@@ -119,6 +120,7 @@ export const MENU_COLUMNS: Partial<Record<(typeof GROUPS)[number], Record<string
       'multicloud',
       'brain-check',
       'scans',
+      'risk-prediction',
       'gaze-pointer',
       'storewatch',
       'digital-teammate',
@@ -385,6 +387,15 @@ export const PAGES: PageDef[] = [
     group: 'Building',
     bodyClass: 'lab',
     Component: lazy(() => import('./shop-assistant/ShopAssistantPage')),
+  },
+  {
+    id: 'cowork',
+    path: '/cowork',
+    title: 'Cowork: an Agent on Your Own Folder',
+    label: 'Cowork',
+    group: 'Building',
+    bodyClass: 'lab',
+    Component: lazy(() => import('./cowork/CoworkPage')),
   },
   {
     id: 'assistant',
@@ -703,6 +714,15 @@ export const PAGES: PageDef[] = [
     group: 'Building',
     bodyClass: 'lab',
     Component: lazy(() => import('./brain-check/BrainCheckPage')),
+  },
+  {
+    id: 'risk-prediction',
+    path: '/risk-prediction',
+    title: 'Predicting Cancer Risk from Images',
+    label: 'Cancer risk from images',
+    group: 'Building',
+    bodyClass: 'lab',
+    Component: lazy(() => import('./risk-prediction/RiskPredictionPage')),
   },
   {
     id: 'scans',
@@ -1126,6 +1146,15 @@ export const PAGES: PageDef[] = [
     group: 'Quality and safety',
     bodyClass: 'lab',
     Component: lazy(() => import('./red-team/RedTeamPage')),
+  },
+  {
+    id: 'pentest',
+    path: '/pentest',
+    title: 'Authorised Web Assessment',
+    label: 'Web assessment',
+    group: 'Quality and safety',
+    bodyClass: 'lab',
+    Component: lazy(() => import('./pentest/PentestPage')),
   },
   {
     id: 'prompt-caching',

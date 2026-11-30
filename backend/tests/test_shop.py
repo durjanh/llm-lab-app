@@ -1289,3 +1289,16 @@ def test_batch_progress_reaches_the_state_file_at_most_once_a_second(tmp_path):
     importer._written_at = 0.0
     importer._save(progress=True, cursor=15000)
     assert json.loads(path.read_text())["cursor"] == 15000
+
+
+def test_the_shop_dependency_is_unavailable_when_the_shop_is_not_set_up(tmp_path: Path) -> None:
+    """Found by the coverage gate: the 503 branch for a server with no shop configured was never exercised."""
+    import dataclasses
+
+    from backend.app.api import deps
+
+    container = create_app(Settings(port=8000, budget_usd=5.0, frontend_dist=tmp_path, models_dir=tmp_path / "none",
+                                    generated_dir=tmp_path / "generated"), client=Fake([])).state.container
+    with pytest.raises(shop_module.ApiError) as err:
+        deps.shop(dataclasses.replace(container, shop=None))
+    assert err.value.status == 503

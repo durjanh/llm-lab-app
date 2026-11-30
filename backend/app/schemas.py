@@ -87,12 +87,14 @@ class BrainFinish(ModelChoice):
     risks: dict[str, Literal["yes", "no", "unsure"]] = Field(default_factory=dict)
 
 
-class ScanRead(ModelChoice):
+class ScanRead(BaseModel):
+    model: str | None = Field(default=None, max_length=80)  # the lab's models or the medical one: checked by the service
     image: str = Field(min_length=100, max_length=7_200_000)  # a PNG, JPEG or WebP picture of the scan, base64
     note: str = Field(default="", max_length=1500)
 
 
-class ScanAsk(ModelChoice):
+class ScanAsk(BaseModel):
+    model: str | None = Field(default=None, max_length=80)
     question: str = Field(min_length=1, max_length=1000)
     reading: dict[str, Any]
     image: str | None = Field(default=None, max_length=7_200_000)

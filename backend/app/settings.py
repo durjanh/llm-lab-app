@@ -41,10 +41,12 @@ class Settings:
     # with your Azure login; empty means Claude only.
     azure_openai_endpoint: str = ""
     azure_openai_deployments: tuple[str, ...] = ()
+    pentest_targets: tuple[str, ...] = ()  # hosts the operator owns and may run the assessment against
     azure_openai_embedding_deployment: str = ""
     # An open embedding model on the local server (Docker Model Runner), offered on the embeddings page. Empty: off.
     local_embed_model: str = ""
     core_model: str = ""
+    medical_model: str = ""
     pgvector_url: str = ""
     local_openai_url: str = "http://localhost:12434/engines/v1"
     local_url: str = "http://localhost:12434/anthropic"
@@ -134,9 +136,11 @@ class Settings:
             azure_speech_fallback_resource_id=env.azure_speech_fallback_resource_id,
             azure_openai_endpoint=env.azure_openai_endpoint,
             azure_openai_deployments=env.azure_openai_deployments,
+            pentest_targets=env.pentest_targets,
             azure_openai_embedding_deployment=env.azure_openai_embedding_deployment,
             local_embed_model=env.local_embed_model,
             core_model=env.core_model,
+            medical_model=env.medical_model,
             pgvector_url=env.pgvector_url,
             local_openai_url=env.local_openai_url,
             local_url=env.local_url,

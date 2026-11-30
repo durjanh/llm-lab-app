@@ -1,4 +1,24 @@
 import './index.css';
+import { CARDS, type Section } from './cards';
+
+/** The cards kept as data in cards.ts, after the hand-written ones of the same section. */
+function Cards({ section }: { section: Section }) {
+  return (
+    <>
+      {CARDS[section].map((c) => (
+        <a key={c.path} className="lab-card" href={c.path}>
+          <span className="num">{c.num}</span>
+          <h3>{c.title}</h3>
+          <p>{c.text}</p>
+          <span className="decides">
+            <b>Helps you decide:</b> {c.decides}
+          </span>
+          <span className="dl">{c.needs}</span>
+        </a>
+      ))}
+    </>
+  );
+}
 
 export default function IndexPage() {
   return (
@@ -7,8 +27,9 @@ export default function IndexPage() {
         <div className="kicker">LLM Lab for AI engineers</div>
         <h1>See how large language models work, then build with them better</h1>
         <p className="lede">
-          Eighteen hands-on labs plus an animated transformer explainer. Each one runs real models or real arithmetic in
-          your browser, explains one mechanism, and ends with the engineering decisions it should change in your code.
+          About 120 hands-on labs plus an animated transformer explainer. Each one runs real models or real arithmetic
+          in your browser, explains one mechanism, and ends with the engineering decisions it should change in your
+          code.
         </p>
         <div className="note" style={{ marginTop: '14px' }}>
           <b>How to run it.</b> Build the React frontend once with <code>npm run build</code> in <code>frontend/</code>,
@@ -293,9 +314,10 @@ export default function IndexPage() {
           </span>
           <span className="dl">No download; the exercises need Python</span>
         </a>{' '}
+        <Cards section="Foundations" />
       </div>
       <h2>Building</h2>
-      <p className="muted">The three patterns most LLM features are made of.</p>
+      <p className="muted">The patterns most LLM features are made of, and agents built from them to try.</p>
       <div className="labs">
         <a className="lab-card" href="/prompting">
           <span className="num">Lab 3</span>
@@ -344,6 +366,30 @@ export default function IndexPage() {
             <b>Helps you decide:</b> when a small local model with retrieval is enough, and when you need a big one.
           </span>
           <span className="dl">Needs the backend and the small local model</span>
+        </a>{' '}
+        <a className="lab-card" href="/risk-prediction">
+          <span className="num">Lab 60</span>
+          <h3>Cancer risk from images</h3>
+          <p>
+            An invented cohort of 20,000 women: the one-year trap behind &ldquo;predicts cancer years in advance&rdquo;,
+            screening by risk, calibration at another hospital, and results for every group.
+          </p>
+          <span className="decides">
+            <b>Helps you decide:</b> what to ask of a medical risk model before trusting it.
+          </span>
+          <span className="dl">No download</span>
+        </a>{' '}
+        <a className="lab-card" href="/cowork">
+          <span className="num">Lab 61</span>
+          <h3>Cowork</h3>
+          <p>
+            An agent on a folder on your own machine: it works on a copy, you review every change, backups and undo keep
+            your files safe, and tasks can run on a schedule.
+          </p>
+          <span className="decides">
+            <b>Helps you decide:</b> how far to let an agent into your own files, and with what safeguards.
+          </span>
+          <span className="dl">Needs the backend and the sandbox</span>
         </a>{' '}
         <a className="lab-card" href="/context-engineering">
           <span className="num">Lab 15</span>
@@ -614,18 +660,6 @@ export default function IndexPage() {
           </span>
           <span className="dl">Needs the backend and an AI Services resource</span>
         </a>{' '}
-        <a className="lab-card" href="/ai-103">
-          <span className="num">Lab 44</span>
-          <h3>AI-103 exam map</h3>
-          <p>
-            Every skill in Microsoft's AI-103 study guide, with where to practise it here: the six labs built for the
-            exam and the earlier ones that cover the rest.
-          </p>
-          <span className="decides">
-            <b>Helps you decide:</b> what to study for AI-103, and where to try each skill.
-          </span>
-          <span className="dl">Nothing: a map</span>
-        </a>{' '}
         <a className="lab-card" href="/mlops">
           <span className="num">Lab 53</span>
           <h3>MLOps</h3>
@@ -662,6 +696,7 @@ export default function IndexPage() {
           </span>
           <span className="dl">No download</span>
         </a>{' '}
+        <Cards section="Building" />
       </div>
       <h2>Quality and safety</h2>
       <p className="muted">How to know a change helped, when to trust an answer, and how to stay safe.</p>
@@ -707,6 +742,7 @@ export default function IndexPage() {
           </span>
           <span className="dl">No download; live mode optional</span>
         </a>
+        <Cards section="Quality and safety" />
       </div>
       <h2>Cost and operations</h2>
       <p className="muted">Where the time and money go, and how to spend less of both.</p>
@@ -774,6 +810,24 @@ export default function IndexPage() {
           </span>
           <span className="dl">No download</span>
         </a>{' '}
+        <Cards section="Cost and operations" />
+      </div>
+      <h2>Certification</h2>
+      <p className="muted">Each exam's objectives, with where to practise them here.</p>
+      <div className="labs">
+        <a className="lab-card" href="/ai-103">
+          <span className="num">Lab 44</span>
+          <h3>AI-103 exam map</h3>
+          <p>
+            Every skill in Microsoft's AI-103 study guide, with where to practise it here: the six labs built for the
+            exam and the earlier ones that cover the rest.
+          </p>
+          <span className="decides">
+            <b>Helps you decide:</b> what to study for AI-103, and where to try each skill.
+          </span>
+          <span className="dl">Nothing: a map</span>
+        </a>{' '}
+        <Cards section="Certification" />
       </div>
       <h2>Decision cheat sheet</h2>
       <p>Common problems, the first thing to try, and where to see why it works.</p>

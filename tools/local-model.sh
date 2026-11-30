@@ -10,6 +10,7 @@
 #   ./tools/local-model.sh --remove   delete the model's files (about 7 GB)
 #   ./tools/local-model.sh --embed    pull an open embedding model too, for the embeddings page, and check it answers
 #   ./tools/local-model.sh --core     pull the small "cognitive core" model for /cognitive-core, and check it answers
+#   ./tools/local-model.sh --medical  pull MedGemma 4B, trained on medical images, for /scan-explainer (3.3 GB)
 #
 # The model is LLM_LAB_LOCAL_MODEL from the environment or .env, or Qwen 3.5 9B. Another one from Docker Hub's ai/
 # namespace works the same way: `docker model search <name>` lists them; choose one that can call tools.
@@ -24,6 +25,8 @@ EMBED_MODEL="${LLM_LAB_LOCAL_EMBED_MODEL:-$(sed -n 's/^LLM_LAB_LOCAL_EMBED_MODEL
 EMBED_MODEL="${EMBED_MODEL:-ai/nomic-embed-text-v1.5}"
 CORE_MODEL="${LLM_LAB_CORE_MODEL:-$(sed -n 's/^LLM_LAB_CORE_MODEL=//p' .env 2>/dev/null | tail -1)}"
 CORE_MODEL="${CORE_MODEL:-ai/qwen3.5:0.8b-q4_K_XL}"  # Qwen 3.5 0.8B: the same family as the default, a tenth the size
+MEDICAL_MODEL="${LLM_LAB_MEDICAL_MODEL:-$(sed -n 's/^LLM_LAB_MEDICAL_MODEL=//p' .env 2>/dev/null | tail -1)}"
+MEDICAL_MODEL="${MEDICAL_MODEL:-ai/medgemma:4b}"  # Google's MedGemma: X-rays, skin, pathology and eye images
 PORT="${PORT:-12434}"
 # The context: LLM_LAB_LOCAL_CONTEXT from the environment or .env, the same setting the lab reads to know how much it can
 # send, or 100k. Agent pages send long prompts (instructions, tools, history, screenshots); the server's default is
@@ -34,8 +37,8 @@ CONTEXT="${CONTEXT:-102400}"
 case "${1:-}" in
   --stop) docker model unload "$MODEL"; exit 0 ;;
   --remove) docker model rm "$MODEL"; exit 0 ;;
-  --embed|--core|"") ;;
-  *) sed -n '2,18p' "$0"; exit 1 ;;
+  --embed|--core|--medical|"") ;;
+  *) sed -n '2,19p' "$0"; exit 1 ;;
 esac
 
 if ! docker model status >/dev/null 2>&1; then
@@ -47,7 +50,8 @@ if ! docker model status >/dev/null 2>&1; then
   }
 fi
 
-if [ "${1:-}" = "--core" ]; then
+if [ "${1:-}" = "--core" ] || [ "${1:-}" = "--medical" ]; then
+  [ "$1" = "--medical" ] && CORE_MODEL="$MEDICAL_MODEL"  # the same pull and check, for the medical model
   docker model pull "$CORE_MODEL"
   echo "Checking it answers..."
   reply=$(curl -sf "http://localhost:$PORT/anthropic/v1/messages" -H 'content-type: application/json' \
@@ -56,7 +60,7 @@ if [ "${1:-}" = "--core" ]; then
     echo "No answer on http://localhost:$PORT. Check that host-side TCP support is on in Docker Desktop's AI settings." >&2
     exit 1
   }
-  echo "$reply" | python3 -c 'import json, sys; print("Core model says:", "".join(b.get("text", "") for b in json.load(sys.stdin)["content"]))'
+  echo "$reply" | python3 -c 'import json, sys; print("Model says:", "".join(b.get("text", "") for b in json.load(sys.stdin)["content"]))'
   exit 0
 fi
 

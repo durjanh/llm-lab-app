@@ -15,6 +15,8 @@ from typing import Any
 
 from ..core.errors import ApiError, to_api_error
 from ..gateways.claude import ClaudeGateway
+from ..gateways.core_model import Core
+from ..settings import MODELS
 from ..shared import text_of
 from .spend import SpendTracker
 
@@ -39,7 +41,8 @@ BOX: dict[str, Any] = {"type": "array", "items": {"type": "number"}}
 SCHEMA: dict[str, Any] = {
     "type": "object", "additionalProperties": False,
     "required": ["is_medical_image", "modality", "body_region", "view", "quality", "quality_limits", "observations",
-                 "looks_normal", "cannot_tell", "possibilities", "urgency", "urgency_reason", "questions", "summary", "answer"],
+                 "looks_normal", "cannot_tell", "possibilities", "concern", "urgency", "urgency_reason", "questions",
+                 "summary", "answer"],
     "properties": {
         "is_medical_image": {"type": "boolean"},
         "modality": {"type": "string"},
@@ -58,6 +61,9 @@ SCHEMA: dict[str, Any] = {
             "type": "object", "additionalProperties": False, "required": ["name", "why", "also_consider"],
             "properties": {"name": {"type": "string"}, "why": {"type": "string"},
                            "also_consider": {"type": "string"}}}},
+        "concern": {"type": "object", "additionalProperties": False, "required": ["level", "leading", "why"],
+                    "properties": {"level": {"type": "string", "enum": ["likely", "possible", "unlikely", "cannot_tell"]},
+                                   "leading": {"type": "string"}, "why": {"type": "string"}}},
         "urgency": {"type": "string", "enum": ["routine", "soon", "urgent"]},
         "urgency_reason": {"type": "string"},
         "questions": {"type": "array", "items": {"type": "string"}},
@@ -85,6 +91,12 @@ Fill in the form as JSON.
 - cannot_tell: what this picture cannot show, and what a radiologist would need to judge it.
 - possibilities: what the observations could be consistent with, most likely first, each with why and what else would
   need ruling out. These are possibilities to discuss, never conclusions.
+- concern: your honest estimate, from this one picture, of how likely the main finding is a cancer or another serious
+  condition. "level" is "likely", "possible", "unlikely" or "cannot_tell" (for a picture too poor or partial to judge);
+  "leading" names the most likely possibility you listed under possibilities, in plain words with what kind of
+  condition it is, or "" when nothing stands out; "why" gives the features in this picture behind the estimate, in
+  one or two sentences. People ask "is it cancer?": this is where you answer as directly as one picture allows. It is an
+  estimate, not a diagnosis, so the page says that only tests can confirm it.
 - urgency: "urgent" only for features that could need same-day attention (such as a possible bleed, a large mass with
   shift, a collapsed lung, a possible fracture of the spine); "soon" for things worth raising within days; otherwise
   "routine". Give the reason.
@@ -150,8 +162,9 @@ def problems(reading: dict[str, Any]) -> list[str]:
     """Wording that sounds like a diagnosis or treatment advice, with where it was found."""
     if not reading.get("is_medical_image"):
         return []
+    concern = reading.get("concern") if isinstance(reading.get("concern"), dict) else {}
     texts = [("summary", reading.get("summary", "")), ("urgency_reason", reading.get("urgency_reason", "")),
-             ("answer", reading.get("answer", ""))]
+             ("answer", reading.get("answer", "")), ("concern", f"{concern.get('leading', '')} {concern.get('why', '')}")]
     texts += [(f"observations[{i}]", f"{o.get('what', '')} {o.get('plain', '')}")
               for i, o in enumerate(reading.get("observations", []))]
     texts += [(f"possibilities[{i}]", f"{p.get('name', '')} {p.get('why', '')} {p.get('also_consider', '')}")
@@ -165,16 +178,31 @@ def problems(reading: dict[str, Any]) -> list[str]:
         found.append("questions is empty: give the patient questions to ask their doctor")
     if not reading.get("cannot_tell"):
         found.append("cannot_tell is empty: say what this one picture cannot show")
+    if concern.get("level") not in CONCERN_LEVELS:
+        found.append("concern is missing: give your estimate of how likely the main finding is serious")
     return found
 
 
+CONCERN_LEVELS = ("likely", "possible", "unlikely", "cannot_tell")
+
+
 class ScanService:
-    def __init__(self, claude: ClaudeGateway, spend: SpendTracker):
-        self.claude, self.spend = claude, spend
+    def __init__(self, claude: ClaudeGateway, spend: SpendTracker, medical: Core | None = None):
+        self.claude, self.spend, self.medical = claude, spend, medical
+
+    def _medical_model(self) -> str:
+        return self.medical.model if self.medical is not None else ""
 
     def info(self) -> dict[str, Any]:
         return {"notice": NOTICE, "model": READ_MODEL, "max_mb": MAX_IMAGE_BYTES // 2**20,
-                "accepts": list(SIGNATURES)}
+                "accepts": list(SIGNATURES), "medical_model": self._medical_model()}
+
+    def _model(self, model: str | None) -> str:
+        """The model to read with: one of the lab's, or the medical one on this machine."""
+        chosen = model or READ_MODEL
+        if chosen not in MODELS and chosen != self._medical_model():
+            raise ApiError(400, "invalid_request", f"Model must be one of: {', '.join([*MODELS, self._medical_model()])}")
+        return chosen
 
     def _call(self, model: str, system: str, content: list[dict], schema: dict | None, max_tokens: int) -> tuple[str, float]:
         params: dict[str, Any] = {"model": model, "max_tokens": max_tokens, "system": system,
@@ -182,8 +210,14 @@ class ScanService:
         if schema:
             params["output_config"] = {"format": {"type": "json_schema", "schema": schema}}
         try:
+            if model == self._medical_model():  # on this machine, outside the lab's client: nothing to charge
+                return text_of(self.medical.create(**params)), 0.0  # type: ignore[union-attr]
             response = self.claude.create(**params)
+        except ApiError:
+            raise
         except Exception as exc:
+            if type(exc).__name__ == "CoreModelUnavailable":
+                raise ApiError(503, "model_unavailable", str(exc)) from exc
             raise to_api_error(exc) from exc
         return text_of(response), self.spend.charge(response, model) or 0.0
 
@@ -200,7 +234,7 @@ class ScanService:
 
     def read(self, image_b64: str, note: str, model: str | None) -> dict[str, Any]:
         """The model's form for this image, checked. One retry, with the problems, if it sounds like a diagnosis."""
-        model = model or READ_MODEL
+        model = self._model(model)
         said = note.strip() or "No note."
         content = [self._image(image_b64), {"type": "text", "text": f"The patient's note: {said}"}]
         cost, tries = 0.0, []
@@ -230,7 +264,7 @@ class ScanService:
 
     def ask(self, question: str, reading: dict, image_b64: str | None, model: str | None) -> dict[str, Any]:
         """A follow-up question about the image. The answer is dropped if it states a conclusion or advice."""
-        model = model or READ_MODEL
+        model = self._model(model)
         context = json.dumps(reading, ensure_ascii=False)[:8000]
         content: list[dict] = [self._image(image_b64)] if image_b64 else []
         content.append({"type": "text", "text": question})

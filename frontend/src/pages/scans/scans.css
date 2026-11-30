@@ -181,3 +181,48 @@
   color: #111827;
   font-size: 11px;
 }
+
+.page-scans .sc-take {
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.page-scans .sc-camera {
+  position: relative; /* holds the hidden input */
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.page-scans .sc-camera input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.page-scans .sc-camera:focus-within {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.page-scans .sc-concern {
+  border-left: 4px solid var(--muted);
+  padding: 8px 12px;
+  border-radius: 0 8px 8px 0;
+  background: var(--surface2);
+  margin: 8px 0;
+}
+.page-scans .sc-concern p {
+  margin: 4px 0 0;
+}
+.page-scans .sc-concern.likely {
+  border-left-color: #dc2626;
+}
+.page-scans .sc-concern.possible {
+  border-left-color: #d97706;
+}
+.page-scans .sc-concern.unlikely {
+  border-left-color: #16a34a;
+}

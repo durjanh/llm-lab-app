@@ -45,11 +45,11 @@ function normal(r: () => number): number {
 
 function pick(r: () => number, shares: number[]): number {
   let x = r();
-  for (let i = 0; i < shares.length; i++) {
+  for (let i = 0; i < shares.length - 1; i++) {
     if (x < shares[i]) return i;
     x -= shares[i];
   }
-  return shares.length - 1;
+  return shares.length - 1; // the last category takes what is left, rounding included
 }
 
 export interface Woman {
@@ -189,9 +189,17 @@ export function policy(women: Woman[], model: Model, topShare: number): Policy {
 }
 
 /** Five-year AUC for each density category: does the model work as well for every group? */
-export function aucByDensity(women: Woman[], model: Model): { density: string; auc: number; women: number }[] {
+export function aucByDensity(
+  women: Woman[],
+  model: Model,
+): { density: string; auc: number; women: number; cancers: number }[] {
   return DENSITY.map((d, i) => {
     const group = women.filter((w) => w.density === i);
-    return { density: d, auc: aucWithin(group, model, YEARS), women: group.length };
+    return {
+      density: d,
+      auc: aucWithin(group, model, YEARS),
+      women: group.length,
+      cancers: group.filter((w) => w.year > 0).length,
+    };
   });
 }

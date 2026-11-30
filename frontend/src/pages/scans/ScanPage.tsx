@@ -3,7 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { VoiceComposer } from '@/components/voice/VoiceComposer';
 import { isLocalModel, startingModel } from '@/lib/models';
-import { scanService, type ScanInfo, type ScanMark, type ScanResult } from '@/services/scanService';
+import { scanService, type ConcernLevel, type ScanInfo, type ScanMark, type ScanResult } from '@/services/scanService';
 import { statusService } from '@/services/statusService';
 import './scans.css';
 
@@ -18,6 +18,19 @@ interface Picture {
   url: string;
   name: string;
   shrunk: boolean;
+}
+
+/** The model's estimate, as the headline a person reads first. */
+export const CONCERN_HEADLINE: Record<ConcernLevel, string> = {
+  likely: 'Likely to be a cancer or another serious condition',
+  possible: 'Possibly a cancer or another serious condition',
+  unlikely: 'Unlikely to be a cancer or another serious condition',
+  cannot_tell: 'This picture cannot tell whether it is serious',
+};
+
+/** The picture in a paste (a screenshot of a scan, say), or null when the clipboard holds no image. */
+export function pastedImage(data: DataTransfer | null): File | null {
+  return Array.from(data?.files ?? []).find((f) => f.type.startsWith('image/')) ?? null;
 }
 
 /** Reads a picture file; shrinks it to at most MAX_EDGE on its long side so it fits the upload limit. */
@@ -97,19 +110,35 @@ export default function ScanPage() {
     if (answers.length) lastAnswer.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [answers.length]);
 
+  // A screenshot of a scan can be pasted anywhere on the page (Ctrl or Cmd + V), as well as dropped or chosen; a paste
+  // into a text box stays text. One listener, which always calls the current choose() through a ref.
+  const chooseRef = useRef(choose);
+  chooseRef.current = choose;
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const target = e.target instanceof Element ? e.target : null; // a paste on the window itself has no element
+      if (target?.closest('input, textarea, [contenteditable="true"]')) return;
+      const file = pastedImage(e.clipboardData);
+      if (file) void chooseRef.current(file);
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, []);
+
   useEffect(() => {
     Promise.all([scanService.info(), statusService.status()])
       .then(([i, s]) => {
         const offered = s.models || [];
         setInfo(i);
-        setModels(offered);
+        // The medical model, trained on medical images, is offered first when it is set up on this machine.
+        setModels(i.medical_model ? [i.medical_model, ...offered] : offered);
         setModel(offered.includes(i.model) ? i.model : startingModel(s.default_model, offered));
       })
       .catch((err) => setError(errorText(err)));
   }, []);
 
   async function choose(file: File | undefined) {
-    if (!file) return;
+    if (!file || busy) return; // a new picture mid-read would get the old picture's reading
     setError('');
     try {
       setPicture(await toPicture(file, (info?.max_mb ?? 5) * 2 ** 20));
@@ -164,9 +193,9 @@ export default function ScanPage() {
       <div className="kicker">Building · Scan explainer</div>
       <h1>Understand a scan before you see the doctor</h1>
       <p className="lede">
-        Upload a picture of an X-ray, a CT or MRI slice, an ultrasound or a photograph taken for a doctor. A model that
-        reads images describes what it can see, says how sure it is, and suggests questions to ask. It does not
-        diagnose: code checks the wording, and decides the notices you see.
+        Upload, photograph or paste a picture of an X-ray, a CT or MRI slice, an ultrasound or a photograph taken for a
+        doctor. A model that reads images describes what it can see, says how sure it is, and suggests questions to ask.
+        It does not diagnose: code checks the wording, and decides the notices you see.
       </p>
       {info && <p className="sc-notice small">{info.notice}</p>}
       {error && <p className="sc-bad small">{error}</p>}
@@ -186,7 +215,12 @@ export default function ScanPage() {
               void choose(e.dataTransfer.files[0]);
             }}
           >
-            <input type="file" accept={TYPES.join(',')} onChange={(e) => void choose(e.target.files?.[0])} />
+            <input
+              type="file"
+              accept={TYPES.join(',')}
+              disabled={busy}
+              onChange={(e) => void choose(e.target.files?.[0])}
+            />
             {picture ? (
               <span className="sc-figure">
                 <img src={picture.url} alt="The uploaded scan" />
@@ -205,6 +239,21 @@ export default function ScanPage() {
               </>
             )}
           </label>
+          <div className="sc-row sc-take small">
+            {/* On a phone this opens the camera: photograph the scan, or the screen it is shown on. */}
+            <label className="sc-camera">
+              <input
+                type="file"
+                accept={TYPES.join(',')}
+                capture="environment"
+                disabled={busy}
+                aria-label="Take a photo of a scan"
+                onChange={(e) => void choose(e.target.files?.[0])}
+              />
+              Take a photo of a scan
+            </label>
+            <span className="muted">or paste a screenshot (Ctrl or ⌘ + V)</span>
+          </div>
           {picture && (
             <p className="small muted">
               {picture.name}
@@ -228,7 +277,13 @@ export default function ScanPage() {
                   <option key={m} value={m}>
                     {m}
                     {m === info?.model ? ' (most capable)' : ''}
-                    {m.startsWith('gpt-') ? ' (Azure OpenAI)' : isLocalModel(m) ? ' (local, free)' : ''}
+                    {m === info?.medical_model
+                      ? ' (trained on medical images, local, free)'
+                      : m.startsWith('gpt-')
+                        ? ' (Azure OpenAI)'
+                        : isLocalModel(m)
+                          ? ' (local, free)'
+                          : ''}
                   </option>
                 ))}
               </select>
@@ -263,6 +318,17 @@ export default function ScanPage() {
                   <> · rewritten once after code found: {result.tries[0].problems.join('; ')}</>
                 )}
               </p>
+              {r.concern && (
+                <div className={`sc-concern ${r.concern.level}`} role="status">
+                  <b>{CONCERN_HEADLINE[r.concern.level]}</b>
+                  {r.concern.leading && <span> · most likely: {r.concern.leading}</span>}
+                  {r.concern.why && <p className="small">{r.concern.why}</p>}
+                  <p className="small muted">
+                    The model&apos;s estimate from one picture ({result.model}), not a diagnosis: only tests such as a
+                    biopsy can confirm it. Show the picture to a GP.
+                  </p>
+                </div>
+              )}
               <p>{r.summary}</p>
               {r.answer && (
                 <div className="sc-qa">

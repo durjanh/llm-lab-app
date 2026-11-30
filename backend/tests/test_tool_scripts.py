@@ -41,7 +41,7 @@ def test_core_pulls_the_small_model_and_checks_it_answers(fake_bin):
     bin_dir, log = fake_bin
     r = run_script("local-model.sh", "--core", bin_dir=bin_dir, env={"LLM_LAB_CORE_MODEL": "ai/tiny-core"})
     assert r.returncode == 0, r.stderr
-    assert "Core model says: Ready." in r.stdout
+    assert "Model says: Ready." in r.stdout
     calls = log.read_text()
     assert "docker model pull ai/tiny-core" in calls
     assert '"model": "ai/tiny-core"' in calls  # it asked that model, not the default one
@@ -79,3 +79,13 @@ def test_coverage_help_works_before_the_environment_exists():
     """Review finding: --help was checked after need_venv, so a fresh clone got a .venv error instead of the usage."""
     script = (TOOLS / "coverage.sh").read_text()
     assert script.index("-h|--help) usage") < script.index("\nneed_venv")
+
+
+def test_medical_pulls_medgemma_and_checks_it_answers(fake_bin):
+    bin_dir, log = fake_bin
+    r = run_script("local-model.sh", "--medical", bin_dir=bin_dir, env={"LLM_LAB_MEDICAL_MODEL": "ai/med-test"})
+    assert r.returncode == 0, r.stderr
+    calls = log.read_text()
+    assert "docker model pull ai/med-test" in calls and '"model": "ai/med-test"' in calls
+    assert "local-model.sh --medical" in (TOOLS / "setup-local.sh").read_text()
+    assert "--medical" in run_script("local-model.sh", "--nope", bin_dir=bin_dir).stdout

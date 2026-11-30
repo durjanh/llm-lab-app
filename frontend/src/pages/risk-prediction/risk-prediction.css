@@ -1,0 +1,77 @@
+/* Predicting cancer risk from images: tables, sliders and the calibration charts. */
+
+.lab main.page-risk-prediction {
+  max-width: 1100px;
+}
+.page-risk-prediction .card + .card {
+  margin-top: 16px;
+}
+.page-risk-prediction .decides {
+  font-size: 15px;
+  color: var(--ink2);
+}
+.page-risk-prediction .rp-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 420px;
+  margin: 10px 0;
+}
+.page-risk-prediction .rp-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  margin: 10px 0;
+}
+.page-risk-prediction .rp-check {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.page-risk-prediction .rp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin: 8px 0;
+}
+.page-risk-prediction .rp-table th,
+.page-risk-prediction .rp-table td {
+  border: 1px solid var(--line);
+  padding: 6px 8px;
+  text-align: left;
+}
+.page-risk-prediction .rp-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+.page-risk-prediction .rp-chart {
+  margin: 0;
+}
+.page-risk-prediction .rp-chart svg {
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 1;
+  display: block;
+}
+.page-risk-prediction .rp-chart figcaption {
+  font-size: 13px;
+}
+.page-risk-prediction .rp-diagonal {
+  stroke: var(--muted);
+  stroke-dasharray: 4 4;
+}
+.page-risk-prediction .rp-axis {
+  stroke: var(--line);
+}
+.page-risk-prediction .rp-point {
+  fill: var(--brand);
+}
+.page-risk-prediction .card > h2:first-child {
+  margin-top: 0;
+}
+.page-risk-prediction .rp-label {
+  fill: var(--muted);
+  font-size: 11px;
+}

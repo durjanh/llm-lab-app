@@ -54,6 +54,9 @@ class EnvSettings:
     # 1B parameters that reasons and uses tools while the knowledge stays outside it (tools/local-model.sh --core pulls
     # it). Empty switches the small model's half of that page off.
     core_model: str = "ai/qwen3.5:0.8b-q4_K_XL"
+    # LLM_LAB_MEDICAL_MODEL: an open model trained on medical images (Google's MedGemma 4B), on the same local server,
+    # offered by /scan-explainer beside the lab's models (tools/local-model.sh --medical pulls it). Empty: not offered.
+    medical_model: str = "ai/medgemma:4b"
     # LLM_LAB_PGVECTOR_URL: PostgreSQL with pgvector, for the vector database page. The default is the one
     # tools/vector-db.sh starts in Docker on this machine. Azure Database for PostgreSQL works too.
     pgvector_url: str = "postgresql://lab:lab@127.0.0.1:5433/vectors"
@@ -89,6 +92,7 @@ class EnvSettings:
     azure_openai_endpoint: str = ""
     azure_openai_deployments: tuple[str, ...] = ()
     azure_openai_embedding_deployment: str = ""
+    pentest_targets: tuple[str, ...] = ()  # hosts the operator owns and may run the web assessment against
     azure_search_endpoint: str = ""
     # A Microsoft Foundry project and its model, for prompt agents such as MedAssist. Signed in with your Azure login.
     foundry_project_endpoint: str = ""
@@ -236,6 +240,7 @@ class EnvSettings:
             local_context=num("LLM_LAB_LOCAL_CONTEXT", cls.local_context, 1024),
             local_embed_model=get("LLM_LAB_LOCAL_EMBED_MODEL", "").strip(),
             core_model=get("LLM_LAB_CORE_MODEL", cls.core_model).strip(),
+            medical_model=get("LLM_LAB_MEDICAL_MODEL", cls.medical_model).strip(),
             pgvector_url=(get("LLM_LAB_PGVECTOR_URL") or cls.pgvector_url).strip(),
             port=num("LLM_LAB_PORT", cls.port, 1, 65535),
             budget_usd=num("LLM_LAB_BUDGET", cls.budget_usd, 0.0),
@@ -251,6 +256,7 @@ class EnvSettings:
             azure_speech_fallback_resource_id=get("AZURE_SPEECH_FALLBACK_RESOURCE_ID", ""),
             azure_openai_endpoint=get("AZURE_OPENAI_ENDPOINT", ""),
             azure_openai_deployments=tuple(d.strip() for d in get("AZURE_OPENAI_DEPLOYMENTS", "").split(",") if d.strip()),
+            pentest_targets=tuple(h.strip().lower() for h in get("LLM_LAB_PENTEST_TARGETS", "").split(",") if h.strip()),
             azure_openai_embedding_deployment=get("AZURE_OPENAI_EMBEDDING_DEPLOYMENT", ""),
             azure_search_endpoint=get("AZURE_SEARCH_ENDPOINT", ""),
             foundry_project_endpoint=get("FOUNDRY_PROJECT_ENDPOINT", ""),

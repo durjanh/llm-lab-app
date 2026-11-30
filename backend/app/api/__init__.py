@@ -47,13 +47,17 @@ from . import planning_patterns  # noqa: E402  (ReAct, plan-and-execute and refl
 router.include_router(planning_patterns.router)
 from . import cognitive_core  # noqa: E402  (a small model with tools against a big one without)
 router.include_router(cognitive_core.router)
+from . import cowork  # noqa: E402  (an agent on a folder on this machine, changes reviewed)
+router.include_router(cowork.router)
 
 from . import graphrag  # noqa: E402  (GraphRAG: a knowledge graph from a collection, local and global search)
 
 router.include_router(graphrag.router)
 
+from . import pentest  # noqa: E402  (authorised, non-destructive web assessment of a host the operator owns)
 from . import red_team  # noqa: E402  (adversarial testing: an automated red team against an invented agent)
 
+router.include_router(pentest.router)
 router.include_router(red_team.router)
 
 from . import lora  # noqa: E402  (fine-tuning with LoRA on this machine, before and after)

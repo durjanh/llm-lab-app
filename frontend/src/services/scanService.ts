@@ -1,6 +1,8 @@
 import { api, type ApiClient } from './apiClient';
 
 /** The form the model fills in for one medical image, after the backend's wording checks. */
+export type ConcernLevel = 'likely' | 'possible' | 'unlikely' | 'cannot_tell';
+
 export interface ScanReading {
   is_medical_image: boolean;
   modality: string;
@@ -13,6 +15,9 @@ export interface ScanReading {
   looks_normal: string[];
   cannot_tell: string[];
   possibilities: { name: string; why: string; also_consider: string }[];
+  /** The model's estimate, from this one picture, of how likely the main finding is a cancer or another serious
+   * condition, the leading possibility, and why. An estimate, not a diagnosis. */
+  concern: { level: ConcernLevel; leading: string; why: string };
   urgency: 'routine' | 'soon' | 'urgent';
   urgency_reason: string;
   questions: string[];
@@ -44,6 +49,8 @@ export interface ScanInfo {
   model: string;
   max_mb: number;
   accepts: string[];
+  /** An open model trained on medical images, on this machine; empty when none is set up. */
+  medical_model: string;
 }
 
 /** The scan explainer: what a model can see in a medical image, and follow-up questions. Nothing is stored. */
