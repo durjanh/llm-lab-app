@@ -27,6 +27,21 @@
   padding: 0;
   margin: 8px 0;
 }
+.page-cowork .cw-path {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.page-cowork .cw-path input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 9px;
+  font: inherit;
+  font-family: ui-monospace, monospace;
+  font-size: 0.85rem;
+}
+
 .page-cowork .cw-folders {
   max-height: 260px;
   overflow: auto;

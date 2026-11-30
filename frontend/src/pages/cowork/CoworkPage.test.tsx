@@ -83,6 +83,20 @@ describe('progress lines', () => {
   });
 });
 
+describe('choosing a folder', () => {
+  it('jumps straight to a path typed or pasted into the box', async () => {
+    const browse = vi.spyOn(coworkService, 'browse');
+    page();
+    const box = (await screen.findByLabelText('Folder path')) as HTMLInputElement;
+    expect(box.value).toBe(HOME); // starts at the home folder it opened on
+    fireEvent.change(box, { target: { value: NOTES } });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Go' })));
+    expect(browse).toHaveBeenCalledWith(NOTES);
+    await screen.findByDisplayValue(NOTES); // the box follows the navigation to the typed path
+    expect((screen.getByRole('button', { name: 'Work in this folder' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
 describe('the Cowork page', () => {
   it('asks permission for a new folder, runs a task, and writes back only the changes chosen', async () => {
     const info1 = info();
@@ -116,7 +130,7 @@ describe('the Cowork page', () => {
     expect((screen.getByRole('button', { name: 'Work in this folder' }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByText('📁 Documents'));
     fireEvent.click(await screen.findByText('📁 notes'));
-    await screen.findByText(NOTES);
+    await screen.findByDisplayValue(NOTES);
     fireEvent.click(screen.getByRole('button', { name: 'Work in this folder' }));
     const dialog = await screen.findByRole('dialog', { name: 'Allow Cowork' });
     await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Allow edits once' })));

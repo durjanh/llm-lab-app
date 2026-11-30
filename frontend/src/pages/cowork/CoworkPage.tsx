@@ -51,6 +51,7 @@ export default function CoworkPage() {
   const [info, setInfo] = useState<CoworkInfo | null>(null);
   const [problem, setProblem] = useState('');
   const [browse, setBrowse] = useState<Browse | null>(null);
+  const [pathInput, setPathInput] = useState('');
   const [asking, setAsking] = useState<string | null>(null); // a folder waiting for permission
   const [session, setSession] = useState<CoworkSession | null>(null);
   const [models, setModels] = useState<string[]>([]);
@@ -75,7 +76,7 @@ export default function CoworkPage() {
     void reload();
     coworkService
       .browse()
-      .then(setBrowse)
+      .then(show)
       .catch((err) => setProblem(errorText(err)));
     statusService
       .status()
@@ -88,10 +89,15 @@ export default function CoworkPage() {
     return () => abort.current?.abort();
   }, []);
 
+  const show = (b: Browse) => {
+    setBrowse(b);
+    setPathInput(b.path); // keep the path box in step with wherever we navigated
+  };
+
   const go = (path?: string) =>
     coworkService
       .browse(path)
-      .then(setBrowse)
+      .then(show)
       .catch((err) => setProblem(errorText(err)));
 
   async function choose(folder: string) {
@@ -250,7 +256,24 @@ export default function CoworkPage() {
           <h2>1. A folder</h2>
           {browse && (
             <>
-              <p className="mono small">{browse.path}</p>
+              <form
+                className="cw-path"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void go(pathInput.trim());
+                }}
+              >
+                <input
+                  aria-label="Folder path"
+                  value={pathInput}
+                  spellCheck={false}
+                  placeholder="Type or paste a folder path"
+                  onChange={(e) => setPathInput(e.target.value)}
+                />
+                <button type="submit" className="btn">
+                  Go
+                </button>
+              </form>
               <ul className="cw-folders">
                 {browse.parent && (
                   <li>
