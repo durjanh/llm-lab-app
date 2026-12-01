@@ -3,6 +3,7 @@ import type { AssistantEvent, AssistantFile, Plan, StopReason, Turn } from '@/se
 import {
   describe as describeEvent,
   endWithError,
+  fileFamily,
   fromStored,
   reduceTurn,
   startTurn,
@@ -123,6 +124,18 @@ describe('a turn as it streams', () => {
     ]);
     expect(s.files.map((f) => f.name)).toEqual(['report.pdf', 'chart.png']);
     expect(s.files[0].size).toBe(99);
+  });
+
+  it('replaces a file with its corrected later version, keeping other files', () => {
+    expect(fileFamily('claude-code-ai-engineers-v2.pptx')).toBe('claude-code-ai-engineers.pptx');
+    expect(fileFamily('deck (2).pptx')).toBe('deck.pptx');
+    expect(fileFamily('report-2024.pdf')).toBe('report-2024.pdf'); // no version token: left alone
+    const s = run([
+      ev({ type: 'file', agent: 'main', file: file('f1', 'deck-v1.pptx') }),
+      ev({ type: 'file', agent: 'main', file: file('f2', 'notes.md', 'text/markdown') }),
+      ev({ type: 'file', agent: 'main', file: file('f3', 'deck-v2.pptx') }),
+    ]);
+    expect(s.files.map((f) => f.name)).toEqual(['deck-v2.pptx', 'notes.md']); // v2 took v1's place; notes kept
   });
 
   it('logs tool calls, results, compaction, model switches, fallbacks and thinking in the right lane', () => {

@@ -125,8 +125,18 @@ function logEvent(events: AssistantEvent[], e: AssistantEvent): AssistantEvent[]
   return [...events, e];
 }
 
+/** Groups a file with its own later versions: the name with a trailing version token (-v2, (2)) removed, so a
+ * corrected file replaces the one it supersedes instead of appearing beside it. Older versions stay in the Files list. */
+export function fileFamily(name: string): string {
+  const dot = name.lastIndexOf('.');
+  const stem = dot > 0 ? name.slice(0, dot) : name;
+  const ext = dot > 0 ? name.slice(dot) : '';
+  return stem.replace(/([ _-]v\d+| \(\d+\))$/i, '').toLowerCase() + ext.toLowerCase();
+}
+
 function addFile(files: AssistantFile[], f: AssistantFile): AssistantFile[] {
-  const i = files.findIndex((x) => x.id === f.id || x.name === f.name);
+  const fam = fileFamily(f.name);
+  const i = files.findIndex((x) => x.id === f.id || fileFamily(x.name) === fam);
   return i < 0 ? [...files, f] : files.map((x, k) => (k === i ? f : x));
 }
 

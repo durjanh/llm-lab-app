@@ -91,31 +91,71 @@ export default function McpFlow({ messages, speedMs = 850 }: { messages: FlowMsg
   const visible = useMemo(() => messages.slice(0, shown), [messages, shown]);
   if (!messages.length) return null;
 
+  const current = shown > 0 ? messages[shown - 1] : null; // the message in flight along the wires
+  const moving = !!current && !done; // still animating across; once done it rests at its node
+  const wireOf = (m: FlowMsg) => Math.min(COL[m.from], COL[m.to]); // 0 = model↔harness, 1 = harness↔server
+  const activeNode = (actor: Actor) => (current && (current.from === actor || current.to === actor) ? ' active' : '');
+
+  function Packet({ wire }: { wire: number }) {
+    if (!current || wireOf(current) !== wire) return <span className="mc-wire-line" />;
+    const rightward = COL[current.from] < COL[current.to];
+    return (
+      <span className="mc-wire-line">
+        <span
+          className={`mc-packet ${current.tone} ${rightward ? 'right' : 'left'}${moving ? ' moving' : ''}`}
+          key={shown} // restart the travel animation on each new message
+        >
+          {rightward ? '▶' : '◀'} {current.label}
+        </span>
+      </span>
+    );
+  }
+
   return (
     <div className="mc-flow" aria-label="MCP flow">
-      <div className="mc-lanes" role="presentation">
-        {LANES.map((l) => (
-          <div key={l.key} className="mc-lane">
-            <b>{l.name}</b>
-            <span className="small muted">{l.sub}</span>
-          </div>
-        ))}
+      <div className="mc-stage" role="presentation">
+        <div className={`mc-node model${activeNode('model')}`}>
+          <b>Model</b>
+          <span className="small muted">{LANES[0].sub}</span>
+        </div>
+        <Packet wire={0} />
+        <div className={`mc-node harness${activeNode('harness')}`}>
+          <b>Harness</b>
+          <span className="small muted">{LANES[1].sub}</span>
+        </div>
+        <Packet wire={1} />
+        <div className={`mc-node server${activeNode('server')}`}>
+          <b>Server</b>
+          <span className="small muted">{LANES[2].sub}</span>
+        </div>
       </div>
       <ol className="mc-msgs" aria-label="Messages">
         {visible.map((m, i) => {
-          const lo = Math.min(COL[m.from], COL[m.to]);
           const rightward = COL[m.from] < COL[m.to];
           const latest = i === visible.length - 1 && !done;
+          const lane = `${m.from} → ${m.to}`;
           return (
             <li
               key={i}
               ref={i === visible.length - 1 ? end : undefined}
               className={`mc-msg ${m.tone}${latest ? ' latest' : ''}`}
-              style={{ gridColumn: `${lo + 1} / ${lo + 3}` }}
             >
-              <span className="mc-arrow">{rightward ? '→' : '←'}</span>
-              <span className="mc-label">{m.label}</span>
-              {m.detail && <span className="mc-detail">{m.detail}</span>}
+              {m.detail ? (
+                <details>
+                  <summary>
+                    <span className="mc-arrow">{rightward ? '→' : '←'}</span>
+                    <span className="mc-label">{m.label}</span>
+                    <span className="mc-hop small muted">{lane}</span>
+                  </summary>
+                  <pre className="mc-detail">{m.detail}</pre>
+                </details>
+              ) : (
+                <div className="mc-msg-head">
+                  <span className="mc-arrow">{rightward ? '→' : '←'}</span>
+                  <span className="mc-label">{m.label}</span>
+                  <span className="mc-hop small muted">{lane}</span>
+                </div>
+              )}
             </li>
           );
         })}

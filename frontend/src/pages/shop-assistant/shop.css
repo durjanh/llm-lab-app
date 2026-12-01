@@ -709,6 +709,7 @@
   flex-direction: column;
   gap: 4px;
   flex: 1;
+  min-width: 0; /* without this a flex item will not shrink below its content, so text breaks one letter per line */
 }
 .page-shop-assistant .sh-card-brand {
   font-size: 12px;
@@ -752,6 +753,10 @@
 }
 .page-shop-assistant .sh-card.compact .sh-card-view {
   padding: 8px;
+  flex: none; /* the image keeps its size; the body takes the rest of the row */
+}
+.page-shop-assistant .sh-card.compact .sh-card-view .sh-pic {
+  width: 52px; /* beats the full-width rule used for the large card, which was swallowing the whole row */
 }
 .page-shop-assistant .sh-card.compact .sh-card-body {
   padding: 8px 10px 8px 0;

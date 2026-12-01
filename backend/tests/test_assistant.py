@@ -253,6 +253,38 @@ def test_a_revised_plan_needs_a_reason(tmp_path: Path) -> None:
     assert [p["plan"]["revision"] for p in plans] == [1, 2] and plans[1]["reason"] == "the data was missing"
 
 
+def test_a_model_that_never_gives_a_reason_is_not_looped_forever(tmp_path: Path) -> None:
+    """Found live: a local model kept revising the plan with no reason, was rejected each time, and never progressed."""
+    a = {"steps": [{"text": "Step A", "status": "todo"}]}
+    b = {"steps": [{"text": "Step B", "status": "todo"}]}
+    fake = Fake([reply(use("update_plan", PLAN)), reply(use("update_plan", a, 1)),
+                 reply(use("update_plan", b, 2)), reply(text("done")), title_reply()])
+    client, _, _ = lab(tmp_path, fake)
+    ev = send(client, new_chat(client))
+    results = [e for e in ev if e["type"] == "tool_result"]
+    assert results[1]["ok"] is False  # the first reason-less change is nudged
+    assert results[2]["ok"] is True  # the next one is taken, not rejected again: no loop
+    assert [s["text"] for s in [e for e in ev if e["type"] == "plan"][-1]["plan"]["steps"]] == ["Step B"]
+
+
+def test_a_local_model_echoing_its_file_path_is_not_a_fallback(tmp_path: Path) -> None:
+    """Found live: a local server returns its resolved .gguf path as the model, which looked like a failover."""
+    gguf = "/Users/x/.docker/models/bundles/sha256/eba/Qwen3.5-9B-UD-Q4_K_XL.gguf"
+    fake = Fake([reply(text("Hi."), model=gguf), title_reply()])
+    client, _, _ = lab(tmp_path, fake)
+    ev = send(client, new_chat(client))
+    assert not any(e["type"] == "fallback" for e in ev)  # the same model answered; no false "fell back"
+    assert all(e.get("model") != gguf for e in ev)  # the id we asked for is kept, not the file path
+
+
+def test_a_switch_to_another_model_is_reported_as_a_fallback(tmp_path: Path) -> None:
+    fake = Fake([reply(text("Hi."), model="claude-opus-5-5"), title_reply()])
+    client, _, _ = lab(tmp_path, fake)
+    ev = send(client, new_chat(client))  # asked for haiku; opus answered
+    fb = [e for e in ev if e["type"] == "fallback"]
+    assert fb and fb[0]["from"] == HAIKU and fb[0]["to"] == "claude-opus-5-5"
+
+
 # ----- sub-agents -----
 
 def test_delegate_runs_two_sub_agents_in_parallel_and_collects_their_files(tmp_path: Path) -> None:
@@ -959,6 +991,29 @@ def test_finding_11_a_rewritten_file_is_stored_once_per_turn_as_its_newest_versi
     files = client.get(f"/api/assistant/chats/{chat}", headers=LAB).json()["turns"][0]["assistant"]["files"]
     assert [f["name"] for f in files] == ["report.pdf", "chart.png"]
     assert client.get(files[0]["url"]).text == "version 4"
+
+
+def test_a_corrected_file_version_replaces_the_one_it_supersedes(tmp_path: Path) -> None:
+    """A model that saves a revised deliverable as a new version (deck-v2) should not leave the old one beside it."""
+    class Versions(Box):
+        def run(self, command: str, root: Path, timeout: int) -> tuple[int, str]:
+            if command.startswith("write "):
+                name = command.split(" ", 1)[1]
+                (root / "outputs").mkdir(exist_ok=True)
+                (root / "outputs" / name).write_text(name)
+                return 0, "ok"
+            return super().run(command, root, timeout)
+
+    script = [reply(use("update_plan", PLAN)),
+              reply(use("bash", {"command": "write deck-v1.pptx"}, 1)),
+              reply(use("bash", {"command": "write deck-v2.pptx"}, 2)),
+              reply(text("done")), title_reply()]
+    client, svc, _ = lab(tmp_path, Fake(script))
+    svc.sandbox = Versions()
+    chat = new_chat(client)
+    send(client, chat)
+    files = client.get(f"/api/assistant/chats/{chat}", headers=LAB).json()["turns"][0]["assistant"]["files"]
+    assert [f["name"] for f in files] == ["deck-v2.pptx"]  # the corrected version replaced v1 in the message
 
 
 def test_finding_12_the_prompt_keeps_checks_and_scratch_files_out_of_outputs(tmp_path: Path) -> None:

@@ -29,7 +29,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import date
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from types import SimpleNamespace
 from typing import Any
 
@@ -69,6 +69,18 @@ SUMMARY_SYSTEM = ("You write the memory of a conversation between a person and a
                   "Summarise what the person asked for, what was decided, what was done, the files made (with their "
                   "paths in outputs/) and anything still open, in plain sentences. Keep names, numbers and paths "
                   "exactly. Do not add anything that is not in the conversation.")
+
+
+_VERSION_SUFFIX = re.compile(r"([ _-]v\d+| \(\d+\))$", re.IGNORECASE)
+
+
+def file_family(source: str) -> str:
+    """A key that groups a file with its own later versions: the path and name with a trailing version token removed
+    (summary-v2.pptx, summary (2).pptx and summary.pptx all share one family), so a corrected file replaces the one it
+    supersedes in a message instead of appearing beside it. Older versions stay served by their own ids."""
+    path = PurePosixPath(source)
+    stem = _VERSION_SUFFIX.sub("", path.stem)
+    return f"{path.parent}/{stem.lower()}{path.suffix.lower()}"
 
 
 class Stopped(Exception):
@@ -392,12 +404,13 @@ class Turn:
             with self.lock:
                 # A file rewritten during the turn keeps one place in the turn's list, holding its newest version;
                 # the older versions stay served by their own ids for any link already shown.
-                older = self.file_ids.get(record["source"])
+                family = file_family(record["source"])
+                older = self.file_ids.get(family)
                 if older and older in self.files and older != record["id"]:
                     self.files[self.files.index(older)] = record["id"]
                 elif record["id"] not in self.files:
                     self.files.append(record["id"])
-                self.file_ids[record["source"]] = record["id"]
+                self.file_ids[family] = record["id"]
             self.emit({"type": "file", "agent": agent, "file": public_file(self.chat_id, record)})
         return record
 
@@ -440,6 +453,7 @@ class Agent:
         self.planned = False
         self.plan_steps: list[dict[str, str]] = []
         self.revision = 0
+        self._nudged_reason = False  # once we have asked for a reason, a later reason-less change is accepted, not looped
         self.texts: list[str] = []
         self.seen = snapshot(root / "outputs")
 
@@ -474,13 +488,18 @@ class Agent:
                 raise
             cost = t.charge(message, t.model)
             t.budget.settle(reserved, cost)
+            # A local server echoes the model it answered with as its resolved file path, not the id we asked for.
+            # That is not a failover: only a switch to another model the lab knows is. So an unrecognised id is read
+            # back as the model asked for, and no false "fell back" is reported for an ordinary local-model reply.
+            served = getattr(message, "model", None) or t.model
+            if served not in t.service.models():
+                served = t.model
             u = message.usage
-            t.emit({"type": "usage", "agent": self.name, "model": getattr(message, "model", t.model),
+            t.emit({"type": "usage", "agent": self.name, "model": served,
                     "input_tokens": u.input_tokens, "output_tokens": u.output_tokens,
                     "cache_read_tokens": getattr(u, "cache_read_input_tokens", 0) or 0, "cost_usd": round(cost, 6),
                     "run_cost_usd": round(t.cost, 6)})
-            served = getattr(message, "model", None)
-            if served and served != t.model:
+            if served != t.model:
                 t.emit({"type": "fallback", "agent": self.name, "from": t.model, "to": served,
                         "reason": "the model asked for failed, so the gateway used the next one"})
             blocks = dump_blocks(message)
@@ -491,7 +510,7 @@ class Agent:
             if stop in ("max_tokens", "refusal"):  # cut off part-way, or declined: its tool calls will never run, so
                 # they are not kept either, or the stored conversation would have a tool_use with no result
                 blocks = [b for b in blocks if b["type"] != "tool_use"] or [{"type": "text", "text": no_reply(message)}]
-            self._remember("assistant", blocks, model=served or t.model, stop_reason=stop or "",
+            self._remember("assistant", blocks, model=served, stop_reason=stop or "",
                            input_tokens=u.input_tokens, output_tokens=u.output_tokens)
             text = "".join(b.get("text", "") for b in blocks if b["type"] == "text" and not b["text"].startswith("(No reply"))
             if text:
@@ -709,7 +728,10 @@ class Agent:
             clean.append({"text": str(s["text"]).strip()[:300], "status": s["status"]})
         reason = str(args.get("reason") or "").strip()[:500]
         changed = [s["text"] for s in clean] != [s["text"] for s in self.plan_steps]
-        if self.planned and changed and not reason:
+        if self.planned and changed and not reason and not self._nudged_reason:
+            # Ask for a reason once. A capable model then supplies one; a weaker one that never does would otherwise
+            # loop here forever (the steps are not recorded on this error), so after the first nudge the change is taken.
+            self._nudged_reason = True
             return ("You changed the steps: call update_plan again with a reason saying why.", False, None)
         first = not self.planned
         self.planned, self.plan_steps = True, clean

@@ -142,116 +142,197 @@
   margin-bottom: 6px;
 }
 
-/* The MCP flow: three lanes (model, harness, server) with messages revealed one at a time. */
+/* The MCP flow: a left-to-right stage (model → harness → server) with a packet that travels along the wire for each
+   message, then a log of every message that stays on the page. */
 .page-mcp .mc-flow {
   border: 1px solid var(--border, #e2e2e8);
   border-radius: 10px;
-  padding: 10px;
+  padding: 12px;
   margin: 10px 0;
   background: var(--surface-2, #f7f7f9);
 }
 
-.page-mcp .mc-lanes {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 6px;
-  position: sticky;
-  top: 0;
+.page-mcp .mc-stage {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
 }
 
-.page-mcp .mc-lane {
+.page-mcp .mc-node {
+  flex: 0 0 auto;
+  width: 112px;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 6px 4px;
-  border-radius: 8px;
+  justify-content: center;
+  padding: 10px 6px;
+  border-radius: 10px;
   background: var(--surface, #fff);
-  border: 1px solid var(--border, #e2e2e8);
+  border: 1px solid var(--border, #d7d7de);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.page-mcp .mc-node.active {
+  border-color: var(--accent, #6b57d2);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #6b57d2) 35%, transparent);
 }
 
+/* A wire between two nodes; the packet rides along it. */
+.page-mcp .mc-wire-line {
+  position: relative;
+  flex: 1 1 60px;
+  min-width: 48px;
+  align-self: center;
+  height: 2px;
+  background: var(--border, #d0d0d8);
+  margin: 0 2px;
+}
+
+.page-mcp .mc-packet {
+  position: absolute;
+  top: 50%;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #fff;
+  background: #889;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
+}
+.page-mcp .mc-packet.right {
+  left: 100%;
+}
+.page-mcp .mc-packet.left {
+  left: 0;
+}
+.page-mcp .mc-packet.right.moving {
+  animation: mc-travel-right 0.8s ease-in-out;
+}
+.page-mcp .mc-packet.left.moving {
+  animation: mc-travel-left 0.8s ease-in-out;
+}
+@keyframes mc-travel-right {
+  from {
+    left: 0;
+  }
+  to {
+    left: 100%;
+  }
+}
+@keyframes mc-travel-left {
+  from {
+    left: 100%;
+  }
+  to {
+    left: 0;
+  }
+}
+.page-mcp .mc-packet.read {
+  background: #3a7;
+}
+.page-mcp .mc-packet.write {
+  background: #c77700;
+}
+.page-mcp .mc-packet.declined,
+.page-mcp .mc-packet.error {
+  background: #b00020;
+}
+.page-mcp .mc-packet.answer {
+  background: var(--accent, #6b57d2);
+}
+
+/* The log of messages so far. */
 .page-mcp .mc-msgs {
   list-style: none;
-  margin: 8px 0 0;
+  margin: 12px 0 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 6px 6px;
-}
-
-.page-mcp .mc-msg {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 6px 9px;
-  border-radius: 8px;
-  border: 1px solid var(--border, #d7d7de);
-  background: var(--surface, #fff);
-  font-size: 0.82rem;
-  animation: mc-in 0.25s ease-out;
-  min-width: 0;
+  gap: 5px;
+  max-height: 320px;
+  overflow: auto;
 }
-
+.page-mcp .mc-msg {
+  border: 1px solid var(--border, #d7d7de);
+  border-left-width: 3px;
+  border-radius: 6px;
+  background: var(--surface, #fff);
+  font-size: 0.84rem;
+  animation: mc-in 0.25s ease-out;
+}
+.page-mcp .mc-msg summary,
+.page-mcp .mc-msg .mc-msg-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 10px;
+  cursor: default;
+}
+.page-mcp .mc-msg summary {
+  cursor: pointer;
+}
+.page-mcp .mc-msg .mc-hop {
+  margin-left: auto;
+}
 @keyframes mc-in {
   from {
     opacity: 0;
     transform: translateY(6px);
   }
 }
-
 .page-mcp .mc-msg.latest {
   box-shadow: 0 0 0 2px var(--accent, #6b57d2);
 }
-
 .page-mcp .mc-msg .mc-arrow {
   font-weight: 700;
   color: var(--muted, #666);
 }
-
 .page-mcp .mc-msg .mc-label {
   font-weight: 600;
 }
-
 .page-mcp .mc-msg .mc-detail {
   font-family: ui-monospace, monospace;
   font-size: 0.74rem;
   color: var(--muted, #555);
   white-space: pre-wrap;
   word-break: break-word;
-  max-height: 7em;
+  max-height: 8em;
   overflow: auto;
+  margin: 0 10px 8px;
 }
-
 .page-mcp .mc-msg.read {
-  border-left: 3px solid #3a7;
+  border-left-color: #3a7;
 }
 .page-mcp .mc-msg.write {
-  border-left: 3px solid #c77700;
+  border-left-color: #c77700;
 }
 .page-mcp .mc-msg.declined,
 .page-mcp .mc-msg.error {
-  border-left: 3px solid #b00020;
+  border-left-color: #b00020;
 }
 .page-mcp .mc-msg.answer {
-  border-left: 3px solid var(--accent, #6b57d2);
+  border-left-color: var(--accent, #6b57d2);
   background: color-mix(in srgb, var(--accent, #6b57d2) 8%, var(--surface, #fff));
 }
 .page-mcp .mc-msg.setup {
-  border-left: 3px solid #889;
+  border-left-color: #889;
 }
-
 .page-mcp .mc-flow-bar {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 
 @media (prefers-color-scheme: dark) {
   .page-mcp .mc-flow {
     background: #1a1c22;
   }
-  .page-mcp .mc-lane,
+  .page-mcp .mc-node,
   .page-mcp .mc-msg {
     background: #202329;
   }
