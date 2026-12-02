@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { Link } from 'react-router';
 import { useEngine } from '@/lib/useEngine';
 import { mount } from './engine';
 import { CodeBlock } from '@/components/CodeBlock';
@@ -87,11 +88,66 @@ export default function HarnessPage() {
       <p>
         A harness built the way Claude Code is built. You give a number and a task. Claude replies with{' '}
         <code>tool_use</code> blocks, JSON naming a tool and its input. The harness finds that tool by name, checks the
-        permission rules, runs it, and sends every result back in one message, until Claude answers without asking for
-        a tool. Seven tools are plain code. Three are <b>sub-agents</b>: each runs the same loop with an empty context,
+        permission rules, runs it, and sends every result back in one message, until Claude answers without asking for a
+        tool. Seven tools are plain code. Three are <b>sub-agents</b>: each runs the same loop with an empty context,
         its own prompt and its own tools, and hands back only its answer. This is a scripted walk-through with real
         arithmetic; <code>python/11_harness_loop.py</code> runs it against Claude.
       </p>
+      <div className="table-wrap">
+        <table className="t">
+          <thead>
+            <tr>
+              <th>Part of a harness</th>
+              <th>What this one does</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Tool registry</td>
+              <td>
+                Ten tools, each a JSON schema the model sees and a function the harness runs, found by name. A name it
+                does not know goes back as an error.
+              </td>
+            </tr>
+            <tr>
+              <td>Model</td>
+              <td>
+                The main agent runs on the model you choose; the sub-agents can run on a cheaper one. Each reply is
+                priced by the model that wrote it. The lab&apos;s client falls back to another model on a rate limit.
+              </td>
+            </tr>
+            <tr>
+              <td>Context management</td>
+              <td>
+                Long tool output is trimmed. Sub-agents start with an empty context. The Long scenario compacts older
+                turns into a summary when the conversation grows.
+              </td>
+            </tr>
+            <tr>
+              <td>Guardrails</td>
+              <td>
+                Permission rules before every call (deny, then ask, then allow), a person approves shell commands, and
+                limits on turns, spending and time (300 seconds here) stop a run.
+              </td>
+            </tr>
+            <tr>
+              <td>Agent loop</td>
+              <td>
+                Call the model, run the tools it asks for (read-only ones in parallel), send every result back in one
+                message, repeat until it answers without a tool.
+              </td>
+            </tr>
+            <tr>
+              <td>Verify</td>
+              <td>
+                Before the run may end, a Stop hook checks the answer: every number in it must come from the task or a
+                tool. One that did not is sent back to be checked, at most twice; after that the answer is shown as not
+                verified. The <Link to="/eval-harness">eval harness</Link> checks many answers the same way.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <div className="card">
         <div className="row hl-mode">
           <b className="small">Mode</b>
@@ -105,8 +161,7 @@ export default function HarnessPage() {
         </div>
         <div className="row">
           <label>
-            Number{' '}
-            <input id="hlNum" type="number" min="2" max="100000" defaultValue="12" style={{ width: '90px' }} />
+            Number <input id="hlNum" type="number" min="2" max="100000" defaultValue="12" style={{ width: '90px' }} />
           </label>
           <label>
             Scenario{' '}
@@ -116,6 +171,7 @@ export default function HarnessPage() {
               <option value="team">Team: three worker agents in parallel</option>
               <option value="bash">Bash agent: commands behind permission rules</option>
               <option value="web">Web agent: search next to a code tool</option>
+              <option value="long">Long: twenty steps, compacted on the way</option>
             </select>
           </label>
           <span className="spacer" />{' '}
@@ -134,7 +190,7 @@ export default function HarnessPage() {
             </button>
           </span>
           <span id="hlLiveBtns" hidden>
-            <select id="hlModel" aria-label="Model" />{' '}
+            <select id="hlModel" aria-label="Model" /> <select id="hlWorker" aria-label="Sub-agents' model" />{' '}
             <button className="btn primary" id="hlRun">
               Run
             </button>{' '}

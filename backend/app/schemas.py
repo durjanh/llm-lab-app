@@ -422,10 +422,18 @@ class ReviewsCompare(ModelChoice):
 
 
 class HarnessRequest(ModelChoice):
-    scenario: Literal["chain", "parallel", "team", "bash", "web"] = "chain"
+    scenario: Literal["chain", "parallel", "team", "bash", "web", "long"] = "chain"
     number: int = Field(12, ge=2, le=1_000_000)
     task: str | None = Field(None, max_length=500)
     effort: Literal["low", "medium", "high"] = "low"
+    worker_model: str | None = None  # the sub-agents' model; none runs them on the main model
+
+    @field_validator("worker_model")
+    @classmethod
+    def known_worker(cls, value: str | None) -> str | None:
+        if value and value not in MODELS:
+            raise ValueError(f"Worker model must be one of: {', '.join(MODELS)}")
+        return value
 
 
 JPEG_DATA = r"^data:image/jpeg;base64,[A-Za-z0-9+/=]+$"

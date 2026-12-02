@@ -7,3 +7,6 @@ export interface Price {
 
 /** A whole number with thousands separators, in British style. */
 export const n0 = (x: number) => Math.round(x).toLocaleString('en-GB');
+
+/** A share from 0 to 1 as a whole percentage, or a dash when there is none yet. */
+export const pct = (x: number | null | undefined): string => (x == null ? '—' : `${Math.round(x * 100)}%`);

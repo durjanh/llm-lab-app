@@ -608,3 +608,28 @@ def test_review_sync_3_a_file_that_cannot_be_copied_blocks_the_change_with_a_rea
     assert c["status"] == "blocked"
     gate = next(g for g in svc.change(c["id"])["gates"] if g["name"] == "every file copied")
     assert not gate["passed"] and "README.md: Permission denied" in gate["detail"]
+
+
+def test_the_return_on_spend_ratios_charge_failed_attempts_to_what_shipped() -> None:
+    at = "2026-01-01T00:00:00"
+    changes = [
+        {"id": "a", "status": "merged", "merged_at": "2026-01-01T00:10:00", "created_at": at, "cost_usd": 0.4},
+        {"id": "b", "status": "reverted", "merged_at": "2026-01-01T00:20:00", "created_at": at, "cost_usd": 0.2},
+        {"id": "c", "status": "rejected", "created_at": at, "cost_usd": 0.2},
+        {"id": "d", "status": "building", "created_at": at, "cost_usd": 0.9},  # not finished: left out
+    ]
+    m = F.metrics(changes, {})
+    assert m["ship_rate"] == 0.333  # one of the three finished changes shipped and stayed (b was reverted)
+    assert m["cost_per_merged_usd"] == 0.8  # all $0.80 of spend over the one that stayed shipped
+    assert m["cost_per_change_usd"] == 0.2667  # the old average hides the failed and reverted attempts
+    assert m["change_failure_rate"] == 0.5  # of what merged, half was reverted (as DORA counts it)
+    assert m["wasted_share"] == 0.5  # the rejected change and the reverted one
+    # Found in review: a merged change with no merge time (an old record) was counted as wasted spend, and every
+    # ratio must count it in the same population.
+    old = F.metrics([{"id": "e", "status": "merged", "created_at": at, "cost_usd": 0.4},
+                     {"id": "f", "status": "reverted", "created_at": at, "cost_usd": 0.4}], {})
+    assert old["ship_rate"] == 0.5 and old["wasted_share"] == 0.5 and old["cost_per_merged_usd"] == 0.8
+    assert old["change_failure_rate"] == 0.5 and old["merged"] == 2 and old["lead_time_s"] is None
+    empty = F.metrics([], {})
+    assert empty["ship_rate"] is None and empty["cost_per_merged_usd"] is None
+    assert empty["change_failure_rate"] is None and empty["wasted_share"] is None

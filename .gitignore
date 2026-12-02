@@ -40,3 +40,7 @@ generated/
 # Downloaded Python packages: installed into each example's own .venv, never committed (a 132 MB wheel blocked a push)
 *.whl
 .vscode/settings.json
+
+# coverage data from a pytest --cov run outside tools/coverage.sh
+.coverage
+.coverage.*

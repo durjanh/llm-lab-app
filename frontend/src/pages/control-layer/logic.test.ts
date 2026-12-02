@@ -7,6 +7,7 @@ import {
   emptyForm,
   formToPolicy,
   overProjected,
+  placeOf,
   policySummary,
   policyToForm,
   usd,
@@ -147,5 +148,29 @@ describe('Auto routing card', () => {
       saved_usd: -0.1,
     });
     expect(dearer.saving).toContain('more (100%)');
+  });
+});
+
+describe('the residency rule', () => {
+  it('round-trips through the form and shows in the summary', () => {
+    const f = { ...emptyForm(MODELS), residency: 'eu' as const };
+    const out = formToPolicy(f);
+    expect('policy' in out && out.policy.residency).toBe('eu');
+    expect('policy' in out && policyToForm(out.policy, MODELS).residency).toBe('eu');
+    const any = formToPolicy(emptyForm(MODELS));
+    expect('policy' in any && 'residency' in any.policy).toBe(false); // anywhere: nothing sent
+    expect(policySummary({ refuse_secrets: false, mask_pii: false, residency: 'local' })).toContain(
+      'this machine only',
+    );
+    expect(policySummary({ refuse_secrets: false, mask_pii: false, residency: 'eu' })).toContain('EU only');
+  });
+
+  it('names where a model runs in a word or two', () => {
+    const w = { kind: 'gpt', provider: '', runs_in: '', in_eu: false, local: false, us_law: true, note: '' };
+    expect(placeOf(undefined)).toBe('');
+    expect(placeOf({ ...w, local: true })).toBe('this machine');
+    expect(placeOf({ ...w, in_eu: true })).toBe('EU');
+    expect(placeOf(w)).toBe('outside the EU');
+    expect(placeOf({ ...w, kind: 'unknown' })).toBe('unknown');
   });
 });

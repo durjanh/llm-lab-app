@@ -1,0 +1,131 @@
+.page-eval-harness {
+  --eh-pass: #2e7d4f;
+  --eh-fail: #b00020;
+  --eh-err: #9a6a00;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .page-eval-harness {
+    --eh-pass: #6fcf97;
+    --eh-fail: #ff6b81;
+    --eh-err: #f2c94c;
+  }
+}
+:root[data-theme='dark'] .page-eval-harness {
+  --eh-pass: #6fcf97;
+  --eh-fail: #ff6b81;
+  --eh-err: #f2c94c;
+}
+
+.page-eval-harness .eh-error {
+  color: var(--eh-fail);
+}
+.page-eval-harness .eh-parts,
+.page-eval-harness .eh-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+.page-eval-harness .eh-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 6px 0;
+}
+.page-eval-harness textarea {
+  display: block;
+  width: 100%;
+  font: inherit;
+  margin: 4px 0;
+}
+.page-eval-harness .eh-case,
+.page-eval-harness .eh-variant {
+  border-top: 1px solid var(--line, #ddd);
+  padding: 10px 0;
+  min-width: 0;
+}
+.page-eval-harness .eh-check {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 4px 0;
+}
+.page-eval-harness .eh-value {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.page-eval-harness .eh-id {
+  width: 10em;
+  font-family: var(--mono, monospace);
+}
+.page-eval-harness .eh-num {
+  width: 6em;
+}
+.page-eval-harness .eh-settings label {
+  margin-right: 10px;
+}
+.page-eval-harness .eh-mark {
+  min-width: 2.2em;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: transparent;
+  font-weight: 700;
+  cursor: pointer;
+}
+.page-eval-harness .eh-mark:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.page-eval-harness .pass {
+  color: var(--eh-pass);
+}
+.page-eval-harness .fail {
+  color: var(--eh-fail);
+}
+.page-eval-harness .err {
+  color: var(--eh-err);
+}
+.page-eval-harness .eh-variant-sum {
+  color: inherit;
+  border-left: 4px solid var(--eh-pass);
+  min-width: 0;
+}
+.page-eval-harness .eh-variant-sum.fail {
+  border-left-color: var(--eh-fail);
+}
+.page-eval-harness .eh-variant-sum header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.page-eval-harness .eh-gate {
+  display: inline-block;
+  padding: 1px 8px;
+  margin-right: 4px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.page-eval-harness .eh-rate {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin: 6px 0;
+}
+.page-eval-harness .eh-tag {
+  margin-left: 8px;
+  font-size: 0.78rem;
+  color: var(--eh-err);
+}
+.page-eval-harness .eh-output {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.page-eval-harness .eh-detail ul {
+  list-style: none;
+  padding-left: 0;
+}

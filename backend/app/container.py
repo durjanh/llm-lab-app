@@ -70,7 +70,7 @@ from .services.whiteboard import WhiteboardService
 from .services.token_counter import TokenCounterService
 from .services.medassist_phone import MedAssistPhone
 from .services.transcripts import TranscriptArchive
-from .shared import ROOT, translator as shared_translator
+from .shared import DEFAULT_MODEL, ROOT, translator as shared_translator
 from .gateways.phone import CallAutomation, PhoneLine
 from .services.casework import CaseworkService
 from .services.coding import CodingService
@@ -113,6 +113,9 @@ from .services.workflows import WorkflowService
 from .settings import MODELS, Settings
 from .services.control_layer import ControlLayer, ControlledClient
 from .services.control_layer_service import ControlLayerService
+from .services.sovereign_ai import SovereignAIService
+from .services.eval_harness import EvalHarnessService
+from .services.sovereignty import Locator
 
 
 @dataclass(frozen=True)
@@ -153,6 +156,8 @@ class Container:
     planning_patterns: PlanningPatternsService
     cognitive_core: CognitiveCoreService
     pentest: PentestService
+    sovereign_ai: SovereignAIService
+    eval_harness: EvalHarnessService
     red_team: RedTeamService
     token_counter: TokenCounterService
     local_embeddings: LocalEmbedder
@@ -220,7 +225,8 @@ class Container:
         # Every model call is timed by the client wrapper and written to the call log when it is charged.
         calls = CallLog(settings.generated_dir / "observability" / "calls.jsonl")
         # Every call is checked against its consumer's policy first; a consumer with no policy is only counted.
-        control = ControlLayer(settings.generated_dir / "control-layer", lambda: list(MODELS))
+        locator = Locator(settings.azure_openai_region, deployment_type=settings.azure_openai_deployment_type)  # where each model runs: residency rules and /sovereign-ai
+        control = ControlLayer(settings.generated_dir / "control-layer", lambda: list(MODELS), where=locator)
         direct = ClaudeGateway(TimedClient(ControlledClient(client, control), calls))  # straight to the model asked for
         spend = SpendTracker(settings.budget_usd, calls)
         local_embeddings = LocalEmbeddings(settings.local_embed_model, settings.local_openai_url)
@@ -345,6 +351,9 @@ class Container:
             whiteboard=WhiteboardService(claude, spend, imagegen),
             brain=BrainCheckService(claude, spend, settings.generated_dir / "brain-check"),
             scans=ScanService(claude, spend, CoreModel(settings.medical_model, settings.local_url)),
+            sovereign_ai=SovereignAIService(claude, spend, locator, lambda: list(MODELS)),
+            eval_harness=EvalHarnessService(claude, spend, settings.generated_dir / "eval-harness", lambda: list(MODELS),
+                                            streamer, DEFAULT_MODEL),
             pentest=PentestService(claude, spend, settings.pentest_targets, streamer,
                                    store=settings.generated_dir / "pentest" / "targets.json"),
             red_team=RedTeamService(claude, spend, settings.generated_dir / "red-team", streamer),
@@ -392,7 +401,7 @@ def spoken_date_reader(claude: ClaudeGateway):
     import re
     from datetime import date
 
-    from .shared import DEFAULT_MODEL, text_of
+    from .shared import text_of
 
     schema = {"type": "object", "properties": {"date_of_birth": {"type": ["string", "null"]}},
               "required": ["date_of_birth"], "additionalProperties": False}

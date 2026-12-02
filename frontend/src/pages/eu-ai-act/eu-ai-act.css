@@ -1,0 +1,68 @@
+.page-eu-ai-act .ai-note {
+  border-left: 4px solid #c79100;
+  padding: 8px 12px;
+  background: color-mix(in srgb, #c79100 8%, transparent);
+  border-radius: 0 8px 8px 0;
+}
+
+.page-eu-ai-act .ai-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 18px;
+  align-items: start;
+  margin-top: 12px;
+}
+@media (max-width: 860px) {
+  .page-eu-ai-act .ai-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.page-eu-ai-act .ai-group,
+.page-eu-ai-act .ai-role {
+  border: 1px solid var(--border, #d7d7de);
+  border-radius: 10px;
+  padding: 8px 12px 10px;
+  margin: 0 0 12px;
+}
+.page-eu-ai-act .ai-role label,
+.page-eu-ai-act .ai-q {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 6px 0;
+}
+.page-eu-ai-act .ai-art {
+  font-size: 0.75rem;
+  color: var(--muted, #666);
+  white-space: nowrap;
+}
+
+.page-eu-ai-act .ai-result {
+  position: sticky;
+  top: 12px;
+  border-left: 6px solid #889;
+  min-width: 0;
+}
+.page-eu-ai-act .ai-tier {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.page-eu-ai-act .ai-result.prohibited {
+  border-left-color: #b00020;
+}
+.page-eu-ai-act .ai-result.high {
+  border-left-color: #c77700;
+}
+.page-eu-ai-act .ai-result.limited {
+  border-left-color: #2f6fb3;
+}
+.page-eu-ai-act .ai-result.minimal {
+  border-left-color: #2e7d4f;
+}
+.page-eu-ai-act .ai-duties {
+  padding-left: 18px;
+}
+.page-eu-ai-act .ai-duties li {
+  margin-bottom: 6px;
+}

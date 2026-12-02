@@ -12,6 +12,7 @@ import {
   type Tier,
 } from '@/services/softwareFactoryService';
 import { board, COLUMNS, diffLines, dollars, duration, EMPTY_LIVE, reduce, STATUS_LABEL, type Live } from './model';
+import RoiStats from './RoiStats';
 import './software-factory.css';
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -414,6 +415,7 @@ export default function SoftwareFactoryPage() {
           </div>
         </div>
       )}
+      {m && <RoiStats m={m} />}
 
       <div className="sf-layout">
         <section className="card sf-backlog" aria-label="Backlog">

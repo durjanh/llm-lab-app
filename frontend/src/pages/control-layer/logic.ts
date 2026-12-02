@@ -1,6 +1,6 @@
 /* The control layer page's arithmetic and wording: money, policy summaries, the policy form, budget burn and the
    lines for pointing a coding agent at the lab. No React here, so all of it is tested directly. */
-import type { ConsumerRow, DayRow, Effort, Policy } from '@/services/controlLayerService';
+import type { ConsumerRow, DayRow, Effort, Policy, ModelWhere, Residency } from '@/services/controlLayerService';
 
 export const usd = (v: number): string =>
   v === 0 ? '$0' : v < 0.01 ? `$${v.toFixed(5)}` : v < 1 ? `$${v.toFixed(4)}` : `$${v.toFixed(2)}`;
@@ -22,6 +22,7 @@ export interface PolicyForm {
   refuseSecrets: boolean;
   maskPii: boolean;
   note: string;
+  residency: 'any' | Residency;
 }
 
 export function emptyForm(models: string[]): PolicyForm {
@@ -39,6 +40,7 @@ export function emptyForm(models: string[]): PolicyForm {
     refuseSecrets: true,
     maskPii: false,
     note: '',
+    residency: 'any',
   };
 }
 
@@ -60,6 +62,7 @@ export function policyToForm(p: Policy | null, models: string[]): PolicyForm {
     refuseSecrets: p.refuse_secrets,
     maskPii: p.mask_pii,
     note: p.note ?? '',
+    residency: p.residency ?? 'any',
   };
 }
 
@@ -100,7 +103,16 @@ export function formToPolicy(f: PolicyForm): { policy: Policy } | { error: strin
     p.downgrade_to = f.downgradeTo;
   }
   if (f.note.trim()) p.note = f.note.trim().slice(0, 200);
+  if (f.residency !== 'any') p.residency = f.residency;
   return { policy: p };
+}
+
+/** Where a model runs, in two or three words for a chip beside its name. */
+export function placeOf(w: ModelWhere | undefined): string {
+  if (!w) return '';
+  if (w.local) return 'this machine';
+  if (w.in_eu) return 'EU';
+  return w.kind === 'unknown' ? 'unknown' : 'outside the EU';
 }
 
 /** A policy in a few short phrases, for the table. */
@@ -116,6 +128,7 @@ export function policySummary(p: Policy | null): string[] {
   if (p.downgrade_to) out.push(`→ ${p.downgrade_to} after ${Math.round((p.downgrade_at ?? 0) * 100)}%`);
   if (p.refuse_secrets) out.push('secrets refused');
   if (p.mask_pii) out.push('contact details masked');
+  if (p.residency) out.push(p.residency === 'local' ? 'this machine only' : 'EU only');
   return out.length ? out : ['Policy with no limits'];
 }
 

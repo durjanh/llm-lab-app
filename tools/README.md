@@ -10,6 +10,7 @@
 | `shop-data.sh` | Sets up and fills the Shopping Assistant's database (`/shop-assistant`) without the page: starts PostgreSQL and the embedding model, creates or upgrades the `shop` schema, generates an invented shop (`generate 20000`), imports your own files (`import products f.jsonl`), embeds pending products (`embed`) and builds the vector index (`reindex`). Every command is safe to run again (below). |
 | `vector-samples.sh` | Loads the sample documents into the vector database without the page: the `/vector-db` sets (`handbook`, `medassist`, `restricted`, with their access groups) and the `/graphrag` corpus. Safe to run again (a document replaces itself); no paid calls. Building the GraphRAG graph stays on its page, because it calls a model. |
 | `deploy-frontend.sh` | Builds the frontend and deploys it to the lab's Azure Static Web App, the public site linked from the main README. Only the pages go there, not the backend. Uses your `az login`; the deployment token is fetched for the run and never printed. Run it after changing the frontend. |
+| `eval_gate.py` | Runs an `/eval-harness` dataset (its JSON, from the page) on one or more models and exits 1 when the gate fails, for CI: `python tools/eval_gate.py ds.json --model claude-haiku-5-5 --threshold 0.9 [--baseline RUN_ID]`. Uses the backend's harness and `.env`, keeps the run with the page's, and makes paid calls up to `--budget`. |
 | `export_gpt2_explainer.py` | Rebuilds the GPT-2 model with its internals exposed (below). |
 
 # The shop's database

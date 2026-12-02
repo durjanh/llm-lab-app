@@ -25,6 +25,11 @@ Patterns taken from Claude Code and the Claude Agent SDK
     Only its final answer comes back. Sub-agents cannot start sub-agents.
   - Hooks run around every call: PreToolUse can block it, PostToolUse trims its output.
   - Permission rules are checked before every call: deny wins, then ask, then allow; otherwise ask a person.
+  - A Stop hook verifies the main agent's answer before the run ends: every number in it must come from a tool
+    result (or the task), so a figure Claude worked out in its head is sent back to be checked with a tool.
+  - Each agent has a model: the main agent the one you choose, the workers --worker-model if you give one, so a
+    cheaper model can do the routine work. Each reply is priced by the model that wrote it.
+  - Limits stop a run: turns, spending and, with --max-seconds, the time it takes.
 
 Claude Code offers its sub-agents through one Agent tool with a subagent_type
 argument. Here each sub-agent is its own tool, so all ten are easy to see.
@@ -43,6 +48,7 @@ import argparse
 import fnmatch
 import json
 import math
+import re
 import shlex
 import shutil
 import subprocess
@@ -58,6 +64,27 @@ from typing import Callable
 from common import cost_usd, create, ensure_answered, make_client, model_argument, run, text_of, tool
 
 MAX_OUTPUT = 2000  # characters of tool output sent back to the model
+VERIFY_ROUNDS = 2  # times the Stop hook may send an answer back before it is accepted as unverified
+VERIFY_NOTE = "Before you finish:"  # starts the Stop hook's message, which is never itself a source of numbers
+MAX_TURNS = 10  # requests the main agent may make
+LONG_TURNS = 30  # the long scenario: ten rounds of add-then-check, a tool call or two each
+LONG_COMPACT_AT = 400  # tokens of growth that start a compaction in the long scenario, small enough to watch it happen
+
+
+def scenario_limits(scenario: str, task: str | None, max_turns: int = MAX_TURNS) -> tuple[int, int]:
+    """The turns and the compaction point for a run. The long scenario gets more turns and compacts early; a task of
+    your own runs with the usual limits."""
+    if scenario == "long" and not task:
+        return max(max_turns, LONG_TURNS), LONG_COMPACT_AT
+    return max_turns, 0
+
+
+def sub_agent_model(model: str, worker_model: str | None, server_tools: bool = False) -> str:
+    """The model a sub-agent runs on: the worker model when one is set. Server tools (web search) need Claude, so an
+    agent with them stays on the main model when the worker model is not Claude."""
+    if not worker_model or (server_tools and not worker_model.startswith("claude-")):
+        return model
+    return worker_model
 
 
 class ToolError(Exception):
@@ -184,7 +211,7 @@ def agent_tool(agent: AgentDefinition) -> Tool:
                 agent.read_only)
 
 
-def build_agents(model: str, max_turns: int) -> AgentDefinition:
+def build_agents(model: str, max_turns: int, worker_model: str | None = None) -> AgentDefinition:
     math_agent = AgentDefinition(
         "math_agent",
         "A worker agent with the seven code tools and its own context. Give it one self-contained job about "
@@ -205,7 +232,7 @@ def build_agents(model: str, max_turns: int) -> AgentDefinition:
         "An agent that searches the web. Use it for facts that are not in the conversation or that may have "
         "changed. It answers in one or two sentences, with sources.",
         "You answer the task by searching the web. Answer in one or two sentences and cite your sources.",
-        server_tools=[web_search_tool(model)])
+        server_tools=[web_search_tool(sub_agent_model(model, worker_model, server_tools=True))])
     return AgentDefinition(
         "main", "", MAIN_PROMPT, max_turns=max_turns,
         tools=[*CODE_TOOLS, agent_tool(math_agent), agent_tool(bash_agent), agent_tool(web_agent)])
@@ -260,7 +287,50 @@ def trim_output(harness, who: str, depth: int, block, output: str) -> str:
     return output[:MAX_OUTPUT] + f"\n[... {len(output) - MAX_OUTPUT} characters trimmed by the harness]"
 
 
-HOOKS = {"PreToolUse": [log_call], "PostToolUse": [trim_output]}
+# A comma joins digits only as a thousands separator (1,234), so "37,41,43" is three numbers, not one.
+NUMBER_TEXT = re.compile(r"(?<![\w.])-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?")
+
+
+def numbers_in(text: str) -> list[str]:
+    """The numbers written in a text, without thousands separators: "1,234.5" is "1234.5"."""
+    return [n.replace(",", "") for n in NUMBER_TEXT.findall(text)]
+
+
+def grounded(claim: str, sources: list[float]) -> bool:
+    """Whether a number in the answer is one of the sources, allowing for rounding to the places it shows."""
+    places = len(claim.split(".")[1]) if "." in claim else 0
+    value = float(claim)
+    return any(abs(round(source, places) - value) < 1e-9 for source in sources)
+
+
+def verify_answer(harness, who: str, depth: int, answer: str, messages: list[dict]) -> str | None:
+    """Stop hook: checks the answer before the run may end. Every number in it above 10 (or with a decimal point)
+    must appear in the task, a tool call's input or a tool result, so nothing the model worked out in its head gets
+    through. Returns what to fix, or None to accept the answer."""
+    sources = []
+    for m in messages:
+        if isinstance(m["content"], str):
+            if m["role"] == "user" and not m["content"].startswith(VERIFY_NOTE):
+                sources.append(m["content"])  # the task, or the task with a compaction summary
+            continue
+        for block in m["content"]:
+            b = block if isinstance(block, dict) else dump(block)
+            if b.get("type") == "tool_use":
+                sources.append(json.dumps(b["input"]))  # the numbers it worked with
+            elif b.get("type") == "tool_result" and isinstance(b.get("content"), str):
+                sources.append(b["content"])
+    values = [float(n) for n in numbers_in("\n".join(sources))]
+    claimed = [n for n in dict.fromkeys(numbers_in(answer)) if "." in n or abs(float(n)) > 10]
+    unverified = [n for n in claimed if not grounded(n, values)]
+    harness.emit({"type": "verify", "who": who, "depth": depth, "checked": claimed, "unverified": unverified,
+                  "passed": not unverified})
+    if not unverified:
+        return None
+    return (f"{VERIFY_NOTE} {', '.join(unverified)} {'is' if len(unverified) == 1 else 'are'} in your answer "
+            "but in no tool result. Check each with a tool, or correct the answer.")
+
+
+HOOKS = {"PreToolUse": [log_call], "PostToolUse": [trim_output], "Stop": [verify_answer]}
 
 
 # --- Compaction ----------------------------------------------------------------
@@ -302,6 +372,8 @@ def print_event(e: dict) -> None:
         "agent_end": lambda: f"└ returns: {e['answer']}",
         "tool_use": lambda: f"→ tool_use {json.dumps({k: e[k] for k in ('id', 'name', 'input')})}",
         "parallel": lambda: f"⇉ running {e['count']} read-only calls in parallel",
+        "verify": lambda: "✓ verified: every number comes from a tool" if e["passed"] else
+                          f"✗ not verified: {', '.join(e['unverified'])} came from no tool; sent back to check",
         "compact": lambda: f"⇊ compacted {e['messages']} messages ({e['tokens']:,} input tokens) into a summary:\n"
                            + "\n".join("      " + line for line in e["summary"].splitlines()),
         "result": lambda: f"  ✗ {e['content']}" if e["is_error"] else
@@ -319,8 +391,13 @@ class Harness:
     def __init__(self, client, model: str, *, effort: str = "low", latency: float = 0.5, budget: float = 0.25,
                  emit: Callable[[dict], None] = print_event, approve: Callable | None = None,
                  permissions: dict = PERMISSIONS, on_response: Callable | None = None,
-                 compact_at: int = 0) -> None:
+                 compact_at: int = 0, worker_model: str | None = None, max_seconds: float = 0,
+                 verify: bool = True) -> None:
         self.client, self.model, self.effort = client, model, effort
+        self.worker_model = worker_model  # sub-agents' model; None runs them on the main model
+        self.deadline = time.monotonic() + max_seconds if max_seconds else None
+        self.max_seconds, self.verify = max_seconds, verify
+        self.verified: bool | None = None  # the main agent's last answer passed the Stop hooks
         self.compact_at = compact_at  # tokens of conversation growth that start a compaction; 0 never compacts
         self.latency, self.budget, self.permissions = latency, budget, permissions
         self._emit, self._approve, self.on_response = emit, approve, on_response
@@ -337,8 +414,15 @@ class Harness:
         with self.lock:
             self._emit(event)
 
-    def record(self, agent: str, resp) -> float:
-        cost = cost_usd(resp.usage, self.model) or 0
+    def model_for(self, depth: int, agent: AgentDefinition | None = None) -> str:
+        """The model an agent runs on: the chosen one for the main agent, the worker model for sub-agents. A sub-agent
+        with server tools (web search) needs Claude, so it stays on the main model when the worker model is not."""
+        if not depth:
+            return self.model
+        return sub_agent_model(self.model, self.worker_model, bool(agent is not None and agent.server_tools))
+
+    def record(self, agent: str, resp, model: str) -> float:
+        cost = cost_usd(resp.usage, model) or 0
         with self.lock:
             u = self.usage[agent]
             u["calls"] += 1
@@ -347,7 +431,7 @@ class Harness:
             u["cost"] += cost
             self.spent += cost
         if self.on_response:
-            self.on_response(resp)
+            self.on_response(resp, model)
         return cost
 
     def ask(self, block, who: str, depth: int, reason: str) -> bool:
@@ -359,29 +443,33 @@ class Harness:
             raise StopRun("the run was cancelled")
         if self.spent >= self.budget:
             raise StopRun(f"the estimated spend ${self.spent:.3f} reached the ${self.budget:.2f} budget")
+        if self.deadline is not None and time.monotonic() >= self.deadline:
+            raise StopRun(f"the run passed its {self.max_seconds:g}-second limit")
 
     def run_agent(self, agent: AgentDefinition, task: str, depth: int = 0) -> str:
         """The agent loop. The main agent and every sub-agent run through this same code."""
         with self.lock:
             self.started[agent.name] += 1
             who = f"{agent.name} {self.started[agent.name]}" if depth else agent.name
+        model = self.model_for(depth, agent)
         if depth:
             self.emit({"type": "agent_start", "who": who, "depth": depth, "agent": agent.name, "task": task,
-                       "system": agent.prompt, "tools": [t.name for t in agent.tools] + [t["name"] for t in agent.server_tools]})
+                       "model": model, "system": agent.prompt, "tools": [t.name for t in agent.tools] + [t["name"] for t in agent.server_tools]})
         tools = {t.name: t for t in agent.tools}
         definitions = [t.definition for t in agent.tools] + agent.server_tools
         messages: list[dict] = [{"role": "user", "content": task}]
         start_tokens = None  # input of the first request since the start or the last compaction
+        rounds = 0  # times the Stop hooks have sent this agent's answer back
         for turn in range(1, agent.max_turns + 1):
             self.check_running()
-            resp = create(self.client, model=self.model, max_tokens=16000, system=agent.prompt,
+            resp = create(self.client, model=model, max_tokens=16000, system=agent.prompt,
                           tools=definitions, messages=messages, output_config={"effort": self.effort})
-            cost = self.record(agent.name, resp)
+            cost = self.record(agent.name, resp, model)
             start_tokens = start_tokens or resp.usage.input_tokens
             messages.append({"role": "assistant", "content": resp.content})  # every block, unchanged
             ensure_answered(resp)  # a refusal or a reply cut off at max_tokens stops here
             self.emit({"type": "request", "who": who, "depth": depth, "agent": agent.name, "turn": turn,
-                       "stop_reason": resp.stop_reason, "content": [dump(b) for b in resp.content
+                       "model": model, "stop_reason": resp.stop_reason, "content": [dump(b) for b in resp.content
                                                                      if b.type not in ("thinking", "redacted_thinking")],
                        "input_tokens": resp.usage.input_tokens, "output_tokens": resp.usage.output_tokens,
                        "cost": cost})
@@ -394,6 +482,18 @@ class Harness:
             calls = [b for b in resp.content if b.type == "tool_use"]
             if resp.stop_reason != "tool_use" or not calls:
                 answer = with_sources(resp)
+                if not depth and self.verify:
+                    # The Stop hooks check the main agent's answer; a problem goes back as the next user message,
+                    # so the loop carries on, until the hooks pass or the rounds run out.
+                    problem = next((p for hook in HOOKS["Stop"]
+                                    if (p := hook(self, who, depth, text_of(resp), messages))), None)
+                    self.verified = problem is None
+                    # Sent back only while a turn is left: on the last turn the answer is kept, marked unverified,
+                    # rather than lost to the turn limit.
+                    if problem and rounds < VERIFY_ROUNDS and turn < agent.max_turns:
+                        rounds += 1
+                        messages.append({"role": "user", "content": problem})
+                        continue
                 if depth:
                     self.emit({"type": "agent_end", "who": who, "depth": depth, "agent": agent.name, "answer": answer})
                 return answer
@@ -414,10 +514,11 @@ class Harness:
         """Swaps the older turns for a summary Claude writes. The latest call and its results stay as they were."""
         older, latest = messages[:-2], messages[-2:]
         self.check_running()
-        resp = create(self.client, model=self.model, max_tokens=4000, system=COMPACT_PROMPT,
+        model = self.model_for(depth, agent)
+        resp = create(self.client, model=model, max_tokens=4000, system=COMPACT_PROMPT,
                       output_config={"effort": "low"},
                       messages=[{"role": "user", "content": f"<history>\n{transcript(older)}\n</history>"}])
-        self.record(f"{agent.name} (compact)", resp)
+        self.record(f"{agent.name} (compact)", resp, model)
         ensure_answered(resp)
         summary = text_of(resp).strip()
         first = {"role": "user", "content": f"{task}\n\n<progress_so_far>\n{summary}\n</progress_so_far>\n"
@@ -524,6 +625,9 @@ def main() -> None:
                         help="compact when the conversation has grown by this many tokens (default: off; 400 for long)")
     parser.add_argument("--budget", type=float, default=0.25, help="stop when the estimated spend reaches this many dollars")
     parser.add_argument("--latency", type=float, default=0.5, help="seconds each code tool waits, like a slow API")
+    parser.add_argument("--worker-model", help="the sub-agents' model (default: the main model)")
+    parser.add_argument("--max-seconds", type=float, default=0, help="stop the run after this many seconds (0: no limit)")
+    parser.add_argument("--no-verify", action="store_true", help="accept the answer without the Stop hook's check")
     parser.add_argument("--yes", action="store_true", help="approve every permission prompt without asking")
     model_argument(parser)
     args = parser.parse_args()
@@ -537,15 +641,16 @@ def main() -> None:
 
     n = args.number
     task = args.task or SCENARIOS[args.scenario].format(n=n, n2=n + 5, n3=n * 30)
-    long = args.scenario == "long" and not args.task
-    max_turns = args.max_turns or (30 if long else 10)
-    compact_at = args.compact_at if args.compact_at is not None else (400 if long else 0)
+    turns, compact = scenario_limits(args.scenario, args.task)
+    max_turns = args.max_turns or turns
+    compact_at = args.compact_at if args.compact_at is not None else compact
     harness = Harness(make_client(), args.model, effort=args.effort, latency=args.latency, budget=args.budget,
-                      approve=ask_in_terminal, compact_at=compact_at)
+                      approve=ask_in_terminal, compact_at=compact_at, worker_model=args.worker_model,
+                      max_seconds=args.max_seconds, verify=not args.no_verify)
     print(f"User: {task}\n")
     start = time.perf_counter()
     try:
-        answer = harness.run_agent(build_agents(args.model, max_turns), task)
+        answer = harness.run_agent(build_agents(args.model, max_turns, args.worker_model), task)
         outcome = "done: Claude answered without asking for another tool"
     except StopRun as exc:
         answer, outcome = None, f"stopped by the harness: {exc}"

@@ -1,0 +1,72 @@
+.page-sovereign-ai .sv-error {
+  color: var(--bad, #b00020);
+}
+
+.page-sovereign-ai .sv-chip {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 1px solid currentColor;
+}
+.page-sovereign-ai .sv-chip.good {
+  color: #2e7d4f;
+}
+.page-sovereign-ai .sv-chip.mid {
+  color: #9a6a00;
+}
+.page-sovereign-ai .sv-chip.bad {
+  color: #b00020;
+}
+
+.page-sovereign-ai .sv-run .sv-task {
+  display: block;
+  font-weight: 600;
+  margin: 10px 0;
+}
+.page-sovereign-ai .sv-run textarea {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  font: inherit;
+  font-weight: 400;
+}
+.page-sovereign-ai .sv-models {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 12px;
+  border: 0;
+  padding: 0;
+}
+
+.page-sovereign-ai .sv-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.page-sovereign-ai .sv-result {
+  border-left: 4px solid #ccc;
+  min-width: 0;
+}
+.page-sovereign-ai .sv-result.good {
+  border-left-color: #2e7d4f;
+}
+.page-sovereign-ai .sv-result.mid {
+  border-left-color: #c79100;
+}
+.page-sovereign-ai .sv-result.bad {
+  border-left-color: #b00020;
+}
+.page-sovereign-ai .sv-result header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.page-sovereign-ai .sv-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

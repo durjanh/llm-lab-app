@@ -925,11 +925,25 @@ def coverage(root: Path, files: list[str]) -> dict[str, bool]:
 
 
 def metrics(changes: list[dict[str, Any]], areas: dict[str, Any]) -> dict[str, Any]:
-    merged = [c for c in changes if c["status"] in ("merged", "reverted") and c.get("merged_at")]
+    """What the factory delivered and what it cost. The return-on-spend ratios take the spend on finished changes (one
+    still running has not yet succeeded or failed) and divide it by what shipped and stayed shipped, so attempts that
+    never merged, and merges later reverted, are charged to the changes that did ship instead of being averaged away."""
+    # One population for every ratio: what merged, kept or later reverted, with or without a merge time (an old
+    # record may lack one). Only the lead times need the time, so only they skip a record without it.
+    merged = [c for c in changes if c["status"] in ("merged", "reverted")]
     finished = [c for c in changes if c["status"] in FINISHED]
     leads = sorted((datetime.fromisoformat(c["merged_at"]) - datetime.fromisoformat(c["created_at"])).total_seconds()
-                   for c in merged)
-    return {"merged": len(merged), "dark": sum(1 for c in merged if c.get("dark")),
+                   for c in merged if c.get("merged_at"))
+    spend = sum(c.get("cost_usd", 0) for c in finished)
+    kept = [c for c in merged if c["status"] == "merged"]  # a revert undid the work, so its spend bought nothing
+    kept_ids = {c["id"] for c in kept}
+    wasted = sum(c.get("cost_usd", 0) for c in finished if c["id"] not in kept_ids)
+    reverted = len(merged) - len(kept)
+    return {"ship_rate": round(len(kept) / len(finished), 3) if finished else None,
+            "cost_per_merged_usd": round(spend / len(kept), 4) if kept else None,
+            "change_failure_rate": round(reverted / len(merged), 3) if merged else None,
+            "wasted_share": round(wasted / spend, 3) if spend else None,
+            "merged": len(merged), "dark": sum(1 for c in merged if c.get("dark")),
             "dark_share": round(sum(1 for c in merged if c.get("dark")) / len(merged), 3) if merged else 0.0,
             "interventions": sum(c.get("human_steps", 0) for c in changes),
             "escapes": sum(a.get("escapes", 0) for a in areas.values()),

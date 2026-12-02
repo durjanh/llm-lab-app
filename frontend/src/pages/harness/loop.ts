@@ -9,7 +9,7 @@ import { harnessService, statusService, type HarnessEvent, type Scenario } from 
  * Live: the lab backend runs the real harness against Claude and streams each step here.
  */
 
-type Kind = 'user' | 'request' | 'final' | 'finish' | 'tool' | 'parallel' | 'send' | 'start' | 'return' | 'denied' | 'server' | 'note' | 'ask';
+type Kind = 'user' | 'request' | 'final' | 'finish' | 'tool' | 'parallel' | 'send' | 'start' | 'return' | 'denied' | 'server' | 'note' | 'ask' | 'verify' | 'compact';
 
 /** One row of the timeline, with the state shown in the side panels at that moment. */
 interface Step {
@@ -62,8 +62,9 @@ const TOOLSETS: Record<string, string[]> = {
   web_agent: ['web_search  (server tool, run by Anthropic)'],
 };
 const REQUEST_S = 1.2, TOOL_S = 0.5, SEARCH_S = 1.5;  // simulated seconds
-const ICON: Record<Kind, string> = { user: 'U', request: 'C', final: '★', finish: '★', tool: 'T', parallel: '⇉', send: '↩', start: '┌', return: '└', denied: '✗', server: 'W', note: 'i', ask: '?' };
-const COLOUR: Record<Kind, string> = { user: 'gate', request: 'say', final: 'done', finish: 'done', tool: 'tool', parallel: 'plan', send: 'result', start: 'approval', return: 'approval', denied: 'error', server: 'compact', note: 'result', ask: 'approval' };
+const ICON: Record<Kind, string> = { user: 'U', request: 'C', final: '★', finish: '★', tool: 'T', parallel: '⇉', send: '↩', start: '┌', return: '└', denied: '✗', server: 'W', note: 'i', ask: '?', verify: '✓', compact: '⇊' };
+const COLOUR: Record<Kind, string> = { user: 'gate', request: 'say', final: 'done', finish: 'done', tool: 'tool', parallel: 'plan', send: 'result', start: 'approval', return: 'approval', denied: 'error', server: 'compact', note: 'result', ask: 'approval', verify: 'gate', compact: 'compact' };
+const VERIFY_DETAIL = 'A Stop hook runs before the loop may end: every number in the answer must come from the task, a tool call or a tool result. One the model worked out in its head is sent back to be checked.';
 
 // ---------- the tools, computed for real ----------
 const isPrime = (n: number): boolean => {
@@ -172,7 +173,10 @@ function simulate(scenario: Scenario, n: number): { steps: Step[]; outcome: stri
   }
   const finish = (lane: string, answer: string): string => {
     request(lane, [text(answer)]);
-    if (!sub(lane)) outcome = answer;
+    if (!sub(lane)) {
+      outcome = answer;
+      push({ lane, kind: 'verify', title: 'The harness verifies the answer before the run ends', detail: VERIFY_DETAIL, json: { hook: 'Stop', passed: true } });
+    }
     return answer;
   };
 
@@ -182,6 +186,7 @@ function simulate(scenario: Scenario, n: number): { steps: Step[]; outcome: stri
     team: `For ${n}, ${n + 5} and ${n * 30}: which are prime, and which has the largest digit sum? Give each number to its own math_agent.`,
     bash: `Ask the bash_agent to work out ${n} times ${n} with the expr command and to print today's date. Then check its product with your multiply tool.`,
     web: `Ask the web_agent for one notable fact about the number ${n}, and at the same time check whether ${n} is prime.`,
+    long: `Start at ${n}. Ten times in a row: add 7 to the current number, then check whether the new number is prime. Take one step at a time, each with a tool. Finally list every number you reached and say which were prime.`,
   };
   push({
     lane: 'main', kind: 'user', title: 'You send a number and a task', detail: tasks[scenario],
@@ -258,6 +263,28 @@ function simulate(scenario: Scenario, n: number): { steps: Step[]; outcome: stri
       return finish(lane, `${fact} (Simulated: the real script returns what Claude found, with the pages it cites.)`);
     })));
     finish('main', `${n} is ${isPrime(n) ? '' : 'not '}prime. The web agent found: ${fact}`);
+  }
+  if (scenario === 'long') {
+    let x = n;
+    const reached: number[] = [];
+    for (let i = 1; i <= 10; i++) {
+      let c = use('add', { a: x, b: 7 });
+      request('main', [c]); send('main', [runCode('main', c)]);
+      x += 7;
+      reached.push(x);
+      c = use('is_prime', { n: x });
+      request('main', [c]); send('main', [runCode('main', c)]);
+      if (i === 5) {
+        const summary = `Reached ${reached.join(', ')}; prime: ${reached.filter(isPrime).join(', ') || 'none'}. Five steps left, from ${x}.`;
+        ctx.main = 3;  // the task with the summary, then the latest call and its result
+        push({
+          lane: 'main', kind: 'compact', title: 'The context has grown, so the harness compacts it',
+          detail: 'Claude summarises the older turns; the harness swaps them for that summary and keeps the latest call and its result as they were. The run carries on with a shorter context.',
+          json: { role: 'user', content: `${tasks.long}\n\n<progress_so_far>\n${summary}\n</progress_so_far>` },
+        });
+      }
+    }
+    finish('main', `I reached ${reached.join(', ')}. Prime: ${reached.filter(isPrime).join(', ') || 'none of them'}.`);
   }
   return { steps, outcome };
 }
@@ -344,8 +371,19 @@ export function mountLoop(life: Life): void {
       case 'agent_end':
         add({ kind: 'return', title: 'Hands back only its final answer', detail: ev.answer });
         break;
+      case 'verify':
+        add({
+          kind: ev.passed ? 'verify' : 'denied',
+          title: ev.passed ? 'The harness verifies the answer: every number came from a tool' : `Not verified: ${ev.unverified.join(', ')} came from no tool, so the answer goes back`,
+          detail: VERIFY_DETAIL, json: { hook: 'Stop', checked: ev.checked, unverified: ev.unverified },
+        });
+        break;
+      case 'compact':
+        L.ctx[lane] = 3;
+        add({ kind: 'compact', title: `The harness compacts ${ev.messages} messages into a summary`, detail: ev.summary, json: { tokens: ev.tokens, summary: ev.summary } });
+        break;
       case 'final':
-        L.done = { cls: ev.answer ? 'good' : 'warn', text: ev.answer || ev.outcome };
+        L.done = { cls: ev.answer && ev.verified !== false ? 'good' : 'warn', text: (ev.answer || ev.outcome) + (ev.answer && ev.verified === false ? ' (not verified: some numbers came from no tool)' : '') };
         add({ kind: ev.answer ? 'finish' : 'denied', title: ev.answer ? 'The run is finished' : 'The harness stopped the run', detail: ev.outcome });
         break;
       case 'error':
@@ -367,7 +405,8 @@ export function mountLoop(life: Life): void {
     };
     setRunning(true); render();
     try {
-      await harnessService.run({ scenario: $('#hlScenario').value, number: number(1_000_000), model: $('#hlModel').value },
+      const worker = $('#hlWorker').value;
+      await harnessService.run({ scenario: $('#hlScenario').value, number: number(1_000_000), model: $('#hlModel').value, ...(worker ? { worker_model: worker } : {}) },
         ev => onLiveEvent(L, ev), L.controller.signal);
     } catch (err) {
       const e = err as Error;
@@ -471,6 +510,7 @@ export function mountLoop(life: Life): void {
     $('#hlLiveRadio').disabled = !ok;
     $('#hlLiveNote').textContent = ok ? `Live runs spend real credit (about $${(s.spent_usd ?? 0).toFixed(2)} of $${(s.budget_usd ?? 0).toFixed(2)} used so far).` : s.reason;
     $('#hlModel').innerHTML = (s.models ?? []).map(m => `<option ${m === s.default_model ? 'selected' : ''}>${esc(m)}</option>`).join('');
+    $('#hlWorker').innerHTML = '<option value="">Workers: same model</option>' + (s.models ?? []).map(m => `<option value="${esc(m)}">Workers: ${esc(m)}</option>`).join('');
   });
   rebuild();
 }

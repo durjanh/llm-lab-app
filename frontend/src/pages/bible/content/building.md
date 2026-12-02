@@ -129,6 +129,8 @@
 - **Compaction**: replacing older turns with a model-written summary when the conversation grows past a limit.
 - **Agent Skills**: a folder with a SKILL.md and scripts; only the name and description sit in context until the task needs the rest (progressive disclosure).
 - **Run limits**: maximum turns, a spending cap and a wall-clock or cancellation signal that turn a runaway loop into a report.
+- **Stop hook (verify)**: a check that runs before the loop may end; if the answer fails it, the problem goes back to the model as the next message.
+- **Worker model**: a cheaper model for sub-agents, while the main agent keeps the stronger one.
 - **Managed harnesses**: the SDK tool runner, the Claude Agent SDK (Claude Code's loop as a library) and Claude Managed Agents (Anthropic runs the loop and sandbox).
 
 **Questions they could ask**
@@ -140,10 +142,14 @@
   **A:** Use them for side tasks that would flood the main context, such as reading many files, or that need a narrower tool set. They start with an empty context and return only a summary, which keeps the main conversation small and allows parallel work. The cost is extra calls, lost detail in the hand-off, and harder debugging, so you log each agent's conversation separately.
 - **Q:** Can the harness run tool calls in parallel safely?
   **A:** Only when they cannot interfere. My harness, like Claude Code, groups consecutive read-only calls and runs them on a thread pool, while any call with side effects runs alone. All results still go back in one message in the original order.
+- **Q:** What are the parts of an agent harness?
+  **A:** A tool registry (schemas the model sees, functions the harness runs, found by name), the model choice (which model for which agent, and a fallback), context management (trimming, fresh sub-agent contexts, compaction), guardrails (permissions, approvals, limits on turns, money and time), the agent loop itself, and verification before the run is allowed to end.
+- **Q:** How does your harness verify an answer?
+  **A:** A Stop hook checks that every number in the final answer appears in the task, a tool call or a tool result, so nothing worked out in the model's head gets through. A failure goes back as the next message, at most twice; after that the answer is shown as not verified rather than hidden.
 - **Q:** Build your own loop, or use the Agent SDK or a managed service?
   **A:** Write your own when you need full control of every step or your tools are not files and a shell. The tool runner saves writing the loop for custom tools. The Agent SDK gives you Claude Code's tested loop, tools and context management but with a much larger system prompt per call. Managed Agents suit long-running or scheduled work when you do not want to run the sandbox infrastructure.
 
-**What I built:** the page has a scripted autonomous run with harness features you switch off to see each failure, then a live mode that runs `python/11_harness_loop.py` through `HarnessService`: ten tools including three sub-agents and a bash tool behind deny/ask/allow rules, tool output capped at 2,000 characters, optional compaction, and a per-run budget. It runs as a background `Run` that streams NDJSON events to the page, every bash command waits for approval on the page (unanswered after a timeout means no), and a skills section runs Anthropic's xlsx/pptx/docx/pdf skills in the code-execution container and returns the file.
+**What I built:** the page has a scripted autonomous run with harness features you switch off to see each failure, then a live mode that runs `python/11_harness_loop.py` through `HarnessService`: ten tools including three sub-agents and a bash tool behind deny/ask/allow rules, tool output capped at 2,000 characters, compaction in the Long scenario, a Stop hook that verifies the answer, sub-agents on an optional worker model, and limits on turns, budget and time (300 seconds). It runs as a background `Run` that streams NDJSON events to the page, every bash command waits for approval on the page (unanswered after a timeout means no), and a skills section runs Anthropic's xlsx/pptx/docx/pdf skills in the code-execution container and returns the file.
 
 ## Assistant (`/assistant`)
 **In one line:** a general chat assistant built as an agent: it plans, works in a sandbox until it decides it is done, can split big jobs across parallel sub-agents, and shows every step it takes.

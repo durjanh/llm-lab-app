@@ -55,9 +55,13 @@ from . import graphrag  # noqa: E402  (GraphRAG: a knowledge graph from a collec
 router.include_router(graphrag.router)
 
 from . import pentest  # noqa: E402  (authorised, non-destructive web assessment of a host the operator owns)
+from . import sovereign_ai  # noqa: E402  (one task on several models, each beside where it was processed)
+from . import eval_harness  # noqa: E402  (datasets graded on several variants, runs compared for regressions)
 from . import red_team  # noqa: E402  (adversarial testing: an automated red team against an invented agent)
 
 router.include_router(pentest.router)
+router.include_router(sovereign_ai.router)
+router.include_router(eval_harness.router)
 router.include_router(red_team.router)
 
 from . import lora  # noqa: E402  (fine-tuning with LoRA on this machine, before and after)

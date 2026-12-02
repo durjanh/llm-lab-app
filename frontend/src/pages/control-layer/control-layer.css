@@ -195,3 +195,12 @@
 .page-control-layer .cl-routing p {
   margin: 4px 0;
 }
+
+.page-control-layer .cl-place {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  border: 1px solid var(--border, #d0d0d8);
+  color: var(--muted, #555);
+}

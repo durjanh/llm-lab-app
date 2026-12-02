@@ -18,7 +18,8 @@ NDJSON = {"media_type": "application/x-ndjson", "headers": {"Cache-Control": "no
 
 @router.post("/harness/run", dependencies=[Depends(require_budget)])
 def harness_run(body: HarnessRequest, service: HarnessService = Depends(harness_service)) -> StreamingResponse:
-    return StreamingResponse(service.run(body.scenario, body.number, body.task, body.model, body.effort), **NDJSON)
+    return StreamingResponse(service.run(body.scenario, body.number, body.task, body.model, body.effort,
+                                         body.worker_model), **NDJSON)
 
 
 @router.post("/harness/approve")

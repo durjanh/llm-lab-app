@@ -1,6 +1,18 @@
 import { api, type ApiClient } from './apiClient';
 
 export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+export type Residency = 'eu' | 'local';
+
+/** Where a model runs and who it answers to, decided by the server from fixed facts. */
+export interface ModelWhere {
+  kind: string;
+  provider: string;
+  runs_in: string;
+  in_eu: boolean;
+  local: boolean;
+  us_law: boolean;
+  note: string;
+}
 
 /** One consumer's rules. Anything left out does not apply. */
 export interface Policy {
@@ -15,6 +27,7 @@ export interface Policy {
   refuse_secrets: boolean;
   mask_pii: boolean;
   note?: string;
+  residency?: Residency; // where calls may go; left out means anywhere
 }
 
 /** A part of the lab, or a virtual key, with what it has spent and its policy if it has one. */
@@ -87,7 +100,8 @@ export interface Overview {
   blocked: BlockedCall[];
   keys: VirtualKey[];
   audit: AuditEntry[];
-  models: { id: string; efforts: Effort[] }[];
+  models: { id: string; efforts: Effort[]; where?: ModelWhere }[];
+  residency?: Record<string, string>;
   efforts: Effort[];
   call_log_size: number;
   /** The assistant's Auto routing, from its routed turns; null on a backend without it. */

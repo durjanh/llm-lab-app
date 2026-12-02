@@ -1,13 +1,14 @@
 import { api, type ApiClient } from './apiClient';
 import type { ContentBlock } from './messagesService';
 
-export type Scenario = 'chain' | 'parallel' | 'team' | 'bash' | 'web';
+export type Scenario = 'chain' | 'parallel' | 'team' | 'bash' | 'web' | 'long';
 
 export interface HarnessRunRequest {
   scenario: Scenario;
   number: number;
   task?: string;
   model?: string;
+  worker_model?: string; // the sub-agents' model; left out, they run on the main model
   effort?: 'low' | 'medium' | 'high';
 }
 
@@ -31,7 +32,9 @@ export type HarnessEvent =
   | (Where & { type: 'approval'; id: string; name: string; input: { command?: string; restart?: boolean }; reason: string; timeout_s: number })
   | { type: 'approval_done'; id: string; allow: boolean; timed_out: boolean }
   | (Where & { type: 'agent_end'; agent: string; answer: string })
-  | { type: 'final'; answer: string | null; outcome: string; usage: Record<string, { calls: number; input: number; output: number; cost: number }>; tool_calls: number; tool_seconds: number; wall_seconds: number; cost: number; spent_usd: number }
+  | (Where & { type: 'verify'; checked: string[]; unverified: string[]; passed: boolean })
+  | (Where & { type: 'compact'; agent: string; messages: number; tokens: number; summary: string })
+  | { type: 'final'; answer: string | null; outcome: string; verified?: boolean | null; usage: Record<string, { calls: number; input: number; output: number; cost: number }>; tool_calls: number; tool_seconds: number; wall_seconds: number; cost: number; spent_usd: number }
   | { type: 'error'; message: string };
 
 /** Live runs of the ten-tool harness, and answers to the bash commands that wait for a person. */

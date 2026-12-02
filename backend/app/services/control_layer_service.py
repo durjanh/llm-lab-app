@@ -22,6 +22,7 @@ from ..core.telemetry import use_area
 from ..settings import CLAUDE_MODELS, MODELS
 from .assistant_agent import efforts_for
 from .control_layer import EFFORTS, ControlLayer
+from .sovereignty import RESIDENCY
 from .spend import SpendTracker
 
 ROUTE = "POST /control/v1/messages"
@@ -91,7 +92,7 @@ class ControlLayerService:
 
     # ---------- the page ----------
     def models(self) -> list[dict[str, Any]]:
-        return [{"id": m, "efforts": efforts_for(m)} for m in MODELS]
+        return [{"id": m, "efforts": efforts_for(m), "where": self.control.where(m)} for m in MODELS]
 
     def overview(self) -> dict[str, Any]:
         ledger, savings, calls = self.control.ledger()
@@ -144,6 +145,7 @@ class ControlLayerService:
             "audit": self.control.audit(50),
             "models": self.models(),
             "efforts": EFFORTS,
+            "residency": RESIDENCY,  # the rules a policy may hold a consumer to, with what each means
             "call_log_size": len(log),
             # The assistant's Auto routing: turns routed, the share per tier, escalations, and what they cost against
             # the same tokens on Sonnet.

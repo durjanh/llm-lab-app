@@ -2,6 +2,7 @@ fastapi>=0.115,<1
 uvicorn[standard]>=0.30,<1
 anthropic[mcp]>=1.9,<2   # [mcp]: the MCP SDK, for the MCP lab
 python-multipart>=0.0.20,<1   # file uploads for the deck builder
+regex>=2024.4   # the eval harness's pattern checks, with a timeout so one pattern cannot hold a run
 # tests
 pytest>=8,<10
 pytest-cov>=7,<8  # coverage of the tests (tools/coverage.sh)

@@ -6,6 +6,7 @@ import {
   controlLayerService as svc,
   type ConsumerRow,
   type DayRow,
+  type ModelWhere,
   type Overview,
   type VirtualKey,
 } from '@/services/controlLayerService';
@@ -16,12 +17,20 @@ import {
   connectSnippets,
   formToPolicy,
   overProjected,
+  placeOf,
   policySummary,
   policyToForm,
   usd,
   type PolicyForm,
 } from './logic';
 import './control-layer.css';
+
+/** The residency choices, for a backend that does not send them. */
+const RESIDENCY_FALLBACK: Record<string, string> = {
+  any: 'Anywhere',
+  eu: 'EU only: this machine, or a cloud model processed in an EU region',
+  local: 'This machine only: nothing is sent to a cloud',
+};
 
 const REFRESH_MS = 8000;
 const SERIES = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--brand)'];
@@ -106,6 +115,8 @@ function PolicyEditor({
   initial,
   models,
   efforts,
+  where = {},
+  residency = RESIDENCY_FALLBACK,
   onSaved,
   onCancel,
 }: {
@@ -114,6 +125,8 @@ function PolicyEditor({
   initial: ConsumerRow['policy'];
   models: string[];
   efforts: string[];
+  where?: Record<string, ModelWhere | undefined>;
+  residency?: Record<string, string>;
   onSaved: () => void;
   onCancel: () => void;
 }) {
@@ -177,6 +190,7 @@ function PolicyEditor({
                     }
                   />
                   {m}
+                  {placeOf(where[m]) && <span className="cl-place">{placeOf(where[m])}</span>}
                 </label>
               ))}
             </div>
@@ -272,6 +286,25 @@ function PolicyEditor({
                 ))}
               </select>
             </div>
+          )}
+        </fieldset>
+        <fieldset>
+          <legend>Where calls may go</legend>
+          <label>
+            Residency
+            <select value={f.residency} onChange={(e) => set({ residency: e.target.value as PolicyForm['residency'] })}>
+              {Object.entries(residency).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </label>
+          {f.residency !== 'any' && (
+            <p className="small muted">
+              A call to a model outside this rule is refused, checked on the model actually used after any routing.{' '}
+              <Link to="/sovereign-ai">Where each model runs</Link>
+            </p>
           )}
         </fieldset>
         <fieldset>
@@ -619,6 +652,8 @@ export default function ControlLayerPage() {
           initial={row?.policy ?? null}
           models={models}
           efforts={data.efforts}
+          where={Object.fromEntries(data.models.map((m) => [m.id, m.where]))}
+          residency={data.residency}
           onSaved={() => {
             setEditing(null);
             void load();

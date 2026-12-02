@@ -6,6 +6,7 @@ key that an outside coding agent uses through the lab's proxy ("key:<id>"). Each
 - allowed models, and the highest effort it may ask for (a call outside them is refused with 403);
 - a daily and a monthly budget in US dollars, and a limit on requests per minute (refused with 429);
 - a routing rule: send every call to one model, or move to a cheaper model once a share of the budget is spent;
+- a residency rule: keep calls on this machine, or processed in the EU (sovereignty.py says where each model runs);
 - guardrails: refuse a request that contains an obvious secret (an API key or a private key), and mask email
   addresses and phone numbers in what is sent.
 
@@ -41,6 +42,7 @@ from typing import Any
 from ..core.errors import ApiError
 from ..core.telemetry import current_area
 from ..shared import PRICES, cost_usd
+from .sovereignty import RESIDENCY, Locator, meets
 
 EFFORTS = ["low", "medium", "high", "xhigh", "max"]
 CONSUMER = re.compile(r"^(?:[a-z0-9][a-z0-9_-]{0,39}|key:[0-9a-f]{12})$")
@@ -65,7 +67,7 @@ EMAIL = re.compile(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")
 PHONE = re.compile(r"(?<![\w+])(?:\+\d{1,3}[ -]?)?(?:\(?\d{2,5}\)?[ -]?)\d{3,4}[ -]?\d{3,4}(?![\w])")
 
 POLICY_FIELDS = {"allowed_models", "max_effort", "daily_usd", "monthly_usd", "rpm", "route_to", "downgrade_at",
-                 "downgrade_to", "refuse_secrets", "mask_pii", "note"}
+                 "downgrade_to", "refuse_secrets", "mask_pii", "note", "residency"}
 
 
 def _now_parts(at: float) -> tuple[str, str]:
@@ -166,8 +168,10 @@ class Ticket:
 class ControlLayer:
     """Policies, virtual keys, the spending ledger and the audit log, with the checks every call passes."""
 
-    def __init__(self, folder: Path, models: Callable[[], list[str]], clock: Callable[[], float] = time.time):
+    def __init__(self, folder: Path, models: Callable[[], list[str]], clock: Callable[[], float] = time.time,
+                 where: Callable[[str], dict[str, Any]] | None = None):
         self.folder, self.models, self.clock = folder, models, clock
+        self.where = where or Locator()  # where each model runs, for the residency rule
         self._lock = threading.Lock()
         self._reserved: dict[str, float] = {}
         self._requests: dict[str, deque[float]] = {}
@@ -285,6 +289,16 @@ class ControlLayer:
         p["mask_pii"] = bool(raw.get("mask_pii"))
         if raw.get("note"):
             p["note"] = str(raw["note"])[:200]
+        if raw.get("residency") not in (None, "", "any"):
+            if not isinstance(raw["residency"], str) or raw["residency"] not in RESIDENCY:
+                raise ApiError(400, "invalid_request", f"Residency must be one of: {', '.join(RESIDENCY)}.")
+            p["residency"] = raw["residency"]
+            # A model this policy names but the rule would always refuse is a mistake worth saying now, not on a call.
+            named = [*p.get("allowed_models", []), *(p[n] for n in ("route_to", "downgrade_to") if n in p)]
+            outside = [m for m in dict.fromkeys(named) if not meets(self.where(m), p["residency"])]
+            if outside:
+                raise ApiError(400, "invalid_request", f"These models run outside the residency rule: "
+                                                       f"{', '.join(outside)}.")
         return p
 
     def set_policy(self, consumer: str, raw: dict[str, Any]) -> dict[str, Any]:
@@ -455,6 +469,11 @@ class ControlLayer:
                           (month + pending) / policy["monthly_usd"] if policy.get("monthly_usd") else 0.0]
                 if max(shares) >= policy["downgrade_at"]:
                     used = policy["downgrade_to"]
+            residency = policy.get("residency")
+            if residency and not meets(info := self.where(used), residency):
+                raise self._block(consumer, 403, "residency_not_allowed",
+                                  f"{used} runs in {info['runs_in']}, outside this consumer's rule "
+                                  f"({RESIDENCY[residency].split(':')[0]}).", used)
             estimate = estimate_cost(params, used)
             for limit, spent, label in ((policy.get("daily_usd"), today, "daily"),
                                         (policy.get("monthly_usd"), month, "monthly")):

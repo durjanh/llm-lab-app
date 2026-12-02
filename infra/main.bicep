@@ -68,6 +68,9 @@ module lab 'resources.bicep' = {
 output AZURE_RESOURCE_GROUP string = group.name
 output AZURE_OPENAI_ENDPOINT string = lab.outputs.openAiEndpoint
 output AZURE_OPENAI_DEPLOYMENTS string = lab.outputs.chatDeployments
+// where the chat deployments' resource is, and their type (GlobalStandard in resources.bicep), for the residency rules
+output AZURE_OPENAI_REGION string = location
+output AZURE_OPENAI_DEPLOYMENT_TYPE string = 'global'
 output AZURE_OPENAI_EMBEDDING_DEPLOYMENT string = lab.outputs.embeddingDeployment
 output AZURE_SEARCH_ENDPOINT string = lab.outputs.searchEndpoint
 output FOUNDRY_PROJECT_ENDPOINT string = lab.outputs.projectEndpoint

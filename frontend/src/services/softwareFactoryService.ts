@@ -144,6 +144,11 @@ export interface FactoryMetrics {
   lead_time_s: number | null;
   cost_per_change_usd: number | null;
   blocked: number;
+  // Return on spend: all spend over what shipped, so failed attempts count. Absent on an older backend.
+  ship_rate?: number | null;
+  cost_per_merged_usd?: number | null;
+  change_failure_rate?: number | null;
+  wasted_share?: number | null;
 }
 
 export interface FactoryState {

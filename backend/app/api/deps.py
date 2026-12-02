@@ -72,6 +72,8 @@ from ..services.planning_patterns import PlanningPatternsService
 from ..services.cognitive_core import CognitiveCoreService
 from ..services.cowork import CoworkService
 from ..services.pentest import PentestService
+from ..services.sovereign_ai import SovereignAIService
+from ..services.eval_harness import EvalHarnessService
 from ..services.red_team import RedTeamService
 from ..services.shop import ShopService
 
@@ -98,6 +100,14 @@ def red_team(c: Container = Depends(container)) -> RedTeamService:
 
 def pentest(c: Container = Depends(container)) -> PentestService:
     return c.pentest
+
+
+def sovereign_ai(c: Container = Depends(container)) -> SovereignAIService:
+    return c.sovereign_ai
+
+
+def eval_harness(c: Container = Depends(container)) -> EvalHarnessService:
+    return c.eval_harness
 
 
 def messages_service(c: Container = Depends(container)) -> MessagesService:

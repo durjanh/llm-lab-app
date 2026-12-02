@@ -17,6 +17,7 @@ from backend.app.core.errors import ApiError
 from backend.app.core.telemetry import use_area
 from backend.app.main import create_app
 from backend.app.services.control_layer import ControlLayer, ControlledClient, find_secret, mask_request
+from backend.app.services.sovereignty import Locator
 from backend.app.settings import MODELS, Settings
 
 HAIKU, SONNET, OPUS = "claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"
@@ -128,6 +129,55 @@ def test_models_and_effort_outside_the_policy_are_refused_with_403(tmp_path: Pat
     sent, _ = c.admit(ask(SONNET, effort="low"), "tutor")
     assert sent["model"] == SONNET
     assert [b["status"] for b in c.blocked()] == [403, 403]
+
+
+LOCAL_M, GPT_EU = "ai/local-test", "gpt-eu-test"
+
+
+def residency_control(tmp_path: Path) -> ControlLayer:
+    """A lab with a local model, Claude, and a GPT deployment in an EU region."""
+    where = Locator("swedencentral", local_model=LOCAL_M, claude_models=[HAIKU, SONNET, OPUS], gpt_models=[GPT_EU],
+                    deployment_type="standard")
+    return ControlLayer(tmp_path / "control-layer", lambda: [LOCAL_M, HAIKU, SONNET, OPUS, GPT_EU], Clock(), where=where)
+
+
+def test_a_residency_rule_refuses_calls_that_would_leave_the_eu_or_the_machine(tmp_path: Path) -> None:
+    c = residency_control(tmp_path)
+    c.set_policy("tutor", {"residency": "eu"})
+    with pytest.raises(ApiError) as e:
+        c.admit(ask(HAIKU), "tutor")
+    assert e.value.status == 403 and e.value.kind == "residency_not_allowed" and "United States" in e.value.message
+    assert c.admit(ask(GPT_EU), "tutor")[0]["model"] == GPT_EU  # processed in Sweden
+    assert c.admit(ask(LOCAL_M), "tutor")[0]["model"] == LOCAL_M
+    c.set_policy("tutor", {"residency": "local"})
+    with pytest.raises(ApiError):
+        c.admit(ask(GPT_EU), "tutor")  # in the EU, but it leaves the machine
+    assert c.policies()["tutor"]["residency"] == "local"
+    c.set_policy("tutor", {"residency": "any"})
+    assert "residency" not in c.policies()["tutor"]  # "any" is the same as no rule
+
+
+def test_a_residency_rule_is_checked_on_the_model_a_downgrade_switches_to(tmp_path: Path) -> None:
+    c = residency_control(tmp_path)
+    c.set_policy("tutor", {"residency": "eu", "route_to": GPT_EU})
+    assert c.admit(ask(HAIKU), "tutor")[0]["model"] == GPT_EU  # rerouted inside the EU, so let through
+
+
+def test_a_policy_naming_models_the_rule_would_refuse_is_rejected_when_saved(tmp_path: Path) -> None:
+    c = residency_control(tmp_path)
+    for raw in ({"residency": "eu", "allowed_models": [GPT_EU, HAIKU]},
+                {"residency": "local", "route_to": GPT_EU},
+                {"residency": "eu", "daily_usd": 1, "downgrade_at": 0.5, "downgrade_to": SONNET}):
+        with pytest.raises(ApiError) as e:
+            c.set_policy("tutor", raw)
+        assert e.value.status == 400 and "outside the residency rule" in e.value.message
+    with pytest.raises(ApiError) as e:
+        c.set_policy("tutor", {"residency": "mars"})
+    assert "Residency must be one of" in e.value.message
+    for odd in (["eu"], {"eu": 1}, 7):  # found in review: an unhashable value raised a TypeError, a 500
+        with pytest.raises(ApiError) as e:
+            c.set_policy("tutor", {"residency": odd})
+        assert e.value.status == 400
 
 
 def test_requests_per_minute(tmp_path: Path) -> None:

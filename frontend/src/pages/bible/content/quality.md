@@ -355,6 +355,7 @@
 - **Routing rule**: send a consumer's calls to another model, or move to a cheaper one after a share of its budget.
 - **Virtual key**: a key the lab issues to an outside agent, kept only as a hash and revocable, with its own policy.
 - **Audit log**: every policy and key change, with what it was before and after.
+- **Residency rule**: where a consumer's calls may go (any, EU only or this machine only), checked on the model actually used after routing.
 
 **Questions they could ask**
 - **Q:** Where should usage and cost controls sit in an AI platform?
@@ -388,6 +389,92 @@
   **A:** Checks in the tools, because they hold even when the model is fooled. The page shows results by strategy and by defence, so you see what each one catches.
 
 **What I built:** the attacker, a fixed seed set, the invented shop agent with two recorded tools, the four defences, code scoring and a judge, saved suites in `generated/red-team/suites/`, run in the background with an estimate first and a cost cap.
+
+## Eval Harness (`/eval-harness`)
+**In one line:** a fixed dataset of cases, graded the same way on every model and prompt you try, with every run kept so the next one can say what was fixed and what got worse.
+
+**Key terms**
+- **Case**: an input and the checks its answer must pass.
+- **Code check**: exact answer, contains, must not contain, a pattern, a field in a JSON answer, a number within a tolerance or a word limit; code decides, so it cannot be talked round.
+- **Judge check**: a model grades the answer against a written rubric and gives a reason; used only where code cannot tell.
+- **Variant**: one model and system prompt; up to three run side by side on the same cases.
+- **Baseline**: an earlier kept run the new one is compared with, case by case.
+- **Gate**: pass or fail for a variant: the pass rate reaches the threshold, every case ran and was graded, and nothing that passed in the baseline now fails.
+
+**Questions they could ask**
+- **Q:** Why count errors apart from failures?
+  **A:** A model that is down, a refusal or a judge with no verdict says nothing about the quality of the prompt. Counted as fails, an outage looks like a drop in quality. Counted apart, they still fail the gate, because a case that was not graded proves nothing.
+- **Q:** Your new prompt scores 80% and the old one 70%. Is it better?
+  **A:** Not necessarily. On ten cases the interval around 80% runs from about half to nearly all. Compare the same cases on both: only the ones that changed sides carry evidence, and McNemar's test says how likely that many changes are by chance. The page shows both.
+- **Q:** How do you stop the judge being fooled by the answer it grades?
+  **A:** Use it only where code cannot check, put the answer inside tags with its angle brackets escaped so it cannot close them, tell the judge the answer is data, ask for a structured verdict, and treat an unreadable verdict as an error rather than a pass.
+
+**What I built:** `services/eval_harness.py` with the code checks (patterns with a timeout), a judge with a JSON schema, Wilson intervals, McNemar comparisons and the gate. Runs stream to the page, four calls at once under a per-run cap, and are kept in `generated/eval-harness/runs/`. A refused answer is an error and a cut-off one fails its case. `tools/eval_gate.py` runs a dataset file the same way in CI and exits 1 when the gate fails.
+
+## Web Security Checks (`/pentest`)
+**In one line:** safe, read-only checks against a site you own: an agent plans which checks to run, code runs them within strict limits, and the model writes up the findings with how to fix each one.
+
+**Key terms**
+- **Allowlist**: the only hosts that may be checked, from `LLM_LAB_PENTEST_TARGETS` or added on the page after you confirm you own the site.
+- **Non-destructive**: GET, HEAD and OPTIONS only, a fixed list of paths, at most 24 requests a run, spaced out; nothing is exploited.
+- **Findings**: missing security headers, weak cookie flags, CORS that reflects any origin, open methods, HTTPS and certificate problems, version numbers in headers and exposed files, each tied to an OWASP Top 10 category.
+
+**Questions they could ask**
+- **Q:** How do you stop a security agent attacking something it should not?
+  **A:** The model never sends a request. It chooses from fixed checks and writes the report; code sends every request. Each URL is checked against the allowlist, every redirect is checked again, and a host that resolves to a private address is refused, so the agent cannot be pointed at the internal network.
+- **Q:** What is the difference between this and a real penetration test?
+  **A:** This finds misconfigurations, the most common kind of finding, safely and quickly. A penetration test also tries to exploit what it finds, under a signed scope, which this deliberately does not do.
+
+**What I built:** `services/pentest.py`: the allowlist (with the www and apex pair), DNS and redirect guards, parallel checks with pacing and a request cap, a TLS handshake check, an LLM plan and write-up under a per-run budget, and every request streamed to the page as it is made.
+
+## Sovereign AI (`/sovereign-ai`)
+**In one line:** the same task on several models, each answer shown beside where it was processed and whether the provider is under US law, and a rule in the control layer that enforces it.
+
+**Key terms**
+- **Data residency**: where data is stored and processed, such as an EU Azure region.
+- **Data sovereignty**: whose law can compel access to it; a provider headquartered in the US is under US law (the CLOUD Act) wherever it processes the data.
+- **Residency rule**: a control layer policy (any, EU only, this machine only) checked on the model actually used, after any routing.
+
+**Questions they could ask**
+- **Q:** Is an EU region enough for a customer who wants sovereign AI?
+  **A:** It gives residency, which is often enough for GDPR. It does not give sovereignty if the provider is under US law. For that you need an EU provider hosting in the EU, or an open model on hardware you control.
+- **Q:** How would you enforce where calls go?
+  **A:** In one checkpoint every call passes, after routing, so a fallback to another model cannot break the rule. Here the control layer refuses a call outside the rule with a 403 before it leaves.
+
+**What I built:** `services/sovereignty.py` (where each model runs, from fixed facts, never from a model), the residency rule in the control layer, and the page, which runs up to four models side by side and shows any refusal beside the answers that were allowed.
+
+## EU AI Act Checker (`/eu-ai-act`)
+**In one line:** answer questions about an AI system and see its risk tier under the EU AI Act, the duties that follow for a provider or a deployer, and when they apply.
+
+**Key terms**
+- **Risk tiers**: prohibited practices, high risk (Annex III uses, or safety parts of products under Annex I), transparency duties (Article 50), and minimal risk.
+- **Article 6(3)**: an Annex III system is not high risk if it only does a narrow procedural task or prepares a human decision, unless it profiles people.
+- **General-purpose AI models**: duties for the model provider under Chapter V, apart from the duties of whoever builds a system on it.
+- **Dates**: prohibitions from 2 February 2025, general-purpose models from 2 August 2025, Annex III and transparency from 2 August 2026, Annex I products from 2 August 2027.
+
+**Questions they could ask**
+- **Q:** Is a CV-screening tool high risk?
+  **A:** Yes: employment is in Annex III, and ranking candidates profiles people, so the Article 6(3) exception does not apply. The provider needs risk management, data governance, logging, human oversight and registration; the deployer must use it as instructed and keep people in charge.
+- **Q:** What does a customer chatbot need?
+  **A:** Usually only transparency: people must be told they are talking to an AI, and generated content must be marked as such.
+
+**What I built:** a rules engine in the page (`rules.ts`), no model involved, with worked examples. It is a guide to the Act, not legal advice.
+
+## Quantum Readiness (`/quantum`)
+**In one line:** a qubit you can measure, Grover's speed-up, Mosca's test for when to start, and which cryptography post-quantum algorithms replace.
+
+**Key terms**
+- **Shor's algorithm**: breaks RSA and elliptic-curve cryptography on a large enough quantum computer.
+- **Grover's algorithm**: a square-root speed-up for search, which halves the strength of symmetric keys, so AES-256 stays safe.
+- **Harvest now, decrypt later**: recording encrypted traffic today to read once a quantum computer exists.
+- **Mosca's inequality**: if how long data must stay secret plus how long migration takes is more than the years until a quantum computer, you are already late.
+- **ML-KEM, ML-DSA, SLH-DSA**: the NIST post-quantum standards (FIPS 203, 204 and 205).
+
+**Questions they could ask**
+- **Q:** What should a company do about quantum computing now?
+  **A:** List where it uses public-key cryptography, start with data that must stay secret longest, and use hybrid key exchange (such as X25519 with ML-KEM) where it is available. The EU roadmap asks for first steps by the end of 2026 and high-risk uses moved by 2030.
+
+**What I built:** the page's simulations and calculators (`quantum.ts`), with how to check whether a site already uses a post-quantum key exchange.
 
 ## Delivery and Governance (`/delivery`)
 **In one line:** taking an AI system from a business brief to production: discovery, pattern, value, integration, observability, compliance, risk and the life cycle, with MedAssist as the worked example.

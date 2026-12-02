@@ -91,6 +91,12 @@ class EnvSettings:
     # GPT models and embeddings in Microsoft Foundry, and Azure AI Search. Signed in with your Azure login.
     azure_openai_endpoint: str = ""
     azure_openai_deployments: tuple[str, ...] = ()
+    # AZURE_OPENAI_REGION: the Azure region of that resource (swedencentral, say), so the lab can say where a GPT call
+    # is processed. Left empty, a GPT deployment is not counted as hosted in the EU.
+    azure_openai_region: str = ""
+    # AZURE_OPENAI_DEPLOYMENT_TYPE: global (the default, and what azd deploys), datazone or standard. A Global deployment
+    # may be processed in any Azure region, so only Data Zone and Standard ones in an EU region count as in the EU.
+    azure_openai_deployment_type: str = "global"
     azure_openai_embedding_deployment: str = ""
     pentest_targets: tuple[str, ...] = ()  # hosts the operator owns and may run the web assessment against
     azure_search_endpoint: str = ""
@@ -256,6 +262,8 @@ class EnvSettings:
             azure_speech_fallback_resource_id=get("AZURE_SPEECH_FALLBACK_RESOURCE_ID", ""),
             azure_openai_endpoint=get("AZURE_OPENAI_ENDPOINT", ""),
             azure_openai_deployments=tuple(d.strip() for d in get("AZURE_OPENAI_DEPLOYMENTS", "").split(",") if d.strip()),
+            azure_openai_region=get("AZURE_OPENAI_REGION", "").strip().lower(),
+            azure_openai_deployment_type=get("AZURE_OPENAI_DEPLOYMENT_TYPE", "global").strip().lower() or "global",
             pentest_targets=tuple(h.strip().lower() for h in get("LLM_LAB_PENTEST_TARGETS", "").split(",") if h.strip()),
             azure_openai_embedding_deployment=get("AZURE_OPENAI_EMBEDDING_DEPLOYMENT", ""),
             azure_search_endpoint=get("AZURE_SEARCH_ENDPOINT", ""),

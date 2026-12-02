@@ -41,6 +41,8 @@ class Settings:
     # with your Azure login; empty means Claude only.
     azure_openai_endpoint: str = ""
     azure_openai_deployments: tuple[str, ...] = ()
+    azure_openai_region: str = ""  # where GPT calls are processed, for the residency rules and /sovereign-ai
+    azure_openai_deployment_type: str = "global"  # global, datazone or standard: whether calls stay in that region
     pentest_targets: tuple[str, ...] = ()  # hosts the operator owns and may run the assessment against
     azure_openai_embedding_deployment: str = ""
     # An open embedding model on the local server (Docker Model Runner), offered on the embeddings page. Empty: off.
@@ -136,6 +138,8 @@ class Settings:
             azure_speech_fallback_resource_id=env.azure_speech_fallback_resource_id,
             azure_openai_endpoint=env.azure_openai_endpoint,
             azure_openai_deployments=env.azure_openai_deployments,
+            azure_openai_region=env.azure_openai_region,
+            azure_openai_deployment_type=env.azure_openai_deployment_type,
             pentest_targets=env.pentest_targets,
             azure_openai_embedding_deployment=env.azure_openai_embedding_deployment,
             local_embed_model=env.local_embed_model,
