@@ -21,7 +21,7 @@ from .gateways.azure_search import AzureSearch
 from .gateways.azure_speech import AzureSpeech, SpeechTokens
 from .gateways.browser import ChromeScreenshotter, Screenshotter
 from .gateways.claude import ClaudeGateway
-from .gateways.foundry_agent import AgentConversations, FoundryAgent
+from .gateways.foundry_agent import AgentConversations, AgentTeam, FoundryAgent
 from .gateways.foundry_tools import FoundryTools
 from .core.lifecycle import Hook
 from .gateways.local_embeddings import LocalEmbedder, LocalEmbeddings
@@ -115,6 +115,7 @@ from .services.control_layer import ControlLayer, ControlledClient
 from .services.control_layer_service import ControlLayerService
 from .services.sovereign_ai import SovereignAIService
 from .services.eval_harness import EvalHarnessService
+from .services.buddy import BuddyService
 from .services.sovereignty import Locator
 
 
@@ -158,6 +159,7 @@ class Container:
     pentest: PentestService
     sovereign_ai: SovereignAIService
     eval_harness: EvalHarnessService
+    buddy: BuddyService
     red_team: RedTeamService
     token_counter: TokenCounterService
     local_embeddings: LocalEmbedder
@@ -221,7 +223,7 @@ class Container:
               language: TextAnalyzer | None = None, agents: FrameworkAgents | None = None,
               tools: FoundryTools | None = None, phone: PhoneLine | None = None,
               workflows: WorkflowRunner | None = None,
-              history: ConversationStore | None = None) -> "Container":
+              history: ConversationStore | None = None, team: AgentTeam | None = None) -> "Container":
         # Every model call is timed by the client wrapper and written to the call log when it is charged.
         calls = CallLog(settings.generated_dir / "observability" / "calls.jsonl")
         # Every call is checked against its consumer's policy first; a consumer with no policy is only counted.
@@ -248,6 +250,8 @@ class Container:
                               settings.azure_openai_embedding_deployment, calls)
         if foundry is None and settings.foundry_project_endpoint and settings.foundry_model:
             foundry = FoundryAgent(settings.foundry_project_endpoint, settings.foundry_model)
+        if team is None and isinstance(foundry, FoundryAgent):  # Buddy's team shares MedAssist's Foundry client
+            team = foundry
         if agents is None and settings.foundry_project_endpoint and settings.foundry_model:
             agents = AgentFramework(settings.foundry_project_endpoint, settings.foundry_model)
         if workflows is None and settings.azure_openai_endpoint and settings.azure_openai_deployments:
@@ -352,6 +356,7 @@ class Container:
             brain=BrainCheckService(claude, spend, settings.generated_dir / "brain-check"),
             scans=ScanService(claude, spend, CoreModel(settings.medical_model, settings.local_url)),
             sovereign_ai=SovereignAIService(claude, spend, locator, lambda: list(MODELS)),
+            buddy=BuddyService(team, spend, streamer),
             eval_harness=EvalHarnessService(claude, spend, settings.generated_dir / "eval-harness", lambda: list(MODELS),
                                             streamer, DEFAULT_MODEL),
             pentest=PentestService(claude, spend, settings.pentest_targets, streamer,

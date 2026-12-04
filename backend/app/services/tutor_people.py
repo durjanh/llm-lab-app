@@ -13,6 +13,7 @@ speaker profile id once the voice is ready.
 from __future__ import annotations
 
 import json
+import re
 import secrets
 import struct
 import threading
@@ -20,14 +21,175 @@ from pathlib import Path
 from typing import Any
 
 from ..core.errors import ApiError
+from ..core.files import write_atomic
 from ..gateways.personal_voice import PersonalVoices, PersonalVoiceUnavailable
 
 BUILT_IN_AVATARS = {"sonia": "F", "ava": "F", "ryan": "M"}
 MAX_PEOPLE = 30
 MAX_AVATAR_BYTES = 60 * 2**20
 MAX_WAV_BYTES = 30 * 2**20
+# A face's JSON part (names, nodes, materials) is a few hundred kilobytes; one far bigger is refused before it is parsed.
+MAX_GLB_JSON_BYTES = 8 * 2**20
 BASE_MODEL = "PhoenixLatestNeural"  # the personal voice model that also sends word timings and mouth shapes
 LOCALES = ["en-GB", "en-US"]
+
+# The bones TalkingHead poses (its posePropNames, which a test reads from the installed package). It refuses a model
+# missing any of them ("Avatar object Hips not found"), so an upload is checked for them first. Names are read as
+# three.js reads them (no ":", "." or "/", spaces as "_"), and Mixamo's "mixamorig" prefix is dropped, as TalkingHead
+# drops it, so "mixamorig:Hips" counts as Hips.
+RIG = (["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head"]
+       + [side + bone for side in ("Left", "Right")
+          for bone in ("Shoulder", "Arm", "ForeArm", "Hand", "UpLeg", "Leg", "Foot", "ToeBase")]
+       + [f"{side}Hand{finger}{n}" for side in ("Left", "Right")
+          for finger in ("Thumb", "Index", "Middle", "Ring", "Pinky") for n in (1, 2, 3)])
+# The Oculus mouth shapes the lip-sync moves between. viseme_sil, the mouth at rest, is not needed: Sonia has none.
+# TalkingHead gathers the shapes from every mesh into one set, so they may be spread across meshes.
+VISEMES = ["viseme_PP", "viseme_FF", "viseme_TH", "viseme_DD", "viseme_kk", "viseme_CH", "viseme_SS", "viseme_nn",
+           "viseme_RR", "viseme_aa", "viseme_E", "viseme_I", "viseme_O", "viseme_U"]
+# Avatar SDK MetaPerson names the same Oculus visemes without the prefix, and I, O and U as ih, oh and ou. An upload
+# with those names is renamed (prepare_avatar), so a MetaPerson export works as it comes.
+BARE_VISEMES = {"sil": "viseme_sil", "PP": "viseme_PP", "FF": "viseme_FF", "TH": "viseme_TH", "DD": "viseme_DD",
+                "kk": "viseme_kk", "CH": "viseme_CH", "SS": "viseme_SS", "nn": "viseme_nn", "RR": "viseme_RR",
+                "aa": "viseme_aa", "E": "viseme_E", "ih": "viseme_I", "oh": "viseme_O", "ou": "viseme_U"}
+MAKE_ONE = ("A 3D scan, or a mesh made from a photo, has neither. Make one from a selfie with Avaturn or Avatar SDK "
+            "MetaPerson, and export it as GLB with ARKit blendshapes and visemes.")
+
+
+def _named(names: list[str], limit: int = 4) -> str:
+    """A few names from a list, and how many more there are."""
+    shown = ", ".join(names[:limit])
+    return shown + (f" and {len(names) - limit} more" if len(names) > limit else "")
+
+
+def _bone(name: Any) -> str:
+    """A node's name as TalkingHead looks it up: sanitised as three.js does, without Mixamo's prefix."""
+    return re.sub(r"[\[\].:/]", "", re.sub(r"\s", "_", str(name))).replace("mixamorig", "")
+
+
+_DAMAGED = "This .glb file is damaged or incomplete. Export it again, and upload the whole file."
+# What json.loads and the walk over its result can raise for a file that is not what it claims: deep nesting raises
+# RecursionError, which is not a ValueError.
+_UNREADABLE = (struct.error, ValueError, TypeError, AttributeError, KeyError, IndexError, RecursionError, OverflowError)
+
+
+def _read_glb(raw: bytes) -> tuple[dict[str, Any], int] | str:
+    """The file's JSON part and its length in bytes, or why it cannot be read. Only the JSON is parsed, so a large model
+    costs little to check."""
+    if raw[:4] != b"glTF":
+        return "Upload a binary glTF (.glb) file."
+    try:
+        _, version, _ = struct.unpack_from("<4sII", raw, 0)
+        length, kind = struct.unpack_from("<I4s", raw, 12)
+        if version == 1:
+            return "This is a glTF 1 file; export it as glTF 2 (.glb)."
+        if version != 2 or kind != b"JSON" or 20 + length > len(raw):
+            return _DAMAGED
+        if length > MAX_GLB_JSON_BYTES:
+            return "This .glb file's description part is too large for a face. Export it again from Avaturn or MetaPerson."
+        doc = json.loads(raw[20:20 + length])
+    except _UNREADABLE:
+        return _DAMAGED
+    return (doc, length) if isinstance(doc, dict) else _DAMAGED
+
+
+def _shape_lists(doc: dict[str, Any]) -> list[list[Any]]:
+    """Each mesh's list of shape names. three.js names a mesh's shapes from its extras.targetNames; without them the
+    shapes have only numbers, which the lip-sync cannot find."""
+    out = []
+    for mesh in doc.get("meshes", []):
+        names = (mesh.get("extras") or {}).get("targetNames")
+        if isinstance(names, list):
+            out.append(names)
+    return out
+
+
+def _rename_visemes(doc: dict[str, Any]) -> bool:
+    """Renames MetaPerson's bare viseme names in place, and says whether it did. The choice is made once for the whole
+    file: if no mesh uses viseme_ names and one has the bare set (aa and PP at least), every bare name in every mesh is
+    renamed, the teeth's as well as the head's. A file named the Oculus way is left alone."""
+    lists = _shape_lists(doc)
+    names = {str(n) for names in lists for n in names}
+    if any(n.startswith("viseme_") for n in names) or not {"aa", "PP"} <= names:
+        return False
+    for names in lists:
+        names[:] = [BARE_VISEMES.get(n, n) if isinstance(n, str) else n for n in names]
+    return True
+
+
+def _problem(doc: dict[str, Any]) -> str | None:
+    """Why TalkingHead could not animate the model this JSON describes, or None if it can."""
+    nodes = doc.get("nodes", [])
+    # Only a skin's joints are bones: a named node in no skin moves nothing, so it does not count towards the rig.
+    joints = {j for skin in doc.get("skins", []) for j in skin.get("joints", [])}
+    bones = {_bone(nodes[j].get("name", "")) for j in joints if isinstance(j, int) and 0 <= j < len(nodes)}
+    shapes = {str(n) for names in _shape_lists(doc) for n in names}
+    missing_bones = [b for b in RIG if b not in bones]
+    missing_shapes = [v for v in VISEMES if v not in shapes]
+    problems = []
+    if len(missing_bones) == len(RIG):
+        problems.append("it has no humanoid skeleton (Hips, Spine, Head, arms, hands and legs)")
+    elif missing_bones:
+        problems.append(f"its skeleton lacks {_named(missing_bones)}")
+    if len(missing_shapes) == len(VISEMES):
+        problems.append(f"it has none of the mouth shapes the lips move between ({_named(VISEMES, 3)})")
+    elif missing_shapes:
+        problems.append(f"it lacks the mouth shapes {_named(missing_shapes)}")
+    if not problems:
+        return None
+    return f"This model cannot talk: {' and '.join(problems)}. {MAKE_ONE}"
+
+
+def prepare_avatar(raw: bytes) -> tuple[bytes, str | None]:
+    """The file to keep, with MetaPerson's bare viseme names renamed, and why TalkingHead could not animate it (None if
+    it can). The JSON is read once for both."""
+    read = _read_glb(raw)
+    if isinstance(read, str):
+        return raw, read
+    doc, length = read
+    try:
+        renamed = _rename_visemes(doc)
+        problem = _problem(doc)
+    except _UNREADABLE:
+        return raw, _DAMAGED
+    if renamed:
+        chunk = json.dumps(doc, separators=(",", ":")).encode()
+        chunk += b" " * (-len(chunk) % 4)  # a GLB chunk is padded to four bytes, with spaces for JSON
+        rest = raw[20 + length:]  # the binary chunk, untouched
+        raw = (b"glTF" + struct.pack("<II", 2, 20 + len(chunk) + len(rest)) + struct.pack("<I", len(chunk))
+               + b"JSON" + chunk + rest)
+    return raw, problem
+
+
+def face_of(doc: dict[str, Any]) -> dict[str, str]:
+    """Which tool made a face, and the name of its root node. Each tool's skeleton stands a little differently, so the
+    tutor applies the same corrections to an uploaded face as to the built-in face from that tool: without Ryan's, an
+    Avatar SDK face bows its head. TalkingHead looks for a root called Armature, which MetaPerson calls AvatarRoot."""
+    nodes = doc.get("nodes", [])
+    names = {str(n.get("name", "")) for n in nodes}
+    generator = str(doc.get("asset", {}).get("generator") or "")
+    if {"AvatarBody", "AvatarTeethLower"} & names:
+        maker = "avatarsdk"
+    elif generator.startswith("Avaturn") or any(n.startswith("avaturn_") for n in names):
+        maker = "avaturn"
+    else:
+        maker = "other"
+    roots = (doc.get("scenes") or [{}])[0].get("nodes") or []
+    first = roots[0] if roots else None
+    root = str(nodes[first].get("name", "")) if isinstance(first, int) and 0 <= first < len(nodes) else ""
+    return {"maker": maker, "root": root}
+
+
+def avatar_problem(raw: bytes) -> str | None:
+    """Why TalkingHead could not animate this GLB as it stands, or None if it can: it needs the humanoid rig it poses
+    and the mouth shapes the lip-sync moves."""
+    read = _read_glb(raw)
+    if isinstance(read, str):
+        return read
+    try:
+        return _problem(read[0])
+    except _UNREADABLE:
+        return _DAMAGED
+
 
 # A choice of Azure's neural voices; any of them works with the avatars' lip-sync.
 STANDARD_VOICES = {
@@ -75,6 +237,8 @@ class TutorPeopleService:
         self.avatars = folder / "avatars"
         self.samples = folder / "samples"
         self._lock = threading.Lock()
+        self._faces: dict[str, tuple[int, dict[str, str]]] = {}  # each uploaded file's time and face_of
+        self._faces_lock = threading.Lock()  # its own: _public runs both inside and outside self._lock
 
     # ----- the store -----
 
@@ -100,13 +264,39 @@ class TutorPeopleService:
     def _public(self, p: dict[str, Any]) -> dict[str, Any]:
         out = {k: p[k] for k in ("id", "name", "body", "avatar", "voice", "locale")}
         glb = self.avatars / f"{p['id']}.glb"
+        try:  # one look at the file: it can be deleted while the list is being made
+            stat = glb.stat() if p["avatar"] == "custom" else None
+        except OSError:
+            stat = None
         # The file's time in the URL, so a new upload is not served from the browser's cache.
-        out["avatar_url"] = (f"/api/tutor/people/{p['id']}/avatar.glb?v={int(glb.stat().st_mtime)}"
-                             if p["avatar"] == "custom" and glb.exists() else None)
+        out["avatar_url"] = f"/api/tutor/people/{p['id']}/avatar.glb?v={int(stat.st_mtime)}" if stat else None
+        out["face"] = self._face(glb, stat.st_mtime_ns) if stat else None
         pv = p.get("personal")
         out["personal"] = ({"status": pv["status"], "error": pv.get("error"), "speaker_profile_id": pv.get("speaker_profile_id"),
                             "base_model": BASE_MODEL} if pv else None)
         return out
+
+    def _face(self, glb: Path, mtime_ns: int) -> dict[str, str]:
+        """face_of for an uploaded file, read from its JSON part only, and kept until the file changes (one entry per
+        file). Worked out from the file, not stored, so faces uploaded before this existed get it too."""
+        with self._faces_lock:
+            kept = self._faces.get(glb.name)
+        if kept and kept[0] == mtime_ns:
+            return kept[1]
+        face = {"maker": "other", "root": ""}
+        try:
+            with glb.open("rb") as f:
+                head = f.read(20)
+                length = struct.unpack_from("<I", head, 12)[0] if len(head) == 20 else 0
+                read = _read_glb(head + f.read(min(length, MAX_GLB_JSON_BYTES + 1)))
+            if isinstance(read, tuple):
+                face = face_of(read[0])
+        except (OSError, *_UNREADABLE):
+            pass  # gone or damaged: shown with no corrections, as before this existed
+        with self._faces_lock:
+            if glb.exists():  # not for a person deleted while this was read
+                self._faces[glb.name] = (mtime_ns, face)
+        return face
 
     def list(self) -> dict[str, Any]:
         return {"people": [self._public(p) for p in self._load()], "standard_voices": STANDARD_VOICES,
@@ -164,6 +354,8 @@ class TutorPeopleService:
                     raise ApiError(502, "azure_refused", f"Azure would not delete the voice, so nothing was deleted: {exc}") from exc
             for f in (self.avatars / f"{person_id}.glb", self.samples / f"{person_id}.wav"):
                 f.unlink(missing_ok=True)
+            with self._faces_lock:
+                self._faces.pop(f"{person_id}.glb", None)
             self._save([q for q in people if q["id"] != person_id])
         return {"deleted": person_id}
 
@@ -172,13 +364,16 @@ class TutorPeopleService:
     def upload_avatar(self, person_id: str, raw: bytes) -> dict[str, Any]:
         if len(raw) > MAX_AVATAR_BYTES:
             raise ApiError(400, "invalid_request", f"The model is over {MAX_AVATAR_BYTES // 2**20} MB.")
-        if raw[:4] != b"glTF":
-            raise ApiError(400, "invalid_request", "Upload a binary glTF (.glb) file.")
+        with self._lock:
+            self._find(self._load(), person_id)  # an unknown person is a 404 before any work on the file
+        raw, problem = prepare_avatar(raw)
+        if problem:  # refused here, rather than failing in the browser with "Hips not found"
+            raise ApiError(400, "invalid_request", problem)
         with self._lock:
             people = self._load()
             p = self._find(people, person_id)
-            self.avatars.mkdir(parents=True, exist_ok=True)
-            (self.avatars / f"{person_id}.glb").write_bytes(raw)
+            # the browser may be loading the old face while it is replaced, so it must never see half a file
+            write_atomic(self.avatars / f"{person_id}.glb", raw, mode=0o644)  # readable as a plain upload was
             p["avatar"] = "custom"
             self._save(people)
         return self._public(p)

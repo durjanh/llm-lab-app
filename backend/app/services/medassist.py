@@ -13,7 +13,6 @@ import uuid
 from collections import OrderedDict
 from dataclasses import dataclass, field
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any
 
 from ..core.errors import ApiError
@@ -91,14 +90,8 @@ class MedAssistService:
         return chat
 
     def charge(self, chat: Chat, response: Any) -> None:
-        """One model response, at the Foundry model's price. Responses' input count includes the cached tokens."""
-        u = getattr(response, "usage", None)
-        if u is None:
-            return
-        cached = getattr(getattr(u, "input_tokens_details", None), "cached_tokens", 0) or 0
-        usage = SimpleNamespace(input_tokens=u.input_tokens - cached, cache_read_input_tokens=cached,
-                                cache_creation_input_tokens=0, output_tokens=u.output_tokens)
-        chat.cost_usd += self.spend.charge(SimpleNamespace(usage=usage), self._agent().model) or 0.0
+        """One model response, at the Foundry model's price."""
+        chat.cost_usd += self.spend.charge_response(response, self._agent().model)
 
     def message(self, chat_id: str, text: str, archive: bool = True) -> dict[str, Any]:
         """One turn. archive=False when the caller keeps the lines itself (the phone line)."""

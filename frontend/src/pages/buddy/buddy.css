@@ -1,0 +1,250 @@
+.page-buddy .bd-problem {
+  color: var(--bad);
+}
+.page-buddy .bd-team h2 {
+  margin-top: 0;
+}
+.page-buddy .bd-agents {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+  display: grid;
+  gap: 6px;
+}
+.page-buddy .bd-version {
+  font-size: 12px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line2);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.page-buddy .bd-version.missing {
+  color: var(--bad);
+  border-color: var(--bad);
+}
+.page-buddy .bd-chat {
+  margin-top: 16px;
+}
+.page-buddy .bd-lines {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+.page-buddy .bd-line {
+  max-width: 85%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.page-buddy .bd-line.you {
+  justify-self: end;
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-line);
+}
+.page-buddy .bd-line.buddy {
+  justify-self: start;
+  background: var(--surface2);
+  border: 1px solid var(--line);
+}
+.page-buddy .bd-work {
+  list-style: none;
+  padding: 0 0 8px;
+  margin: 0 0 8px;
+  border-bottom: 1px dashed var(--line2);
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--ink2);
+  white-space: normal;
+}
+.page-buddy .bd-work-who {
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.page-buddy .bd-work-item.handoff .bd-work-who,
+.page-buddy .bd-work-item.handback .bd-work-who {
+  color: var(--brand);
+}
+.page-buddy .bd-work-item.tool_error {
+  color: var(--bad);
+}
+.page-buddy .bd-work-item.code .bd-work-text {
+  font-family: var(--mono, ui-monospace, monospace);
+  overflow-wrap: anywhere;
+}
+.page-buddy .bd-samples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+.page-buddy .bd-samples .btn {
+  text-align: left;
+}
+.page-buddy .bd-send {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  align-items: flex-end;
+}
+.page-buddy .bd-send textarea {
+  flex: 1 1 320px;
+  min-width: 0;
+  font: inherit;
+  padding: 8px 10px;
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+}
+@media (max-width: 560px) {
+  .page-buddy .bd-line {
+    max-width: 100%;
+  }
+}
+.page-buddy .bd-notice {
+  color: var(--muted);
+  border-left: 3px solid var(--line2);
+  padding-left: 10px;
+}
+/* The call: Buddy's tile (the 3D face) and yours side by side, the caption under them, then the controls. */
+.page-buddy .bd-call {
+  margin-top: 16px;
+}
+.page-buddy .bd-call.hidden {
+  display: none;
+}
+.page-buddy .bd-tiles {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 12px;
+}
+.page-buddy .bd-tile {
+  position: relative;
+  min-height: 320px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--surface2);
+  border: 2px solid var(--line);
+  display: grid;
+  place-items: center;
+  transition: border-color 0.2s;
+}
+.page-buddy .bd-tile.speaking {
+  border-color: var(--brand);
+}
+.page-buddy .bd-tile.buddy {
+  background: radial-gradient(ellipse at 50% 35%, #f4efe6, #d9d2c5 70%);
+}
+.page-buddy .bd-stage {
+  position: absolute;
+  inset: 0;
+}
+.page-buddy .bd-stage canvas {
+  display: block;
+}
+.page-buddy .bd-tile video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1); /* a mirror, as on any video call */
+}
+.page-buddy .bd-tile.you canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+.page-buddy .bd-source {
+  /* still playing, so the cut-out can read its frames, but out of sight */
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.page-buddy .bd-initial {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.page-buddy .bd-tile-name,
+.page-buddy .bd-state,
+.page-buddy .bd-tile-note {
+  position: absolute;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  color: #3b3127;
+}
+.page-buddy .bd-tile-name {
+  left: 10px;
+  bottom: 10px;
+}
+.page-buddy .bd-state {
+  left: 10px;
+  top: 10px;
+}
+.page-buddy .bd-tile-note {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+.page-buddy .bd-state.s-listening {
+  background: #dc2626;
+  color: #fff;
+}
+.page-buddy .bd-state.s-thinking {
+  background: #f59e0b;
+  color: #fff;
+}
+.page-buddy .bd-state.s-speaking {
+  background: var(--brand);
+  color: #fff;
+}
+.page-buddy .bd-caption {
+  min-height: 1.5em;
+  margin: 12px 0;
+  text-align: center;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.page-buddy .bd-caption.heard {
+  color: var(--bad);
+}
+.page-buddy .bd-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.page-buddy .bd-controls + .bd-controls {
+  margin-top: 8px;
+}
+.page-buddy .bd-mic.on {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #fff;
+}
+.page-buddy .bd-hangup {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: #fff;
+}
+@media (max-width: 560px) {
+  .page-buddy .bd-tiles {
+    grid-template-columns: 1fr;
+  }
+  .page-buddy .bd-tile {
+    min-height: 240px;
+  }
+}

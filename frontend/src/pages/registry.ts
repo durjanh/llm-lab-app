@@ -98,6 +98,7 @@ export const MENU_COLUMNS: Partial<Record<(typeof GROUPS)[number], Record<string
       'decks',
       'site-builder',
       'tutor',
+      'buddy',
       'documents',
       'dataagent',
       'hotel',
@@ -441,6 +442,15 @@ export const PAGES: PageDef[] = [
     group: 'Building',
     bodyClass: 'lab',
     Component: lazy(() => import('./tutor/TutorPage')),
+  },
+  {
+    id: 'buddy',
+    path: '/buddy',
+    title: 'Buddy',
+    label: 'Buddy',
+    group: 'Building',
+    bodyClass: 'lab',
+    Component: lazy(() => import('./buddy/BuddyPage')),
   },
   {
     id: 'documents',

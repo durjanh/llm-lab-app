@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import threading
 from collections.abc import Callable
+from types import SimpleNamespace
 from typing import Any
 
 from ..core.telemetry import CallLog
@@ -53,6 +54,17 @@ class SpendTracker:
         log.info("%s: in %s out %s cache read %s $%.4f · session total $%.4f", model, f"{u.input_tokens:,}",
                  f"{u.output_tokens:,}", f"{getattr(u, 'cache_read_input_tokens', 0) or 0:,}", cost or 0, self.spent_usd)
         return cost
+
+    def charge_response(self, response: Any, model: str) -> float:
+        """Charges a Responses API reply (a Foundry agent's), whose usage counts cached tokens inside its input
+        tokens. Nothing is charged for a reply without usage."""
+        u = getattr(response, "usage", None)
+        if u is None:
+            return 0.0
+        cached = getattr(getattr(u, "input_tokens_details", None), "cached_tokens", 0) or 0
+        usage = SimpleNamespace(input_tokens=u.input_tokens - cached, cache_read_input_tokens=cached,
+                                cache_creation_input_tokens=0, output_tokens=u.output_tokens)
+        return self.charge(SimpleNamespace(usage=usage), model) or 0.0
 
     def charge_usd(self, cost: float, what: str) -> float:
         """A charge in dollars, for services billed by something other than tokens (Azure Language text records)."""

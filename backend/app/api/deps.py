@@ -74,6 +74,7 @@ from ..services.cowork import CoworkService
 from ..services.pentest import PentestService
 from ..services.sovereign_ai import SovereignAIService
 from ..services.eval_harness import EvalHarnessService
+from ..services.buddy import BuddyService
 from ..services.red_team import RedTeamService
 from ..services.shop import ShopService
 
@@ -108,6 +109,10 @@ def sovereign_ai(c: Container = Depends(container)) -> SovereignAIService:
 
 def eval_harness(c: Container = Depends(container)) -> EvalHarnessService:
     return c.eval_harness
+
+
+def buddy(c: Container = Depends(container)) -> BuddyService:
+    return c.buddy
 
 
 def messages_service(c: Container = Depends(container)) -> MessagesService:

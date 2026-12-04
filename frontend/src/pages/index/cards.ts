@@ -119,6 +119,14 @@ export const CARDS: Record<Section, LabCard[]> = {
       needs: 'No download',
     },
     {
+      path: '/buddy',
+      num: 'Lab 118',
+      title: 'Buddy: a work buddy you talk to',
+      text: 'A team of Microsoft Foundry agents behind one voice: Buddy talks with you and hands research and analysis to specialists, each step shown.',
+      decides: 'how to split an agent into a team, and how to keep every hand-over visible.',
+      needs: 'Needs the backend and Microsoft Foundry',
+    },
+    {
       path: '/context-window',
       num: 'Lab 74',
       title: 'The context window',

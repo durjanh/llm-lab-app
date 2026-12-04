@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type DragEvent, type KeyboardEvent } from 'react';
 import { useNavHeight } from '@/lib/useNavHeight';
 import { statusService, tutorService, type LiveStatus, type TutorConfig, type TutorFeedback } from '@/services';
-import { Avatar } from './avatar';
+import { Avatar, faceKey } from './avatar';
 import { captureScreen, prepareImage, type SharedImage } from './images';
 import { LineView } from './LineView';
 import { tutorPeopleService, type PeopleListing } from '@/services/tutorPeopleService';
 import { PeoplePanel } from './PeoplePanel';
-import { builtInPeople, madePeople, setPeople, tutorFor } from './people';
+import { avatarLoadProblem, builtInPeople, madePeople, setPeople, tutorFor } from './people';
 import { useTutor, type TutorSettings } from './useTutor';
 import './tutor.css';
 
@@ -104,21 +104,23 @@ export default function TutorPage() {
   // The avatar loads once, when the page opens, as the person who goes with the chosen voice.
   const person = tutorFor(settings.voice); // the tutor: their name, face and voice
   const who = person.avatar;
-  const firstWho = useRef(who);
+  // TalkingHead starts once, when the page opens; the effect below then loads the chosen person's face.
   useEffect(() => {
     let alive = true;
     let made: Avatar | null = null;
     if (!stage.current) return;
-    Avatar.create(stage.current, firstWho.current, (share) => alive && setLoading(share))
+    Avatar.open(stage.current)
       .then((a) => {
         made = a;
         if (!alive) return a.dispose();
         tutor.avatar.current = a;
         setLoading(null);
       })
-      .catch((err: Error) =>
-        alive && setAvatarProblem(`The avatar could not load: ${err.message}. Is frontend/public/avatars/mpfb.glb there? See README.md.`),
-      );
+      .catch((err: Error) => {
+        if (!alive) return;
+        setLoading(null);
+        setAvatarProblem(`The 3D view could not start: ${err.message}. Try reloading the page.`);
+      });
     return () => {
       alive = false;
       made?.dispose();
@@ -126,16 +128,28 @@ export default function TutorPage() {
     };
   }, [tutor.avatar]);
 
-  // A voice of the other gender brings the other person, once the first one has loaded.
+  // Loads the chosen person's face, the first one included. A face that failed is not tried again in a loop, but
+  // choosing another person and coming back tries it again, and a new upload of it is loaded.
+  const failedFace = useRef<string | null>(null);
+  useEffect(() => {
+    failedFace.current = null; // a new choice: a face that failed before gets another try
+  }, [who]);
   useEffect(() => {
     const avatar = tutor.avatar.current;
-    if (loading !== null || !avatar || avatar.who === who) return;
+    if (loading !== null || !avatar) return;
+    if (avatar.shows(who)) return setAvatarProblem(''); // back to the face already shown
+    if (failedFace.current === faceKey(who)) return;
+    setAvatarProblem('');
     setLoading(0);
     avatar
       .show(who, (share) => setLoading(share))
       .then(() => setLoading(null))
-      .catch((err: Error) => setAvatarProblem(`The avatar could not load: ${err.message}. See README.md for the model files.`));
-  }, [who, loading, tutor.avatar]);
+      .catch((err: Error) => {
+        failedFace.current = faceKey(who);
+        setLoading(null);
+        setAvatarProblem(avatarLoadProblem(who, err));
+      });
+  }, [who, loading, tutor.avatar, listing]); // listing: a face uploaded again is loaded again
 
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;

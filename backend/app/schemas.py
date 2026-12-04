@@ -53,6 +53,10 @@ class MedAssistMessage(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
 
 
+class BuddyMessage(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+
+
 class AftercareStart(ModelChoice):
     """A follow-up call to one discharged patient. The worklist picks the patient, never the model."""
     patient_id: str = Field(pattern=r"^P1\d\d$")

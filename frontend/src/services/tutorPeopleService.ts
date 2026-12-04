@@ -15,6 +15,8 @@ export interface TutorPersonDto {
   voice: string; // an Azure neural voice
   locale: string;
   avatar_url: string | null;
+  /** For an uploaded face: the tool that made it (avatarsdk, avaturn or other) and its root node's name. */
+  face?: { maker: string; root: string } | null;
   personal: PersonalVoiceState | null;
 }
 

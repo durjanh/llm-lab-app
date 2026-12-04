@@ -63,21 +63,60 @@ const VIEWS: Record<AvatarId, { cameraY: number; cameraDistance: number }> = {
 };
 export type AvatarId = keyof typeof AVATARS;
 
+// An uploaded face borrows the corrections of the built-in face made with the same tool: each tool's skeleton stands
+// a little differently, and without Ryan's corrections an Avatar SDK face bows its head and looks at the floor.
+const LOOKALIKES: Record<string, AvatarId> = { avatarsdk: 'ryan', avaturn: 'ava' };
+
+/** The built-in face whose settings this one uses: itself, or for an uploaded face the one from the same tool. */
+function lookalike(who: string): AvatarId | undefined {
+  if (who in AVATARS) return who as AvatarId;
+  const maker = uploadedAvatar(who)?.face?.maker;
+  return maker ? LOOKALIKES[maker] : undefined;
+}
+
 /** The settings TalkingHead needs for a built-in avatar, or for one uploaded on the people panel. */
-function avatarConfig(who: string): Record<string, unknown> {
+export function avatarConfig(who: string): Record<string, unknown> {
   if (who in AVATARS) return structuredClone(AVATARS[who as AvatarId]) as unknown as Record<string, unknown>;
   const custom = uploadedAvatar(who);
   if (!custom) throw new Error('That person has no avatar file any more.');
-  return { url: custom.url, body: custom.body, avatarMood: 'happy' };
+  const like = lookalike(who);
+  const fixes = like ? structuredClone(AVATARS[like]) : null;
+  return {
+    url: custom.url,
+    body: custom.body,
+    avatarMood: 'happy',
+    ...(fixes && 'retarget' in fixes ? { retarget: fixes.retarget } : {}),
+    ...(fixes && 'baseline' in fixes ? { baseline: fixes.baseline } : {}),
+  };
+}
+
+/** Where the camera sits for this face, so an uploaded face is framed like the built-in one from its tool. */
+export function viewFor(who: string): { cameraY: number; cameraDistance: number } {
+  const like = lookalike(who);
+  return like ? VIEWS[like] : { cameraY: 0, cameraDistance: 0 };
+}
+
+/** The node TalkingHead treats as the whole person: Armature, unless the uploaded file names it otherwise (MetaPerson
+ * calls it AvatarRoot). Without it TalkingHead falls back to the whole scene and frames the face wrongly. */
+export function rootFor(who: string): string {
+  return uploadedAvatar(who)?.face?.root || 'Armature';
+}
+
+/** A face as it is now: its key and its file. An uploaded face keeps its key when it is replaced, but its file's URL
+ * changes (it carries the upload's time), so a new upload counts as a new face and is loaded. */
+export function faceKey(who: string): string {
+  const url = who in AVATARS ? AVATARS[who as AvatarId].url : (uploadedAvatar(who)?.url ?? '');
+  return `${who}|${url}`;
 }
 
 export class Avatar {
-  private current: string | null = null;
+  private shown: string | null = null; // faceKey of the face on screen
 
   private constructor(private readonly head: TalkingHead) {}
 
-  /** Loads TalkingHead and the avatar into `node`. onProgress gets 0 to 1 while the model downloads. */
-  static async create(node: HTMLElement, who: string, onProgress: (share: number) => void): Promise<Avatar> {
+  /** Starts TalkingHead in `node`, with no one shown yet: show() loads each face, the first one included, so every
+   * face, the first as well, fails and recovers the same way. */
+  static async open(node: HTMLElement): Promise<Avatar> {
     const { TalkingHead } = await import('@met4citizen/talkinghead');
     const head = new TalkingHead(node, {
       lipsyncModules: [], // Azure sends the mouth shapes, so TalkingHead's own lip-sync rules are not needed
@@ -90,19 +129,31 @@ export class Avatar {
       avatarSpeakingHeadMove: 0.6,
       modelFPS: 30,
     });
-    const avatar = new Avatar(head);
-    await avatar.show(who, onProgress);
-    return avatar;
+    return new Avatar(head);
   }
 
   /** Shows another person, for another voice. The scene stays; only the model is replaced. */
   async show(who: string, onProgress: (share: number) => void = () => undefined): Promise<void> {
-    if (who === this.current) return;
+    if (this.shows(who)) return;
     this.head.stopSpeaking();
-    await this.head.showAvatar({ ...avatarConfig(who), lipsyncLang: 'en' }, (e) => e.lengthComputable && onProgress(e.loaded / e.total));
-    this.head.setView('head', VIEWS[who as AvatarId] ?? { cameraY: 0, cameraDistance: 0 });
+    const config = avatarConfig(who); // first, so a face with no file fails before anything changes
+    const opt = (this.head as unknown as { opt: { modelRoot: string } }).opt;
+    const before = opt.modelRoot;
+    opt.modelRoot = rootFor(who);
+    try {
+      await this.head.showAvatar({ ...config, lipsyncLang: 'en' }, (e) => e.lengthComputable && onProgress(e.loaded / e.total));
+    } catch (err) {
+      opt.modelRoot = before; // the face still shown keeps its own root
+      throw err;
+    }
+    this.head.setView('head', viewFor(who));
     this.dress(OUTFITS[who as AvatarId] ?? {});
-    this.current = who;
+    this.shown = faceKey(who);
+  }
+
+  /** Whether this face, as it is now, is the one on screen. */
+  shows(who: string): boolean {
+    return this.shown === faceKey(who);
   }
 
   /** Recolours clothing materials by name. The fabric's folds (its normal map) are kept. */
@@ -115,10 +166,6 @@ export class Avatar {
       material.color.set(colour);
       material.needsUpdate = true;
     });
-  }
-
-  get who(): string | null {
-    return this.current;
   }
 
   /**
@@ -165,6 +212,33 @@ export class Avatar {
   /** A short gesture: thumbup for praise, handup to say hello, index to point something out. */
   gesture(name: 'thumbup' | 'handup' | 'index' | 'ok' | 'shrug'): void {
     this.head.playGesture(name, 2.5);
+  }
+
+  /**
+   * Plays a short tone through the same audio the voice uses, after resuming it as a click allows, and says what
+   * state that audio is in. Heard, the browser can play the voice; not heard, the problem is outside the page.
+   */
+  async soundCheck(): Promise<{ state: string; sampleRate: number }> {
+    const ctx = this.head.audioCtx;
+    await this.unlockAudio();
+    const tone = ctx.createOscillator();
+    const gain = ctx.createGain();
+    tone.frequency.value = 660;
+    gain.gain.value = 0.2;
+    tone.connect(gain).connect(ctx.destination);
+    tone.start();
+    tone.stop(ctx.currentTime + 0.4);
+    return { state: ctx.state, sampleRate: ctx.sampleRate };
+  }
+
+  /**
+   * Sends the voice to one output, such as a headset, by its device id; '' is the computer's default. For when the
+   * browser plays to an output other than the one in use.
+   */
+  async playTo(deviceId: string): Promise<void> {
+    const ctx = this.head.audioCtx as AudioContext & { setSinkId?: (id: string) => Promise<void> };
+    if (ctx.setSinkId) await ctx.setSinkId(deviceId);
+    else if (deviceId) throw new Error('this browser cannot choose where sound plays'); // the default needs no choice
   }
 
   /** Looks at the learner, as when listening. */
