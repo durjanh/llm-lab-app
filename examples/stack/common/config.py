@@ -52,6 +52,7 @@ PORTS = {
     "memory": range(18600, 18700),
     "vector-dbs": range(18700, 18800),
     "automation": range(18800, 18900),
+    "engineering": range(18900, 19000),
 }
 
 

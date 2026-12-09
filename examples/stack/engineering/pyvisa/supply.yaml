@@ -1,0 +1,41 @@
+# A simulated bench power supply for pyvisa-sim: set a voltage, read it back, read the current it draws.
+spec: "1.1"
+devices:
+  supply:
+    eom:
+      ASRL INSTR:
+        q: "\n"
+        r: "\n"
+    error: ERROR
+    dialogues:
+      - q: "*IDN?"
+        r: "Stack Lab,SIM-PSU-1,0001,1.0"
+    properties:
+      voltage:
+        default: 0.0
+        getter:
+          q: "MEAS:VOLT?"
+          r: "{:.3f}"
+        setter:
+          q: "VOLT {:.3f}"
+          r: "OK"
+          e: "ERROR"
+        specs:
+          min: 0
+          max: 30
+          type: float
+      output:
+        default: 0
+        getter:
+          q: "OUTP?"
+          r: "{:d}"
+        setter:
+          q: "OUTP {:d}"
+          r: "OK"
+        specs:
+          min: 0
+          max: 1
+          type: int
+resources:
+  ASRL1::INSTR:
+    device: supply

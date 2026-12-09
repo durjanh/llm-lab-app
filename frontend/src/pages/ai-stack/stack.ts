@@ -346,3 +346,87 @@ export const AREAS: Area[] = [
     ],
   },
 ];
+
+const E = (tool: string): Where => S('engineering', tool);
+
+/* A second chart: 31 open-source engineering libraries, each run as a library check and then operated by Claude as a
+   tool (examples/stack/engineering/). Grouped by domain; results from the run recorded in RESULTS.md. */
+export const ENGINEERING: Area[] = [
+  {
+    name: '3D CAD',
+    colour: '#1f6fd1',
+    tools: [
+      T('CadQuery', 'example', [E('cadquery')], 'Flange after a STEP round trip: volume and mass match the formula.'),
+      T('build123d', 'example', [E('build123d')], 'Shelled tray: volume 22,428 mm³ and area 15,552 mm², as by hand.'),
+      T(
+        'pythonOCC',
+        'example',
+        [E('pythonocc')],
+        'Boolean cut, volume and centre of mass; conda-forge only (micromamba).',
+      ),
+      T('ezdxf', 'example', [E('ezdxf')], 'Plate with four holes as DXF, read back: net area 9,398.94 mm².'),
+    ],
+  },
+  {
+    name: 'Simulation and optimisation',
+    colour: '#d9720b',
+    tools: [
+      T('pyNastran', 'example', [E('pynastran')], 'Cantilever BDF read back: mass as by hand. Solving needs Nastran.'),
+      T('PyMAPDL', 'needs', [E('pymapdl')], 'Needs a licensed Ansys MAPDL; the beam and its check are written.'),
+      T('Gmsh', 'example', [E('gmsh')], 'Plate with a hole meshed; mesh area within 1% of the analytic area.'),
+      T('PyAEDT', 'needs', [E('pyaedt')], 'Needs Ansys Electronics Desktop on Windows or Linux.'),
+      T('OpenMDAO', 'example', [E('openmdao')], 'Paraboloid with SLSQP: f = -27.3333, the analytic optimum.'),
+      T('GEMSEO', 'example', [E('gemseo')], 'Sellar MDO with MDF: f = 3.1834, the published optimum.'),
+    ],
+  },
+  {
+    name: 'Circuits, PCB and RF',
+    colour: '#2e8b57',
+    tools: [
+      T('kiutils', 'example', [E('kiutils')], 'KiCad footprint reloaded: 8 pads, 17.78 mm span.'),
+      T('scikit-rf', 'example', [E('scikit-rf')], 'LC notch from a Touchstone file within 0.05% of the formula.'),
+      T('PySpice', 'example', [E('pyspice')], 'RC low-pass in ngspice: -3 dB as 1/(2πRC). Unmaintained since 2021.'),
+      T('SKiDL', 'example', [E('skidl')], 'Divider for 12 V to 3.3 V; Vout recomputed from the netlist.'),
+    ],
+  },
+  {
+    name: 'Controls and lab',
+    colour: '#7b3fb8',
+    tools: [
+      T(
+        'python-control',
+        'example',
+        [E('python-control')],
+        'Gain for 10% overshoot; overshoot and phase margin match.',
+      ),
+      T('FMPy', 'example', [E('fmpy')], 'Dahlquist Reference-FMU: x(4) = e^-2.'),
+      T('OMPython', 'example', [E('ompython')], 'RC model in OpenModelica, in Docker: v(2 s) = 4.3233 V.'),
+      T('pyXCP', 'example', [E('pyxcp')], 'GET_ID and an upload from a stand-in XCP slave; set XCP_HOST for an ECU.'),
+      T('PyVISA', 'example', [E('pyvisa')], 'Simulated bench supply (PyVISA-sim): set and read back 12.5 V.'),
+      T('nidaqmx', 'needs', [E('nidaqmx')], 'Needs the NI-DAQmx driver on Windows or Linux.'),
+      T('PyMeasure', 'example', [E('pymeasure')], 'Keithley 2400 driver on a simulated resistor: 4,700 Ω.'),
+    ],
+  },
+  {
+    name: 'Buses and hardware tests',
+    colour: '#c2187a',
+    tools: [
+      T('asammdf', 'example', [E('asammdf')], 'MDF4 speed ramp reopened: max, mean and time above a limit.'),
+      T('cantools', 'example', [E('cantools')], 'DBC frame decoded: 2,000 rpm and 95 °C.'),
+      T('cocotb', 'example', [E('cocotb')], '8-bit adder in Verilog under Icarus: 200 + 100 with carry.'),
+      T('python-can', 'example', [E('python-can')], '5 of 5 frames over the virtual bus.'),
+      T('OpenHTF', 'example', [E('openhtf')], 'Test plan with limits: the 3.05 V board fails on its rail.'),
+    ],
+  },
+  {
+    name: 'Systems models and requirements',
+    colour: '#0f8a8a',
+    tools: [
+      T('capellambse', 'example', [E('capellambse')], 'Capella sample model: 23 logical components, 64 functions.'),
+      T('sysml2py', 'example', [E('sysml2py')], 'SysML v2 drone: 7 parts, 925 g.'),
+      T('Doorstop', 'example', [E('doorstop')], 'Requirement tree validated; SW003 has no parent.'),
+      T('StrictDoc', 'example', [E('strictdoc')], 'SDoc parsed: 7 requirements, 4 parent links.'),
+      T('ReqIF', 'example', [E('reqif')], 'ReqIF built, parsed and round-tripped; SW-003 is the orphan.'),
+    ],
+  },
+];

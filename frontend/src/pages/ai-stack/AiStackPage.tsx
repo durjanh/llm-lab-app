@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AREAS, STATUS, type Status } from './stack';
+import { AREAS, ENGINEERING, STATUS, type Area, type Status } from './stack';
 import './ai-stack.css';
 
 /* A common "AI tech stack" chart, mapped to the lab: for each tool, whether it runs on a lab page, runs as an example
@@ -10,7 +10,8 @@ const ORDER: Status[] = ['lab', 'example', 'needs', 'explained'];
 export default function AiStackPage() {
   const [only, setOnly] = useState<Status | null>(null);
   const all = AREAS.flatMap((a) => a.tools);
-  const count = (s: Status) => all.filter((t) => t.status === s).length;
+  const eng = ENGINEERING.flatMap((a) => a.tools);
+  const count = (s: Status) => [...all, ...eng].filter((t) => t.status === s).length;
   return (
     <main className="page-ai-stack">
       <div className="kicker">Map · The AI tech stack</div>
@@ -23,7 +24,7 @@ export default function AiStackPage() {
       </p>
       <div className="as-filter" role="group" aria-label="Show">
         <button type="button" className={`btn small${only === null ? ' primary' : ''}`} onClick={() => setOnly(null)}>
-          All ({all.length})
+          All ({all.length + eng.length})
         </button>
         {ORDER.map((s) => (
           <button
@@ -44,41 +45,21 @@ export default function AiStackPage() {
           </span>
         ))}
       </p>
-      <div className="as-grid">
-        {AREAS.map((a) => {
-          const tools = a.tools.filter((t) => !only || t.status === only);
-          if (!tools.length) return null;
-          return (
-            <section key={a.name} className="as-area" style={{ ['--as-c' as string]: a.colour }}>
-              <h2>{a.name}</h2>
-              {a.folder && (
-                <p className="small muted as-folder">
-                  <code>{a.folder}</code>
-                </p>
-              )}
-              <ul>
-                {tools.map((t) => (
-                  <li key={t.name}>
-                    <span className={`as-dot ${t.status}`} title={STATUS[t.status].label} aria-hidden="true" />
-                    <div>
-                      <b>{t.name}</b> <span className="small muted">{STATUS[t.status].label}</span>
-                      <div className="small">
-                        {t.where.map(([label, href], i) => (
-                          <span key={label}>
-                            {i > 0 && ' · '}
-                            {href ? <a href={href}>{label}</a> : <code>{label}</code>}
-                          </span>
-                        ))}
-                      </div>
-                      {t.note && <div className="small muted">{t.note}</div>}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
-      </div>
+      <Grid areas={AREAS} only={only} />
+      {eng.some((t) => !only || t.status === only) && (
+        <>
+          <h2>Engineering libraries</h2>
+          <p>
+            A second chart lists {eng.length} open-source Python libraries for engineering, from CAD to requirements,
+            with the claim that every one can already be operated by an agent. Each has an example in{' '}
+            <code>examples/stack/engineering/</code>. The tools do different jobs, so they share a method, not a task:
+            run the library once and check its result against a value worked out another way (a formula, a hand count,
+            the raw file), then give the same call to Claude as a tool with a task in plain words, and check the number
+            in the tool&apos;s own output.
+          </p>
+          <Grid areas={ENGINEERING} only={only} />
+        </>
+      )}
       <h2>Running the examples</h2>
       <p>
         Each tool folder has its own Python 3.12 virtual environment, because these packages pin conflicting versions.
@@ -89,5 +70,46 @@ export default function AiStackPage() {
         each run. The agent SDKs use <code>examples/sdks/run_all.py</code> instead.
       </p>
     </main>
+  );
+}
+
+/* One chart's areas as cards, with only the tools of the chosen status when a filter is on. */
+function Grid({ areas, only }: { areas: Area[]; only: Status | null }) {
+  return (
+    <div className="as-grid">
+      {areas.map((a) => {
+        const tools = a.tools.filter((t) => !only || t.status === only);
+        if (!tools.length) return null;
+        return (
+          <section key={a.name} className="as-area" style={{ ['--as-c' as string]: a.colour }}>
+            <h2>{a.name}</h2>
+            {a.folder && (
+              <p className="small muted as-folder">
+                <code>{a.folder}</code>
+              </p>
+            )}
+            <ul>
+              {tools.map((t) => (
+                <li key={t.name}>
+                  <span className={`as-dot ${t.status}`} title={STATUS[t.status].label} aria-hidden="true" />
+                  <div>
+                    <b>{t.name}</b> <span className="small muted">{STATUS[t.status].label}</span>
+                    <div className="small">
+                      {t.where.map(([label, href], i) => (
+                        <span key={label}>
+                          {i > 0 && ' · '}
+                          {href ? <a href={href}>{label}</a> : <code>{label}</code>}
+                        </span>
+                      ))}
+                    </div>
+                    {t.note && <div className="small muted">{t.note}</div>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
   );
 }

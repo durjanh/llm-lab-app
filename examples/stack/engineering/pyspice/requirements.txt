@@ -1,0 +1,7 @@
+# python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+# also needs the ngspice shared library: brew install ngspice (macOS) or apt install libngspice0 (Linux)
+anthropic==2.8.0
+PySpice==1.5
+numpy==2.5.5
+scipy==1.18.1
+matplotlib==3.11.2

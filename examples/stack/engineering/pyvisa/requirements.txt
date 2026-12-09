@@ -1,0 +1,4 @@
+# python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+anthropic==2.8.0
+pyvisa==1.16.2
+pyvisa-sim==0.7.1

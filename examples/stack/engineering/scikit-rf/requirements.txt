@@ -1,0 +1,5 @@
+# python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+anthropic==2.8.0
+scikit-rf==2.3.0
+numpy==2.5.5
+scipy==1.18.1

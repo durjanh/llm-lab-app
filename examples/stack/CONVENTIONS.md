@@ -30,7 +30,7 @@ from common import checks, config, data
 
 ## Rules
 
-- **Same task, same data.** Use `common.data` (the handbook, `chunks()`, `GOLD`) wherever the area is about text. Don't invent a different corpus per tool.
+- **Same task, same data.** Use `common.data` (the handbook, `chunks()`, `GOLD`) wherever the area is about text. Don't invent a different corpus per tool. The `engineering` area is the exception: its tools do different jobs, so they share the method in `engineering/shared.py` (a library check against a worked-out value, then Claude operating the library as a tool) instead of the data.
 - **One result line.** End with `checks.report("<area>/<tool>", ok, detail)` or `checks.skip("<area>/<tool>", why)`. `run_all.py` reads it.
 - **SKIP, don't fail, when something is missing** that the machine cannot have: an account, an API key, a GPU, a paid service. The reason says exactly what to set or install (`set PINECONE_API_KEY`). Still write the full code path, so it runs as soon as the key is there, and check that it at least imports and builds its request.
 - **Models.** Generation and judging use Claude (`config.CLAUDE_MODEL`, `claude-haiku-5-5` by default, `ANTHROPIC_API_KEY` from the lab's `.env`). Use Azure OpenAI (`config.AZURE_*`, Entra sign-in with `DefaultAzureCredential`, never a key) only where a tool needs an OpenAI-shaped model. Local embeddings use `config.LOCAL_EMBEDDING` (BGE small). Keep calls few and short: a whole area should cost well under one US dollar per run.

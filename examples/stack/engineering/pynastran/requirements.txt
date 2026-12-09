@@ -1,0 +1,5 @@
+# python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+anthropic==2.8.0
+pyNastran==1.4.1
+numpy==1.26.4
+scipy==1.17.1

@@ -1,9 +1,40 @@
 # Results
 
-Last run on 2026-11-15 with `run_all.py`. SKIP means the tool needs something the machine does not have (an account, a key, a GPU); the detail says what. Rows not run this time are kept.
+Last run on 2026-12-08 with `run_all.py`. SKIP means the tool needs something the machine does not have (an account, a key, a GPU); the detail says what. Rows not run this time are kept.
 
 | Area | Tool | Result | Time | Detail |
 |---|---|---|---|---|
+| engineering | asammdf | PASS | 4s | MDF4 round trip: max 2800.0, mean 1800.0 (expected 2800 and 1800), 3.98 s above 2005; agent: 3.98 s above 2005, max 2800.0 rpm |
+| engineering | build123d | PASS | 6s | 50x30x20 tray re-imported from STEP, volume 8472.0 mm³ (expected 8472.00), area 8792.0 mm² (expected 8792.00); agent: tray volume 22428.0 mm³, area 15552.0 mm², 11 faces |
+| engineering | cadquery | PASS | 8s | 80 mm flange re-imported from STEP, volume 22996.46 mm³ (expected 22996.46); agent: flange volume 68455.3 mm³, mass 537.37 g, 10 faces |
+| engineering | cantools | PASS | 4s | encoded 3000 rpm / 20 degC as e0 2e 3c (expected e0 2e 3c) and decoded it back; agent: decoded 2000.0 rpm and 95.0 degC |
+| engineering | capellambse | PASS | 4s | capellambse found 23 logical components and 64 functions; the raw XML holds 23 and 64; agent: 64 logical functions, busiest component Seat TV Airline-Specific Interactions Manager (5) |
+| engineering | cocotb | PASS | 4s | simulated 100 + 55 = 155 (expected 155) and 250 + 10 = 260 with carry; agent: 200 + 100: sum pin 44, carry 1, total 300 |
+| engineering | doorstop | PASS | 4s | tree of 7 items and 4 links re-read from disk, validation passes; agent: 7 items, software items with no parent: ['SW003'] |
+| engineering | ezdxf | PASS | 3s | 100x50 plate read back, net 4886.9 mm² (expected 4886.90); agent: drew [120.0, 80.0] mm with 4 holes, net 9398.94 mm² |
+| engineering | fmpy | PASS | 3s | Dahlquist k=1, t=1: x = 0.36784 (exp(-1) = 0.36788); agent: x(4) = 0.13533 (exp(-2) = 0.13534) |
+| engineering | gemseo | PASS | 5s | MDF Sellar f*=3.1834 at [0.0, 0.0, 1.9776, 0.0] (published 3.1834); agent: MDF optimum f=3.1834 at [0.0, 0.0, 1.9776, 0.0], feasible=True |
+| engineering | gmsh | PASS | 4s | unit square: 98 nodes, 162 triangles, area 1.0 (expected 1), Euler number 1 (expected 1); agent: size 7 mm gave 190 nodes, 323 triangles, area 5710.746 mm² (analytic 5685.84) |
+| engineering | kiutils | PASS | 3s | 4-pin 2.0 mm header read back, span 6.0 mm (expected 6.0); agent: 8 pads at 2.54 mm, span 17.78 mm |
+| engineering | nidaqmx | SKIP | 0s | nidaqmx 1.7.0 imports; FINITE=10178, RSE=10083; the NI-DAQmx driver is not available on macOS: run on Windows or Linux with NI-DAQmx installed and a device (or a simulated one from NI MAX) |
+| engineering | ompython | PASS | 6s | OpenModelica 1.27.1: RC step at t = tau gives 3.1606 V (5(1 - e^-1) = 3.1606); agent: v(2 s) = 4.3233 V (5(1 - e^-2) = 4.3233) |
+| engineering | openhtf | PASS | 5s | good board PASS, 3.05 V board FAIL (failed ['rail_v']); agent: record outcome FAIL, failed ['rail_v'], rail read 3.05 V |
+| engineering | openmdao | PASS | 5s | SLSQP gives x=6.6667, y=-7.3333, f=-27.3333 (analytic 6.6667, -7.3333, -27.3333); agent: optimum x=6.6667, y=-7.3333, f=-27.3333 (analytic -27.3333) |
+| engineering | pyaedt | SKIP | 0s | package imports; WR-90 TE10 cutoff by formula 6.5571 GHz (published 6.557 GHz); needs Windows or Linux (Ansys Electronics Desktop does not run on Darwin) |
+| engineering | pymapdl | SKIP | 0s | package imports and 27 MAPDL commands build (expected tip 14.881 mm); needs a licensed Ansys MAPDL: install Ansys and set PYMAPDL_MAPDL_EXEC to its executable (or have it found automatically), or point PYMAPDL_IP and PYMAPDL_PORT at a running remote MAPDL |
+| engineering | pymeasure | PASS | 3s | Keithley2400 driver on a simulated 4.7 kOhm: 1 mA gives 4.7 V (Ohm's law: 4.7 V); agent: 9.400 V at 2.000 mA, so 4700.0 ohm |
+| engineering | pynastran | PASS | 4s | BDF written and read back, mass 0.785 kg (expected 0.7850); agent: 8 CBARs read back from the BDF, mass 6.28 kg |
+| engineering | pyspice | PASS | 3s | 1 kohm + 100 nF simulated, -3 dB at 1591.5 Hz (formula 1591.5); agent: simulated -3 dB at 2257.5 Hz (formula 2257.5) |
+| engineering | python-can | PASS | 5s | 3 frames over a virtual bus, received [100.0, 200.25, 300.5] (expected [100, 200.25, 300.5]); agent: received 5/5 frames, mean 2000.0 rpm |
+| engineering | python-control | PASS | 5s | K=5: overshoot 20.79 % (formula 20.79), phase margin 47.4 deg (formula 47.4); agent: K=2.86 gave 9.99 % (formula 9.99 %) after 1 call(s) |
+| engineering | pythonocc | PASS | 6s | 20x20x10 block, 4 mm hole: volume 3874.34 mm³ (expected 3874.34), centre of mass x 10.162 (expected 10.162); agent: volume 22429.2 mm³, centre of mass x 20.7 mm |
+| engineering | pyvisa | PASS | 5s | simulated supply 'Stack Lab,SIM-PSU-1,0001,1.0', set 3.3 V, read back 3.3 V; agent: instrument reported 12.5 V, output on: True |
+| engineering | pyxcp | PASS | 4s | XCP connect, GET_ID 'STACK-LAB-ECU-1', float32 at 0x1000 = 87.5 (expected 87.5); agent: STACK-LAB-ECU-1 reported 3250.0 at 0x1004 |
+| engineering | reqif | PASS | 3s | 7 requirements and 4 links parsed, 4 Draft, round trip equal; agent: 4 Draft, software requirements with no parent: ['SW-003'] |
+| engineering | scikit-rf | PASS | 4s | 20 nH + 5 pF trap read back from .s2p, notch 0.5031 GHz (formula 0.5033); agent: notch at 1.0063 GHz, S21 -55.5 dB (formula 1.0066) |
+| engineering | skidl | PASS | 6s | 10k/2.2k divider netlist read back, Vout 2.1639 V (formula 2.1639); agent: R1=4.7k R2=1.8k gives 3.3231 V from the netlist |
+| engineering | strictdoc | PASS | 3s | 7 requirements and 4 Parent links parsed; `strictdoc export` found 7; agent: 4 SW requirements, with no parent: ['SW-003'] |
+| engineering | sysml2py | PASS | 2s | 7 parts read back from the .sysml file, total 925 g (hand sum 925 g); agent: 7 parts, total 925.0 g |
 | mcp-servers | filesystem | PASS | 36s | 3/3 answers correct |
 | mcp-servers | github | PASS | 18s | heading 'LLM Lab' and latest commit found |
 | mcp-servers | google-drive | SKIP | 1s | set GOOGLE_ACCESS_TOKEN to an OAuth token with the drive.readonly scope (steps in NOTES.md) |
