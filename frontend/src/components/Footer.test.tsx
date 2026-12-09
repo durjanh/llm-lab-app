@@ -1,11 +1,18 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AUTHOR, COPYRIGHT, REPO } from '@/lib/author';
+import { statusService } from '@/services/statusService';
 import { Layout } from './Layout';
 
-afterEach(cleanup);
+beforeEach(() => {
+  vi.spyOn(statusService, 'status').mockResolvedValue({ available: true }); // the layout's backend note asks
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const page = () =>
   render(
@@ -44,5 +51,41 @@ describe('the designer credit', () => {
     ]);
     expect(screen.getByText('Page body')).toBeTruthy();
     expect(AUTHOR.linkedin).toMatch(/^https:\/\/www\.linkedin\.com\/in\//);
+  });
+});
+
+describe('plain links', () => {
+  it('open lab pages in the app, but leave the backend’s own addresses to the browser', () => {
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route
+              path="/"
+              element={
+                <main>
+                  <a href="/bible">The Bible page</a> <a href="/sites/abc/">A built site</a>{' '}
+                  <a href="/site-versions/abc/2/">Version 2</a>
+                </main>
+              }
+            />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+    const click = (name: string) => {
+      let routed = false;
+      const seen = (e: Event) => {
+        routed = e.defaultPrevented; // after the layout's handler on the document
+        e.preventDefault(); // the test's browser would really follow the link
+      };
+      window.addEventListener('click', seen);
+      screen.getByRole('link', { name }).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      window.removeEventListener('click', seen);
+      return routed;
+    };
+    expect(click('A built site')).toBe(false); // served by the backend, not a page of the app
+    expect(click('Version 2')).toBe(false);
+    expect(click('The Bible page')).toBe(true);
   });
 });

@@ -35,7 +35,7 @@ host=$(az staticwebapp hostname list -n "$NAME" -g "$GROUP" ${SUB_ARGS[@]+"${SUB
 [ -n "$host" ] || host=$(az staticwebapp show -n "$NAME" -g "$GROUP" ${SUB_ARGS[@]+"${SUB_ARGS[@]}"} --query defaultHostname -o tsv)
 
 if [ -z "${1:-}" ]; then
-  today=$(date +%Y%m%d)
+  today=$(date -u +%Y%m%d) # UTC, so two machines in different time zones agree on the day
   live=$(curl -fsS --max-time 10 "https://$host/version.json?at=$(date +%s)" 2>/dev/null \
     | sed -n 's/.*"version": *"v\([0-9]*\.[0-9]*\)".*/\1/p' || true)
   if [ "${live%%.*}" = "$today" ]; then n=$((${live#*.} + 1)); else n=1; fi
@@ -51,6 +51,10 @@ token=$(az staticwebapp secrets list -n "$NAME" -g "$GROUP" ${SUB_ARGS[@]+"${SUB
   echo "Could not read the site's deployment token. Run az login, and check the subscription (SWA_SUBSCRIPTION)." >&2
   exit 1
 }
-SWA_CLI_DEPLOYMENT_TOKEN="$token" npx --yes @azure/static-web-apps-cli@2.0.2 deploy ./frontend/dist \
-  --env production --no-use-keychain 2>&1 | grep -iv token
+# The CLI's output, with the token's value masked: its own lines about the token (expired, invalid) still show.
+if ! SWA_CLI_DEPLOYMENT_TOKEN="$token" npx --yes @azure/static-web-apps-cli@2.0.2 deploy ./frontend/dist \
+  --env production --no-use-keychain 2>&1 | while IFS= read -r line; do printf '%s\n' "${line//"$token"/***}"; done; then
+  echo "The deploy failed: see the lines above. Nothing changed on the site." >&2
+  exit 1
+fi
 echo "Live: https://$host${VERSION:+ ($VERSION)}"

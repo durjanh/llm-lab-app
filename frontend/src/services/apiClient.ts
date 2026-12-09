@@ -135,10 +135,13 @@ async function toError(err: unknown): Promise<Error> {
   const status = err.response.status;
   let body: unknown = err.response.data;
   if (body instanceof ReadableStream || body instanceof Blob) body = await new Response(body).json().catch(() => '');
-  // The backend always answers in JSON. Anything else came from in front of it: the static host's page for an
-  // address it does not serve (the public site has no backend), or the dev server's proxy finding nothing there.
-  // No status on purpose: pages that read a 404 as "the backend is older than this page" must not say that here.
-  if (!body || typeof body !== 'object') return new ApiError(NO_BACKEND, undefined, 'no_backend');
+  // Two answers come from in front of the backend, never from it: the static host's page for an address it does not
+  // serve (the public site has no backend), and the dev server's proxy finding nothing there (an empty 5xx). Any other
+  // reply, even one that is not JSON such as a crash's plain-text 500, is the backend's and keeps its status. No status
+  // here on purpose: pages that read a 404 as "the backend is older than this page" must not say that.
+  const notJson = !body || typeof body !== 'object';
+  if ((status === 404 && notJson) || (status >= 500 && !body)) return new ApiError(NO_BACKEND, undefined, 'no_backend');
+  if (notJson) return new ApiError(`HTTP ${status}`, status);
   const error = (body as ErrorBody).error;
   return new ApiError(error?.message || `HTTP ${status}`, status, error?.type);
 }

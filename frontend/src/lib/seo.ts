@@ -83,8 +83,9 @@ export function applyPageMeta(doc: Document, page: SeoPage, description: string)
   );
 }
 
-/** Keeps an address that is not a page out of search results. */
+/** Keeps an address that is not a page out of search results, and drops the last page's address, which is not this. */
 export function markNotFound(doc: Document): void {
+  doc.head.querySelectorAll('link[rel="canonical"], meta[property="og:url"]').forEach((el) => el.remove());
   if (doc.head.querySelector('meta[name="robots"]')) return;
   const el = doc.createElement('meta');
   el.setAttribute('name', 'robots');

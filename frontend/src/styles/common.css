@@ -186,3 +186,4 @@ body.lab{
 .backend-note code{font-size:13px}
 .backend-note-hide{flex:none;border:1px solid var(--line2);border-radius:6px;background:transparent;color:var(--ink);font:inherit;font-size:13px;padding:3px 10px;cursor:pointer}
 .backend-note-hide:hover{border-color:var(--warn)}
+.backend-note.folded{padding:5px 12px;align-items:center;font-size:13px}

@@ -101,8 +101,10 @@ describe('each page as it opens', () => {
   });
 
   it('keeps an address that is not a page out of search results, until a real page opens', async () => {
+    applyPageMeta(document, page, 'The page before.');
     render(<NotFound />);
     expect(document.title).toBe('Page not found');
+    expect(document.head.querySelector('link[rel="canonical"], meta[property="og:url"]')).toBeNull(); // not its address
     markNotFound(document); // twice is still one tag
     expect(document.head.querySelectorAll('meta[name="robots"]')).toHaveLength(1);
     expect(head('meta[name="robots"]')).toBe('noindex');

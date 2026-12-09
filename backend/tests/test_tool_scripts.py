@@ -113,7 +113,7 @@ def test_deploy_frontend_versions_the_build_and_names_the_live_address(tmp_path,
     validated one, otherwise Azure's own."""
     import time
 
-    today = time.strftime("%Y%m%d")
+    today = time.strftime("%Y%m%d", time.gmtime())
     live, shown = live.replace("TODAY", today), shown.replace("TODAY", today)
     for name in ("deploy-frontend.sh", "lib.sh"):
         (tmp_path / "tools").mkdir(exist_ok=True)
@@ -135,13 +135,15 @@ esac
     (bin_dir / "curl").write_text(f"#!/bin/sh\necho \"curl $*\" >> \"{log}\"\n[ -n '{reply}' ] && echo '{reply}' || exit 22\n")
     (bin_dir / "npm").write_text(f'#!/bin/sh\necho "npm $* VITE_LAB_VERSION=$VITE_LAB_VERSION" >> "{log}"\n'
                                  'mkdir -p dist && echo "<!doctype html>" > dist/index.html\n')
-    (bin_dir / "npx").write_text(f'#!/bin/sh\necho "npx $* token=$SWA_CLI_DEPLOYMENT_TOKEN" >> "{log}"\necho "Deployed"\n')
+    (bin_dir / "npx").write_text(f'#!/bin/sh\necho "npx $* token=$SWA_CLI_DEPLOYMENT_TOKEN" >> "{log}"\n'
+                                 'echo "Using token $SWA_CLI_DEPLOYMENT_TOKEN"\necho "Deployed"\n')
     for f in bin_dir.iterdir():
         f.chmod(0o755)
     r = subprocess.run(["bash", str(tmp_path / "tools" / "deploy-frontend.sh"), *args], capture_output=True,
                        text=True, env={"PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(tmp_path)}, timeout=60)
     assert r.returncode == 0, r.stderr
     assert r.stdout.strip().endswith(f"Live: {shown}") and "secret-token" not in r.stdout
+    assert "Using token ***" in r.stdout  # the CLI's line about the token shows, its value does not
     calls = log.read_text()
     assert "deploy ./frontend/dist --env production" in calls and "token=secret-token" in calls
     assert "secret-token" not in calls.split("token=")[0]  # never on a command line
@@ -152,3 +154,21 @@ esac
         built = shown.split("(")[1].rstrip(")")
         assert f"npm run build VITE_LAB_VERSION={built}" in calls
         assert version.read_text() == f'{{"version": "{built}"}}\n'
+
+
+def test_deploy_frontend_says_when_the_deploy_fails(tmp_path):
+    for name in ("deploy-frontend.sh", "lib.sh"):
+        (tmp_path / "tools").mkdir(exist_ok=True)
+        shutil.copy(TOOLS / name, tmp_path / "tools" / name)
+    (tmp_path / "frontend" / "dist").mkdir(parents=True)
+    (tmp_path / "frontend" / "dist" / "index.html").write_text("<!doctype html>")
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "az").write_text('#!/bin/sh\ncase "$*" in *"secrets list"*) echo tok-123 ;; *show*) echo site.example ;; esac\n')
+    (bin_dir / "npx").write_text('#!/bin/sh\necho "The deployment token tok-123 has expired"\nexit 1\n')
+    for f in bin_dir.iterdir():
+        f.chmod(0o755)
+    r = subprocess.run(["bash", str(tmp_path / "tools" / "deploy-frontend.sh"), "--no-build"], capture_output=True,
+                       text=True, env={"PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(tmp_path)}, timeout=60)
+    assert r.returncode == 1 and "The deploy failed" in r.stderr
+    assert "The deployment token *** has expired" in r.stdout and "tok-123" not in r.stdout + r.stderr

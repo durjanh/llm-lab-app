@@ -323,7 +323,10 @@ def _check_the_sandbox(folder: Path, tmp_path: Path) -> None:
     assert run("echo ok > inside.txt && cat inside.txt") == "ok"
     refused = run(f"echo x > {tmp_path}/outside.txt")  # sandbox-exec: not permitted; bubblewrap: a read-only mount
     assert ("not permitted" in refused or "Read-only file system" in refused) and not (tmp_path / "outside.txt").exists()
-    assert "not permitted" in run(f"ls {Path.home()}")
+    home = run(f"ls -A {Path.home()}")
+    if "not permitted" not in home:  # bubblewrap: an empty home, holding only the folders it mounts the lab through
+        mounts = {p.relative_to(Path.home()).parts[0] for p in (C.LAB, folder) if p.is_relative_to(Path.home())}
+        assert set(home.split()) <= mounts, home
     assert "ANTHROPIC" not in run("env") and run("python -c 'import sys; print(sys.prefix)'").endswith("/project/.venv")
     assert run("git status --short") == "?? inside.txt"  # the project's .venv is ignored
 

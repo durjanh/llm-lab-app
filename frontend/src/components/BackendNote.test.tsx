@@ -7,7 +7,7 @@ import { REPO } from '@/lib/author';
 import { ApiClient, ApiError, NO_BACKEND } from '@/services/apiClient';
 import { statusService } from '@/services/statusService';
 import { Router, Go } from '@/testing/router';
-import { BackendNote } from './BackendNote';
+import { BackendNote, isPublicSite } from './BackendNote';
 import { Footer } from './Footer';
 
 afterEach(() => {
@@ -48,8 +48,24 @@ describe('the note when the backend is not there', () => {
     expect((await screen.findByRole('status')).textContent).toMatch(/python -m backend --budget 1/);
   });
 
-  it('asks again on each page until the backend answers, and stays hidden once hidden', async () => {
-    at('llm-lab.app');
+  it('on someone’s machine, asks again on each page until the backend answers', async () => {
+    at('192.168.1.20'); // a LAN address is someone's machine, not the public site
+    const status = vi.spyOn(statusService, 'status').mockResolvedValue({ available: false });
+    render(
+      <Router>
+        <BackendNote />
+        <Go to="/bible" />
+      </Router>,
+    );
+    expect((await screen.findByRole('status')).textContent).toMatch(/python -m backend/);
+    status.mockResolvedValue({ available: true }); // started meanwhile
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'go' })));
+    expect(status).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('on the public site, asks once: there is no backend to wait for', async () => {
+    at('www.llm-lab.app');
     const status = vi.spyOn(statusService, 'status').mockResolvedValue({ available: false });
     render(
       <Router>
@@ -58,23 +74,31 @@ describe('the note when the backend is not there', () => {
       </Router>,
     );
     await screen.findByRole('status');
-    status.mockResolvedValue({ available: true }); // started meanwhile
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'go' })));
-    expect(status).toHaveBeenCalledTimes(2);
-    expect(screen.queryByRole('status')).toBeNull();
-    cleanup();
-
-    status.mockResolvedValue({ available: false });
-    render(<BackendNote />, { wrapper: MemoryRouter });
-    fireEvent.click(await screen.findByRole('button', { name: 'Hide this note' }));
-    expect(screen.queryByRole('status')).toBeNull();
-    cleanup();
-    render(<BackendNote />, { wrapper: MemoryRouter });
-    await act(async () => {});
-    expect(screen.queryByRole('status')).toBeNull(); // for the rest of the visit
+    expect(status).toHaveBeenCalledTimes(1);
+    expect(isPublicSite('green-island-01783800f.8.azurestaticapps.net')).toBe(true);
+    expect(isPublicSite('llm-lab.app.example.com')).toBe(false);
   });
 
-  it('still hides when the browser refuses storage', async () => {
+  it('folds to one line with a Show button, which stays folded on refresh until shown again', async () => {
+    at('llm-lab.app');
+    vi.spyOn(statusService, 'status').mockResolvedValue({ available: false });
+    render(<BackendNote />, { wrapper: MemoryRouter });
+    fireEvent.click(await screen.findByRole('button', { name: 'Fold this note' }));
+    expect(screen.getByRole('status').textContent).toBe('This public copy runs without its backend, on purpose.Show');
+    cleanup();
+    render(<BackendNote />, { wrapper: MemoryRouter }); // as after a refresh
+    fireEvent.click(await screen.findByRole('button', { name: 'Show the note' }));
+    expect(screen.getByRole('link', { name: 'How to run it' })).toBeTruthy();
+    expect(sessionStorage.getItem('backend-note-hidden')).toBeNull();
+    cleanup();
+    at('localhost');
+    sessionStorage.setItem('backend-note-hidden', '1');
+    render(<BackendNote />, { wrapper: MemoryRouter });
+    expect((await screen.findByRole('status')).textContent).toBe('The lab backend is not running.Show');
+  });
+
+  it('still folds when the browser refuses storage', async () => {
     vi.spyOn(sessionStorage, 'getItem').mockImplementation(() => {
       throw new Error('blocked');
     });
@@ -83,9 +107,9 @@ describe('the note when the backend is not there', () => {
     });
     vi.spyOn(statusService, 'status').mockResolvedValue({ available: false });
     render(<BackendNote />, { wrapper: MemoryRouter });
-    fireEvent.click(await screen.findByRole('button', { name: 'Hide this note' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Fold this note' }));
     expect(save).toHaveBeenCalled();
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Show the note' })).toBeTruthy();
   });
 });
 
@@ -117,8 +141,14 @@ describe('a call that never reached the backend', () => {
     }
   });
 
-  it('keeps the backend’s own answers as they were', async () => {
+  it('reads an empty 5xx from the dev server’s proxy as no backend', async () => {
+    expect((await fail(502, '')).type).toBe('no_backend');
+  });
+
+  it('keeps the backend’s own answers as they were, even a crash’s plain-text 500', async () => {
     expect((await fail(404, { detail: 'Not Found' })).message).toBe('HTTP 404');
+    const crash = await fail(500, 'Internal Server Error');
+    expect([crash.message, crash.status]).toEqual(['HTTP 500', 500]);
     const e = await fail(429, { error: { message: 'Over the budget.', type: 'budget' } });
     expect([e.message, e.status, e.type]).toEqual(['Over the budget.', 429, 'budget']);
   });
