@@ -1,0 +1,75 @@
+# The lab's tests, typecheck, build and coverage gate, as tools/ci.py runs them on your machine: one script, so CI and a
+# coding agent run exactly what a person runs. It never does the same work twice:
+# - a pull request runs only the areas its files touch (--since the base branch);
+# - an area whose files are unchanged since it last passed is skipped, and its kept coverage report reused
+#   (generated/ci-cache/, restored between runs);
+# - Python's packages and node_modules are cached on their lock files, and Node is set up only when the frontend runs.
+# A failed run on a pull request's branch can be fixed by .github/workflows/ci-fix.yml.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch: # also how ci-fix.yml starts CI again after it pushes: its pushes do not trigger workflows
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true # a new push makes the old run's answer worthless
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the coverage gate compares with the base branch
+
+      - name: What to compare with
+        id: base
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          case "$EVENT" in
+            pull_request) base="origin/$PR_BASE" ;;
+            push) base="$BEFORE"; git cat-file -e "$base^{commit}" 2>/dev/null || base="HEAD^" ;; # new or rewritten
+            *) base="origin/main" ;;
+          esac
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+
+      - name: Restore what passed before
+        uses: actions/cache/restore@v4
+        with:
+          path: generated/ci-cache
+          key: ci-cache-${{ github.ref }}-${{ github.sha }}-${{ github.run_attempt }}
+          restore-keys: |
+            ci-cache-${{ github.ref }}-
+            ci-cache-refs/heads/main-
+
+      - name: Plan
+        id: plan
+        env:
+          BASE: ${{ steps.base.outputs.base }}
+        run: python3 tools/ci.py --list --coverage --since "$BASE" --plan-out "$GITHUB_OUTPUT"
+
+      - uses: ./.github/actions/setup
+        with:
+          node: ${{ contains(steps.plan.outputs.run, 'frontend') }}
+
+      - name: Run
+        env:
+          BASE: ${{ steps.base.outputs.base }}
+        run: .venv/bin/python tools/ci.py --coverage --report --since "$BASE" --base "$BASE"
+
+      - name: Keep what passed
+        if: always() # a failed run still keeps the areas that passed
+        uses: actions/cache/save@v4
+        with:
+          path: generated/ci-cache
+          key: ci-cache-${{ github.ref }}-${{ github.sha }}-${{ github.run_attempt }}

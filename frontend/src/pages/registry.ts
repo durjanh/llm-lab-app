@@ -1340,6 +1340,15 @@ export const PAGES: PageDef[] = [
     Component: lazy(() => import('./llmops/LlmopsPage')),
   },
   {
+    id: 'ci-agent',
+    path: '/ci-agent',
+    title: 'CI for Coding Agents',
+    label: 'CI for coding agents',
+    group: 'Cost and operations',
+    bodyClass: 'lab',
+    Component: lazy(() => import('./ci-agent/CiAgentPage')),
+  },
+  {
     id: 'live',
     path: '/live',
     title: 'Live Claude Lab',

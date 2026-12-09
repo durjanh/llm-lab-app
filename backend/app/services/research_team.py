@@ -18,7 +18,6 @@ The sources are an invented corpus about heat pumps in UK homes, so a run is che
 """
 from __future__ import annotations
 
-import contextvars
 import json
 import math
 import re
@@ -26,12 +25,12 @@ import threading
 import time
 import uuid
 from collections.abc import Callable, Iterator
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from ..core.errors import ApiError, describe, to_api_error
+from ..core.parallel import run_parallel
 from ..gateways.claude import ClaudeGateway
 from ..shared import DEFAULT_MODEL, shown_path, text_of
 from .runs import Run, RunStreamer
@@ -330,33 +329,6 @@ def compute_coverage(subquestions: list[dict[str, str]], findings: list[dict[str
                 status, note = "partial", gap
         rows.append({"id": sq["id"], "text": sq["text"], "status": status, "claims": len(claims), "note": note})
     return rows
-
-
-def run_parallel(fns: list[Callable[[], Any]], workers: int = 4) -> tuple[list[Any], float, float]:
-    """Runs the calls at the same time. Returns their results, the wall-clock time and the sum of their own times."""
-    durations = [0.0] * len(fns)
-
-    def timed(i: int) -> Any:
-        started = time.perf_counter()
-        try:
-            return fns[i]()
-        finally:
-            durations[i] = time.perf_counter() - started
-
-    started = time.perf_counter()
-    with ThreadPoolExecutor(max_workers=max(1, min(workers, len(fns)))) as pool:
-        futures = [pool.submit(contextvars.copy_context().run, timed, i) for i in range(len(fns))]
-        results, error = [], None
-        for f in futures:
-            try:
-                results.append(f.result())
-            except BaseException as exc:  # every call finishes before the first failure is raised
-                results.append(None)
-                error = error or exc
-    wall = time.perf_counter() - started
-    if error:
-        raise error
-    return results, wall, sum(durations)
 
 
 # ---------- the subagents ----------

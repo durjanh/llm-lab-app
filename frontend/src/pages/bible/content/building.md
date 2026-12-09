@@ -1,7 +1,9 @@
 ## Prompting Lab (`/prompting`)
+
 **In one line:** a prompt is just the start of a text, so instructions, examples and roles work by shifting next-token probabilities, and you judge a prompt on a test set, not one example.
 
 **Key terms**
+
 - **Next-token distribution**: the probability the model gives to every token in its vocabulary as the continuation; everything in prompting changes this distribution.
 - **Few-shot prompting (in-context learning)**: putting input and output examples in the prompt so the model picks up the task format and label set without any weight updates.
 - **Majority-label and recency bias**: the tendency to favour labels that appear most often, or last, among the examples.
@@ -12,6 +14,7 @@
 - **Prompt injection**: instructions hidden in data (an email, a web page, a tool result) that the model may follow because data and instructions share one stream.
 
 **Questions they could ask**
+
 - **Q:** Why does few-shot prompting work, and what can go wrong with it?
   **A:** The examples show the model the output format and the label space, which is often worth more than a long instruction. Research has shown that the format and label space matter more than whether each example's label is correct. The risks are that the model copies the examples' label mix and order, so eight positive examples push it towards "positive". Balance the labels, vary the order, and check the effect on a labelled set.
 - **Q:** How do you get output your code can parse reliably?
@@ -26,9 +29,11 @@
 **What I built:** the page runs GPT-2 in the browser through transformers.js and reads real next-token probabilities for " positive" and " negative" over eight labelled reviews, with optional calibration against an "N/A" input and a constrained-decoding panel that multiplies per-token probabilities for multi-token labels. It needs no backend; `python/03_classify_reviews.py` is the runnable Claude version.
 
 ## Embeddings and RAG (`/embeddings`)
+
 **In one line:** embeddings put similar meanings close together, and RAG retrieves the best chunks first and gives only those to the LLM.
 
 **Key terms**
+
 - **Embedding**: a fixed-length vector a model produces for a piece of text, where texts with similar meaning have nearby vectors (384 dimensions for all-MiniLM-L6-v2).
 - **Cosine similarity**: the cosine of the angle between two vectors, used to score how close two embeddings are; for normalised vectors it equals the dot product.
 - **Chunking**: splitting documents into retrievable pieces, by fixed size with overlap or by the document's own structure such as headings.
@@ -39,6 +44,7 @@
 - **Groundedness / citations**: keeping a source id on every chunk so the answer can cite it and be checked.
 
 **Questions they could ask**
+
 - **Q:** Walk me through a RAG pipeline end to end.
   **A:** Offline, you chunk the documents, embed each chunk once and store vectors with source metadata, often alongside a keyword index. At query time you embed the question, retrieve candidates by vector and keyword search, fuse them, optionally rerank a shortlist with a cross-encoder, apply a threshold, and put the top few chunks into the prompt with an instruction to answer only from them and say when they do not contain the answer. The answer cites the chunk sources.
 - **Q:** Why use hybrid search instead of embeddings alone?
@@ -65,9 +71,11 @@
 **What I built:** everything runs in the browser: all-MiniLM-L6-v2 for embeddings (with PCA to draw the 2D map), my own BM25 (k1 1.2, b 0.75), RRF with k 60, and the ms-marco-MiniLM-L-6-v2 cross-encoder reranking the top 8, over a made-up handbook with fixed-size or heading-based chunking. `python/05_rag.py` is the runnable version with a "not found" path.
 
 ## Agents and Tools (`/agents`)
+
 **In one line:** an agent is a loop you write: the model only writes structured tool requests, and your code decides whether to run them and sends the results back.
 
 **Key terms**
+
 - **Tool use (function calling)**: the model returns a structured request naming a tool and its JSON input, defined by a name, description and input schema you supply.
 - **tool_use / tool_result blocks**: the assistant's request block with an id, and the matching result your code sends back in the next user message under the same id.
 - **stop_reason**: why the model stopped; "tool_use" means it wants a tool run, anything else (such as "end_turn" or "max_tokens") ends or interrupts the loop.
@@ -78,6 +86,7 @@
 - **SDK tool runner**: an SDK helper that runs the loop for you, so you only write the tool functions.
 
 **Questions they could ask**
+
 - **Q:** What actually happens on the wire when a model "calls a tool"?
   **A:** The model never executes anything. It returns an assistant message containing a tool_use block with an id, a tool name and JSON input, with stop_reason "tool_use". Your code validates the input, runs the function, and sends a user message with a tool_result for that id. The next call carries the whole history again, including the tool schemas, because the API is stateless.
 - **Q:** How would you stop an agent looping forever?
@@ -92,9 +101,11 @@
 **What I built:** the page is a scripted step-through of three scenarios (one call, two parallel calls with one failure, several steps with approval) that shows the exact request JSON and a chart of input tokens per call, estimated at four characters per token. `python/06_agent_loop.py` is the manual loop with is_error results, an email allow-list and a human approval prompt, and `07_tool_runner.py` does the same with the SDK tool runner.
 
 ## Context Engineering (`/context-engineering`)
+
 **In one line:** the context window is the model's entire world on each call, so you choose what goes in, in what order, and what is left out.
 
 **Key terms**
+
 - **Context window**: the maximum tokens one request can hold, covering system prompt, tools, history, documents and the reply.
 - **Context engineering**: deciding what information, tools and history go into each request so the model has what it needs and little else.
 - **Prompt caching**: reusing the processed state of an identical prompt prefix; on Claude, cache reads cost about a tenth of normal input and cache writes a little more than normal input.
@@ -105,6 +116,7 @@
 - **Tool output shaping**: returning only the fields the model needs, summarised and paginated, because every tool result is resent on later calls.
 
 **Questions they could ask**
+
 - **Q:** What is the difference between prompt engineering and context engineering?
   **A:** Prompt engineering is about wording the instruction. Context engineering is about the whole payload on every call: which documents are retrieved, which tools are offered, how history is kept, what tool results look like and in what order it all goes. Missing facts make the model guess, and irrelevant text costs money and latency and buries the facts that matter.
 - **Q:** How do you lay out a prompt to get the most from prompt caching?
@@ -119,9 +131,11 @@
 **What I built:** a browser simulation with four parts: choosing context blocks and watching tokens, cost and fact coverage change; comparing three cache layouts; charting four memory strategies over a 50-turn conversation in a 20,000-token window; and a raw against shaped tool response. Sizes are illustrative and estimated at four characters per token.
 
 ## Harness Engineering (`/harness`)
+
 **In one line:** the model proposes the next step; the harness (the code around it) runs the loop, provides tools, manages context, checks the work and decides when to stop.
 
 **Key terms**
+
 - **Harness**: the code that turns a model into an agent: loop, tools, permissions, context management, progress tracking, verification and stopping rules.
 - **Definition of done**: a check in code, such as tests passing or a schema validating, rather than the model saying it has finished.
 - **Sub-agent**: an agent started by another with an empty context, its own prompt and tools, that returns only its answer.
@@ -134,6 +148,7 @@
 - **Managed harnesses**: the SDK tool runner, the Claude Agent SDK (Claude Code's loop as a library) and Claude Managed Agents (Anthropic runs the loop and sandbox).
 
 **Questions they could ask**
+
 - **Q:** Is an autonomous agent a property of the model or of the harness?
   **A:** Of the harness. At each step the model only proposes an action. The harness decides whether to run it, what the model sees next, which actions are allowed, whether the work is really finished and when to give up and ask a person. "Keep going until done" is a loop with a definition of done, and both live in your code.
 - **Q:** How do you stop an autonomous agent running away with time or money?
@@ -152,9 +167,11 @@
 **What I built:** the page has a scripted autonomous run with harness features you switch off to see each failure, then a live mode that runs `python/11_harness_loop.py` through `HarnessService`: ten tools including three sub-agents and a bash tool behind deny/ask/allow rules, tool output capped at 2,000 characters, compaction in the Long scenario, a Stop hook that verifies the answer, sub-agents on an optional worker model, and limits on turns, budget and time (300 seconds). It runs as a background `Run` that streams NDJSON events to the page, every bash command waits for approval on the page (unanswered after a timeout means no), and a skills section runs Anthropic's xlsx/pptx/docx/pdf skills in the code-execution container and returns the file.
 
 ## Assistant (`/assistant`)
+
 **In one line:** a general chat assistant built as an agent: it plans, works in a sandbox until it decides it is done, can split big jobs across parallel sub-agents, and shows every step it takes.
 
 **Key terms**
+
 - **Agentic loop**: call the model, run the tools it asks for, send back the results, and repeat until it answers without asking for a tool.
 - **Plan first**: before any tool runs, the agent writes a checklist and keeps it up to date; an optional switch waits for a person to approve it.
 - **Sub-agent**: a second agent with its own brief, history and folder, started by the main agent; several run at once and the main agent combines what they return.
@@ -162,6 +179,7 @@
 - **Compaction**: when a chat grows past a size, older turns are summarised and the summary is sent instead; nothing stored is deleted.
 
 **Questions they could ask**
+
 - **Q:** If there is no limit on the number of steps, what stops a runaway agent?
   **A:** Money and time. Each turn has a budget shared by every agent it starts and a wall-clock limit, the person can press Stop, and the lab's overall cap still applies. A step count is a poor proxy: one step can be a cheap file read or a long build, so the limits are set on what actually matters.
 - **Q:** How does the chat keep working when you change model halfway through?
@@ -178,15 +196,18 @@
 **What I built:** a chat page with stored chats, uploads, model and effort per message, and a live activity panel. Behind it, one streaming loop for Claude, GPT and the local model that plans, runs bash and file tools in the lab's Docker sandbox, reads the office-file skills, starts up to four parallel sub-agents in folders of their own, makes PDF, deck, spreadsheet and chart previews, compacts long chats, and stops on a shared budget, a time limit or Stop.
 
 ## Auto Routing in the Assistant (`/assistant`)
+
 **In one line:** the lab picks a model and effort per message: cheap, explainable rules first, a tiny classifier only when they don't settle it, and one step up when the chosen model fails.
 
 **Key terms**
+
 - **Tier**: quick, standard or deep, each a ranked list of models in one table.
 - **Ceiling**: a model the person sets that routing and escalation may not go above.
 - **Escalation**: moving the rest of a turn to the next tier up, once, after a refusal, an empty or cut-off reply, or two failed tool rounds.
 - **Baseline**: what the same tokens would have cost on Sonnet at medium effort; the savings are measured against it.
 
 **Questions they could ask**
+
 - **Q:** Why rules first and a model only when unclear?
   **A:** Most messages are obvious from cheap signals (a file attached, "make a chart", "prove"), and a rule costs nothing, adds no wait and can say why in one line. A classifier call is kept for the genuinely unclear ones, on the cheapest model with a 60-token cap and strict JSON.
 - **Q:** What stops routing from making things worse?
@@ -197,9 +218,11 @@
 **What I built:** a router in one module with its tier table, the rules, a strict-JSON classifier, capability and ceiling checks, one-step escalation, a routing log with savings against Sonnet, an Auto switch in the assistant's model menu, route and escalate rows in the activity log, and an Auto routing card on the control layer page.
 
 ## Software Factory (`/software-factory`)
+
 **In one line:** agents take tickets from plan to merge, and people step in by risk: low-risk changes run dark, medium ones wait for a person at the diff, high ones at the plan and the diff, and each area earns autonomy with a clean record.
 
 **Key terms**
+
 - **Risk tier**: low, medium or high, set by an explicit policy from the ticket's kind and area, and raised (never lowered) by what the work turns out to touch.
 - **Running dark**: a change that plans, builds, passes every gate and merges with no person involved.
 - **Gate**: an automatic check every change must pass: no new failing tests, no tests deleted or skipped, no secrets, nothing outside the project, the diff size, and an independent reviewer agent.
@@ -208,6 +231,7 @@
 - **Escape**: a merged change that turns out to be wrong; reverting it records one.
 
 **Questions they could ask**
+
 - **Q:** How do you decide which changes an agent may merge without a person?
   **A:** With a written policy, not the model's judgement. The ticket's kind and area set a starting tier; evidence from the plan and the diff (a sensitive path, a new dependency, a big diff, edited tests, code no test covers) can only raise it. A trusted area may let declared medium-risk work run dark, but never work whose own evidence called for a person, and high-risk changes always need one.
 - **Q:** What stops an agent from making the tests pass by changing the tests?
@@ -226,9 +250,11 @@
 **What I built:** a factory on a copy of the practice project with an invented backlog, a tested risk policy, a read-only planner, an implementer in the sandbox, seven gates including an independent reviewer, person decisions on plans and diffs, real git merges and reverts in a clone only the factory touches, a per-area autonomy ledger, a flow board, metrics and a full audit trail per change.
 
 ## Shopping Assistant (`/shop-assistant`)
+
 **In one line:** a shop agent is safe when the database, not the prompt, decides whose rows it can see, and the same question gets the same answer when retrieval is deterministic and answers are cached by everything they depend on.
 
 **Key terms**
+
 - **Row-level security (RLS)**: PostgreSQL policies that filter every query by a condition, here `customer_id = current_setting('app.customer_id')`; FORCE applies them to the table's owner as well.
 - **SET LOCAL**: a setting that lasts until the end of the current transaction, so a pooled connection never carries one shopper's id into the next query.
 - **Hybrid search with reciprocal rank fusion**: vector and keyword rankings merged by 1/(60 + rank), with ties broken by id so the order never changes.
@@ -237,6 +263,7 @@
 - **FOR UPDATE SKIP LOCKED**: lets several workers take different rows from one queue table without waiting for each other.
 
 **Questions they could ask**
+
 - **Q:** RAG or CAG for a shop assistant?
   **A:** Both, for different things. Retrieval (RAG) is needed because a catalogue of a million products cannot sit in a prompt and stock changes all the time. Caching (CAG-style) suits repeated read-only questions: the stored answer is returned while nothing it depends on has changed. The key includes the data version, the shopper's state and profile, the conversation so far, the model and the prompt version, so a price change or a new purchase moves the key and the cache needs no expiry.
 - **Q:** How do you stop the agent showing one customer another customer's orders?
@@ -253,9 +280,11 @@
 **What I built:** a shop website for an invented retailer with a chat agent that asks clarifying questions, on PostgreSQL with pgvector. It has per-shopper row-level security, hybrid search in a fixed order, an answer cache, confirm-only checkout and returns, consent-based browsing profiles with taste vectors and a guest-to-account merge, a self-maintaining embedding queue, and a live "Try to break it" check that tries to reach other shoppers' data and reports every attempt.
 
 ## Coding Agent (`/coding-agent`)
+
 **In one line:** a coding agent built the way Claude Code is, where the short loop is easy and the rules that make it safe to point at code are the real work.
 
 **Key terms**
+
 - **Read-before-edit**: the edit tool refuses a file the agent has not read, or that changed since it was read.
 - **Exact-string edit**: an edit replaces one old_string that must appear exactly once, so the change is unambiguous.
 - **Permission modes**: default (ask before edits and unlisted commands), accept_edits, plan (read only), bypass (deny rules still apply) and auto (no approvals, only inside a sandbox).
@@ -266,6 +295,7 @@
 - **Explore sub-agent**: a read-only helper with an empty context that returns a short report.
 
 **Questions they could ask**
+
 - **Q:** Why sandbox a coding agent, and why is a deny list not enough?
   **A:** A shell is a general tool: with it the agent can do almost anything, including reading credentials or deleting files. Pattern deny lists are easy to get around with substitution, redirects, scripts or encoded commands, so they are a convenience, not a boundary. Letting the agent run without approvals is only safe inside a boundary the operating system enforces: writes only in the project, no home folder or .env, and a clean environment with no API key. On a server that holds a managed identity, commands must not run in that container at all, so I run them in a separate per-session container.
 - **Q:** Why does your edit tool refuse blind edits?
@@ -280,9 +310,11 @@
 **What I built:** `python/19_coding_agent.py` (about 500 lines of harness, no framework) has file tools with the read-first rule, glob, grep, a bash tool that splits compound commands and checks every part, modes, hooks, CLAUDE.md in the system prompt, a to-do list, checkpoints with undo, an explore sub-agent, image results for screenshots, a turn cap and a spending budget. The backend runs it as a streamed `Run` with approvals on the page; the same task can run on the Claude Agent SDK, and the hand-built harness also runs on a GPT deployment by translating Claude-format messages to Chat Completions on each call.
 
 ## Deck Builder (`/decks`)
+
 **In one line:** a conversation that builds and revises a real PowerPoint deck, where the model looks at its own rendered slides and fixes the layout before you download it.
 
 **Key terms**
+
 - **Agent Skill (pptx)**: a packaged folder of instructions and scripts for making PowerPoint files, loaded only when the task needs it.
 - **Code execution container**: a sandboxed environment on Anthropic's side where Claude runs code and skills, kept between turns by passing its container id.
 - **Files API**: uploads files once and refers to them by id, so attachments go into the container without being inlined in every request.
@@ -291,6 +323,7 @@
 - **Image token cost**: roughly width × height / 750 tokens, so a 960 × 540 slide is about 700 tokens.
 
 **Questions they could ask**
+
 - **Q:** Why render the slides and send them back to the model?
   **A:** The model writes the deck through code and cannot see the result in the container, so it has no idea whether text overflows or shapes overlap. Rendering to PDF with LibreOffice, then to PNG per slide, and sending those images back closes the loop: the model inspects its own output and fixes what it sees. I limit this to two review rounds so cost and latency stay bounded.
 - **Q:** How do you keep the cost of follow-up edits down?
@@ -303,9 +336,11 @@
 **What I built:** `DecksService` uploads attachments and an optional .pptx template to the Files API (deleted after a day or on New deck), runs Claude with the pptx skill in the code-execution container and reuses the container across turns, then sends changed slide images back for up to two review rounds. With GPT or the local model the same conversation runs in the lab's sandbox through `python/sandbox_skills.py`; progress streams to the page as a background `Run`.
 
 ## Site Builder (`/site-builder`)
+
 **In one line:** describe an app and watch it being built: the model writes the files while the app runs live beside the conversation, every change is a version you can go back to, and errors from the running app come back to the model with one click.
 
 **Key terms**
+
 - **Confined file tools**: the model can only write, edit, read, list and delete text files inside the site's folder; it runs no commands.
 - **Sandboxed preview**: the app is served with a Content-Security-Policy `sandbox`, so it runs in an opaque origin with no access to the lab's API, cookies or storage.
 - **Version**: a snapshot of the site's files after a turn that changed them; restoring one is itself a new version, so nothing is lost.
@@ -314,6 +349,7 @@
 - **Effort**: how long the model thinks before answering, chosen per message; Claude takes five levels, GPT three, and the local model none.
 
 **Questions they could ask**
+
 - **Q:** How do you let a model build a web app without risking the system it runs on?
   **A:** Narrow tools and a sandbox. The model only gets file tools confined to one folder, with checks on paths, file types and sizes, and no shell. The result is served under a CSP sandbox, so even hostile JavaScript runs in an opaque origin and cannot call the lab's API or read its storage, whether it is in the preview or opened in its own tab.
 - **Q:** How do you report errors from a sandboxed iframe back to the page?
@@ -332,9 +368,11 @@
 **What I built:** a split view with the conversation on the left and the running app on the right (versions, device frames, reload, new tab, full screen, zip), a start screen with ideas and a gallery of earlier apps with screenshot thumbnails, per-turn change summaries with version chips, snapshot versions (the last 20) that can be viewed or restored, a one-way error reporter with "Ask to fix", and the visual check, all kept on disk per site.
 
 ## Tutor (`/tutor`)
+
 **In one line:** a spoken tutor on a 3D avatar: an English speaking partner with corrections and pronunciation scores, or a subject tutor that explains aloud and in writing.
 
 **Key terms**
+
 - **Streaming response**: receiving the reply token by token so speech can start before the reply is complete.
 - **Speech-to-text and text-to-speech**: Azure Speech turns the learner's voice into text and the tutor's text into voice.
 - **Pronunciation assessment**: Azure Speech scores how accurately and fluently a learner said a sentence against reference text.
@@ -344,6 +382,7 @@
 - **Spoken/written split**: subject answers come in two parts separated by `===`, a short part spoken aloud and a longer written working with LaTeX.
 
 **Questions they could ask**
+
 - **Q:** How do you keep a voice tutor responsive when it also gives detailed feedback?
   **A:** Each English message makes two Claude calls at the same time. One streams the reply, and the page speaks it sentence by sentence as text arrives. The other returns structured feedback as JSON. Running them side by side keeps the reply as fast as a single call, and if the feedback call fails the conversation still carries on.
 - **Q:** How do you split a streamed answer into a spoken part and a written part?
@@ -356,9 +395,11 @@
 **What I built:** `TutorService` builds the system prompt from level, scenario (including a job role-play mode built from a pasted role description) and coaching settings, then runs the streamed reply and the JSON-schema feedback call in one background `Run`. The page drives a TalkingHead avatar with Azure's visemes, sends speech for transcription and pronunciation scoring, and accepts screenshots or photos of homework for subject tutoring.
 
 ## Claude Code Setup (`/claude-code`)
+
 **In one line:** Claude Code is a harness you shape with CLAUDE.md, skills, hooks, subagents, MCP servers and plugins, each for a different job.
 
 **Key terms**
+
 - **CLAUDE.md**: standing instructions loaded into context at the start of each session, at organisation, user, project and local scope; guidance, not enforcement.
 - **.claude/rules/**: rule files with a paths field that load only when matching files are touched.
 - **Skill**: a folder with SKILL.md (plus references and scripts) whose description is always in context and whose body loads when relevant or when called as `/name`.
@@ -368,6 +409,7 @@
 - **Plugin**: a package of skills, subagents, hooks and MCP servers shared through a marketplace.
 
 **Questions they could ask**
+
 - **Q:** Someone writes "never edit .env" in CLAUDE.md. Is that enough?
   **A:** No. CLAUDE.md is context the model follows as guidance, so it can be ignored or forgotten. Anything that must always or never happen belongs in a permission deny rule or a PreToolUse hook that exits with code 2, which blocks the call whatever the model decides.
 - **Q:** When do you use a skill instead of putting instructions in CLAUDE.md?
@@ -380,9 +422,11 @@
 **What I built:** an explainer page with a "which one do I need?" picker and a stepped session that shows what enters Claude's context, what loads on demand and what runs as plain code. Copyable examples of every piece are in `examples/claude-code/`, stored under names Claude Code does not load so they do not configure the repo.
 
 ## Inside Claude Code (`/claude-code-inside`)
+
 **In one line:** thirteen chapters that show, step by step, what Claude Code sends to the model, what runs on your machine and what is in the context window.
 
 **Key terms**
+
 - **Stateless API**: the model keeps nothing between requests; Claude Code resends the system prompt, tools, CLAUDE.md and the whole conversation each time.
 - **Agentic search**: finding code with grep, find and file reads through tools, rather than a prebuilt embedding index.
 - **Tool search (deferred tools)**: MCP tool names are listed up front and their full definitions are loaded only when needed, to save context.
@@ -392,6 +436,7 @@
 - **/sandbox**: runs shell commands inside an OS sandbox that limits files and network hosts they can reach.
 
 **Questions they could ask**
+
 - **Q:** How does Claude Code find the right code in a large repository without an index?
   **A:** The model guesses likely names from your prompt and asks Claude Code to run grep or find; only the matching file names come back into the context. It then reads the relevant files as numbered text. This agentic search is always up to date and needs no indexing, at the cost of extra tool round trips; pointing at the file yourself with @ skips the search.
 - **Q:** What happens when a long session fills the context window?
@@ -406,9 +451,11 @@
 **What I built:** an animated walkthrough (`claude-code-chapters.js` plus an SVG map) that plays each step three ways at once: the terminal, the packets between Claude Code, the model and your files, and the context window with illustrative token counts. It has a presenter mode with keyboard control; facts were checked against the Claude Code documentation.
 
 ## MCP Servers (`/mcp`)
+
 **In one line:** the Model Context Protocol is a standard way to offer tools and data to any AI application, shown with a real server you can call directly and then watch Claude use.
 
 **Key terms**
+
 - **MCP server and client**: the server exposes tools, resources and prompts; the client (Claude Code, Claude Desktop, your own agent, or the API connector) connects and uses them.
 - **Tools, resources, prompts**: functions the model chooses to call; data the user or app attaches by URI; reusable starting messages the user picks, shown as slash commands in Claude Code.
 - **JSON-RPC methods**: the wire format, with calls such as `tools/list` and `tools/call`.
@@ -418,6 +465,7 @@
 - **Scopes and audience**: what a token permits (read, write) and which server it was issued for; a token for another server is refused.
 
 **Questions they could ask**
+
 - **Q:** Why would you build an MCP server instead of defining tools directly in your agent?
   **A:** You write the integration once and every MCP client can use it: Claude Code, Claude Desktop, your own harness, or the Claude API's MCP connector. Authentication, validation and data access sit in one place owned by the team that owns the data. The trade-off is another service to host, secure and version, so for a single agent with a couple of internal functions, plain tools are simpler.
 - **Q:** How do you design good MCP tools?
@@ -435,9 +483,11 @@
 **What I built:** the backend hosts the example server (`examples/mcp/server.py`, MCP Python SDK 2.x) at a real Streamable HTTP endpoint with demo read and write bearer tokens, so the page can send raw `tools/list` and `tools/call` requests, including a bad id and an input that breaks the schema. A small harness gives Claude the same tools in-process, capped at eight turns, and blocks writes unless "Allow writes" is on; `examples/mcp/` also has tests and a connector example with a read-only allowlist.
 
 ## Agent Workflows (`/workflows`)
+
 **In one line:** the shapes a multi-agent system can take, when each fits, and what stops each one going wrong.
 
 **Key terms**
+
 - **Sequential**: agents run in a fixed order, each adding to the last one's work.
 - **Concurrent (fan-out/fan-in)**: several agents work on the same input at once, and something combines their answers.
 - **Handoff**: the active agent passes full control to a better-placed one.
@@ -449,6 +499,7 @@
 - **Declarative workflow**: the steps and routing held in a YAML file, with Power Fx expressions for conditions, loaded by a small program that supplies the agents.
 
 **Questions they could ask**
+
 - **Q:** Fan-out or handoff: how do you choose?
   **A:** They solve different problems. Fan-out runs several agents at once on the same input and needs a rule for merging or settling disagreement. Handoff runs one agent at a time and passes control when a different specialist is needed. If the right specialist can be read from the input, I use neither: a model fills in a typed ticket and plain code routes it, which is cheaper and easier to test.
 - **Q:** What is the difference between a subagent and a handoff?
@@ -465,9 +516,11 @@
 **What I built:** thirteen runnable programs on Microsoft Agent Framework and Azure OpenAI, sharing one runner that streams events, meters tokens against the spending cap and stops at a per-run budget. The page draws each diagram from the built workflow, replays real recorded runs for free, and runs them live, including a real pause for approval.
 
 ## Shoplifting Alert Desk (`/store-watch`)
+
 **In one line:** where automation has to stop and a person has to decide, when a mistake means accusing someone of a crime.
 
 **Key terms**
+
 - **Behaviour score**: how much a movement resembled theft to the model. It is not the probability that the person stole.
 - **Held face**: a template kept for review after a high score, which can't trigger any door alert.
 - **Possible match**: a face similarity above a threshold, which a trained person must check before anyone is approached.
@@ -476,6 +529,7 @@
 - **False match**: an innocent person scoring above the threshold.
 
 **Questions they could ask**
+
 - **Q:** Why not add someone to the watchlist automatically when the model is over 90% confident?
   **A:** Because the score measures how much a movement looked like theft, not whether a theft happened. In my simulation, a phone going back in a handbag scores 93. Auto-adding would put an innocent person on a list that flags them at every visit, on a fully automated decision about biometric data. So a high score does everything short of that: it alerts the admin at once and holds the face at the top of the queue, and a held face can't match at the door.
 - **Q:** How can a model tell someone left without paying, when it only sees a few frames at a time?
@@ -492,9 +546,11 @@
 **What I built:** an alert desk that runs on scripted people or, in a test mode for people who have agreed, a real webcam. A behaviour model on Azure OpenAI sees frames with faces blurred in the browser and keeps a running account of the visit, and plain code applies the rule that someone left while carrying something unpaid. A face model in the browser makes 128-number templates. The rules are enforced in the service and covered by tests, not the page. It has a score-driven admin alert, held faces that expire, one named reviewer who must confirm having watched the footage, possible matches for staff, retention, removal and an audit log.
 
 ## Agent Types (`/agent-types`)
+
 **In one line:** thirteen kinds of agent, what each is for, when not to use it, and where each is built in the lab with the command that runs it.
 
 **Key terms**
+
 - **Reflex agent**: fixed rules from input to action, with no model. Fast and predictable.
 - **Planning agent**: writes a plan first, then carries it out step by step.
 - **Memory agent**: keeps what it learns about a person between separate sessions.
@@ -503,6 +559,7 @@
 - **Autonomous agent**: runs towards a goal with no human in the loop, which needs the strongest limits.
 
 **Questions they could ask**
+
 - **Q:** When should you not build an agent?
   **A:** When the steps are known in advance. A fixed workflow, or even plain code, is cheaper, faster and easier to test. An agent earns its place when the path depends on what it finds along the way.
 - **Q:** What makes an agent risky?
@@ -511,15 +568,18 @@
 **What I built:** lesson scripts `python/20` to `25` (reflex, planning, memory, self-improving, browser and computer use, the last two driving headless Chrome through `python/chrome_driver.py`), and the page that maps every type to where it runs.
 
 ## Building Agents as Software (`/building-agents`)
+
 **In one line:** agents explained in developer terms, in the lab's own code: the request and response, a tool's schema, and the same loop written four ways.
 
 **Key terms**
+
 - **Messages API**: one request holds the model, system prompt, messages and tools; the reply holds content blocks and a `stop_reason`.
 - **Tool schema**: a JSON Schema describing a tool's input, which the model fills in.
 - **Agent loop**: call the model; if it asks for a tool, run it in code and send the result back; stop when it answers.
 - **Rules as code**: limits enforced by the tools, not by the prompt.
 
 **Questions they could ask**
+
 - **Q:** What is an agent, to a developer?
   **A:** A loop around a model call. The model chooses the next tool; your code runs it, checks it and returns the result. Everything else (memory, approvals, retries) is ordinary software around that loop.
 - **Q:** Why write the loop four ways?
@@ -528,15 +588,18 @@
 **What I built:** a static page with code from the lab: MedAssist's rules as code, and testing against the database.
 
 ## Planning Patterns (`/planning-patterns`)
+
 **In one line:** one task run four ways at once (a plain tool loop, ReAct, plan and execute, and reflexion), each streamed live and marked against the known right answer.
 
 **Key terms**
+
 - **ReAct**: the model writes a short thought before each action, then sees the result.
 - **Plan and execute**: plan all steps first, run them, and replan after a failed step.
 - **Reflexion**: a critic reviews the answer, and the agent gets one retry with the critique.
 - **Step cap**: a hard limit on model calls, so a confused agent stops.
 
 **Questions they could ask**
+
 - **Q:** Which pattern is best?
   **A:** It depends on the task, which is why the page runs all four on the same one. Modern models do well with a plain tool loop. Plan and execute helps on long tasks where steps are known; reflexion helps when the first answer is often wrong, at twice the cost. The page shows calls, tokens, time and cost for each.
 - **Q:** How do you test agents fairly?
@@ -545,15 +608,18 @@
 **What I built:** a backend that streams four patterns in parallel against one tool set, with step caps (14 model calls, 24 for plan and execute) and a budget per run.
 
 ## Cowork (`/cowork`)
+
 **In one line:** an agent that works on a folder on your own machine, as Anthropic's Cowork and OpenAI's ChatGPT Work do, with every change reviewed before it reaches the folder, backups, undo and scheduled tasks.
 
 **Key terms**
+
 - **Folder permission**: read or edit, once or always; hidden, settings and credential folders are never offered.
 - **Working on a copy**: the agent edits a copy in the sandbox, so its commands never run next to the real files or the backend's keys.
 - **Change review**: added, edited and deleted files with their diffs; only what the person approves is written back.
 - **Conflict**: a file the person changed while the agent worked is left alone, never overwritten.
 
 **Questions they could ask**
+
 - **Q:** How is this different from a chat assistant?
   **A:** It works on your files rather than files you upload: it reads a whole folder, makes and edits documents, spreadsheets and decks in place, and runs on a schedule. The risk is the same reason it is useful, so it never writes on its own: every change is shown, chosen, backed up and undoable.
 - **Q:** How would you make an agent safe on someone's own files?
@@ -562,15 +628,18 @@
 **What I built:** a service on the assistant's engine that copies a folder into the agent's workspace, diffs the result by hash, writes back chosen changes with backups and undo, and runs scheduled tasks from the app's lifecycle, with its page.
 
 ## Predicting Cancer Risk from Images (`/risk-prediction`)
+
 **In one line:** how an image-based cancer risk model is judged, on an invented cohort of 20,000 women in the browser: the horizon trap, screening by risk, calibration at another hospital, and results by group.
 
 **Key terms**
+
 - **Risk prediction, not detection**: the model reads mammograms called normal and is trained on whether cancer was diagnosed in the years after.
 - **Time-dependent AUC**: the score for cancers within one, three or five years, against women with none.
 - **Calibration**: whether a predicted 4% really means 4%; recalibration fixes the level at a new site but not the ranking.
 - **Women screened per cancer found**: the number that decides whether screening by risk is worth it.
 
 **Questions they could ask**
+
 - **Q:** Is "predicts cancer three years in advance" true?
   **A:** Partly, and the horizon matters. Some cancers found in the first year were already on the image and missed, so a model that spots them looks predictive when it is detecting. On the page, missed cancers lift the one-year AUC from about 0.70 to 0.89 while the five-year AUC barely moves. Ask for three- and five-year results, or the first year left out.
 - **Q:** What would you check before using such a model?
@@ -579,9 +648,11 @@
 **What I built:** a seeded cohort simulation in TypeScript with AUC by rank, calibration by tenths, a screening policy and recalibration, each covered by tests.
 
 ## The Cognitive Core (`/cognitive-core`)
+
 **In one line:** Andrej Karpathy's idea that a small model which reasons and uses tools could replace a big one that memorises, tested: two models, three setups each, ten questions marked by code, then distillation in the browser.
 
 **Key terms**
+
 - **Cognitive core**: a model of about a billion parameters that keeps the ability to reason and use tools, with its knowledge outside it in search, memory and tools.
 - **Closed book**: answering from the weights alone.
 - **Retrieval done for it (RAG)**: code searches with the question and puts the best entries in the prompt.
@@ -589,6 +660,7 @@
 - **Knowledge distillation**: a small student trained on a big teacher's full probabilities ("soft targets") instead of single labels.
 
 **Questions they could ask**
+
 - **Q:** Does a 1B model really match a big one?
   **A:** On knowledge, given the facts, nearly: on this machine the 0.8B model got 7 of 10 with retrieval done for it, the 9B 8, and both only 4 from memory. On deciding to look things up, no: with its own tools the 0.8B got 1 of 10 because it never chose to search, while the 9B got 10. A cognitive core has to be trained to lean on tools; until then the harness does the retrieval.
 - **Q:** Why an invented island?
@@ -599,9 +671,11 @@
 **What I built:** a backend that runs six setups side by side on each question and streams every step, a gateway for a second, small local model beside the default one, and a seeded distillation demo in TypeScript.
 
 ## Agent Memory (`/agent-memory`)
+
 **In one line:** an assistant that remembers people across separate sessions, showing all fifteen building blocks of agent memory as they happen, on the local model, Claude or GPT.
 
 **Key terms**
+
 - **Working memory**: the current conversation.
 - **Episodic memory**: what happened in earlier sessions.
 - **Semantic memory**: facts about the person, such as their job or allergies.
@@ -612,6 +686,7 @@
 - **Isolation**: one file per person, so memories never mix.
 
 **Questions they could ask**
+
 - **Q:** Who decides what to remember, the model or the code?
   **A:** Both. The model chooses what is worth keeping with `remember` and `forget` tools. Code applies the rules: it checks the quote really appears in what the person said, resolves conflicts, applies decay, and refuses sensitive data through a privacy guard.
 - **Q:** Why not keep the whole conversation history?
@@ -622,15 +697,18 @@
 **What I built:** `python/22_memory_agent.py` for the rules and the guard; the page streams each step and keeps memory in `generated/agent-memory-lab/`.
 
 ## Memory Stores (`/memory-stores`)
+
 **In one line:** folders of small, versioned text files that a coding agent reads and writes across sessions, as in Claude Managed Agents but kept on this machine.
 
 **Key terms**
+
 - **Memory store**: a named folder of memories with a description, mounted into an agent's workspace.
 - **Mount**: the store appears as `.memory/<store>/`, read-write or read-only.
 - **Version**: every change to a memory is kept, signed by the session that made it, so it can be restored or redacted.
 - **Redact**: removing a version's content for good (for example a secret) while keeping that a change happened.
 
 **Questions they could ask**
+
 - **Q:** Why files rather than a vector database?
   **A:** A coding agent is already good at reading and writing files, and people can read, edit and review them. A small store with an index of its files in the agent's instructions is enough; search can come later.
 - **Q:** How do you make sure the agent actually writes memory?
@@ -641,14 +719,17 @@
 **What I built:** `backend/app/services/memory_stores.py` (stores, versions, restore and redact, in `generated/memory-stores/`), the mounts and sync in the coding agent, and the page to browse, edit and compare versions. It works on the local model, Claude and GPT.
 
 ## Code Knowledge Graph (`/code-graph`)
+
 **In one line:** a codebase read into a graph of files, functions, imports and calls by code, then questioned by a model through tools over the graph.
 
 **Key terms**
+
 - **Parse, don't guess**: Python is read with `ast`; JavaScript and TypeScript with a real parser, so the graph comes from the code's structure.
 - **Approximate call graph**: calls are joined to functions by name, so each edge says how it was matched.
 - **Graph tools**: the model asks the graph (find, neighbours, path, code of a node) instead of reading every file.
 
 **Questions they could ask**
+
 - **Q:** Why a graph rather than embeddings for code?
   **A:** Questions about code are often about structure: who calls this, what breaks if I change it, how does a request get from A to B. A graph answers those exactly; similarity search does not. The model uses graph tools and the nodes it used light up.
 - **Q:** Is it safe to load someone's repository?
@@ -657,9 +738,11 @@
 **What I built:** a four-pass indexer (files, parsing, imports, calls), seven graph tools for the model, a force-laid graph with filters and focus, cached in `generated/code-graph/`.
 
 ## Vector Database (`/vector-db`)
+
 **In one line:** PostgreSQL with pgvector, run yourself: chunks searched by meaning, by words and both fused, with the SQL shown and access enforced by row-level security.
 
 **Key terms**
+
 - **Embedding**: a vector for a piece of text, so similar meanings are close together.
 - **HNSW index**: an approximate nearest-neighbour index that makes vector search fast.
 - **Full-text search**: Postgres's own word search, good at exact names and codes.
@@ -667,6 +750,7 @@
 - **Row-level security**: a database policy that hides rows the reader is not allowed to see, whatever the query.
 
 **Questions they could ask**
+
 - **Q:** Why hybrid search?
   **A:** Vectors find meaning but miss exact terms such as product codes; words find exact terms but miss paraphrases. Fusing both is more reliable than either, and in SQL it is one query.
 - **Q:** How do you stop RAG showing documents a user should not see?
@@ -677,9 +761,11 @@
 **What I built:** `tools/vector-db.sh` (pgvector in Docker on `127.0.0.1:5433`), chunking under headings, the local embedding model, three search modes with their plans, and cited answers whose citations code checks.
 
 ## MLOps (`/mlops`)
+
 **In one line:** the life cycle that turns a notebook model into a repeatable, safely released and monitored service: tracking, registry, feature store, release strategies, drift and retraining.
 
 **Key terms**
+
 - **Experiment tracking**: every run's parameters, metrics, code commit, data version and model file, recorded by a server such as MLflow.
 - **Model registry**: numbered model versions with lineage, and aliases (`champion`, `challenger`) that deployments load.
 - **Feature store**: features computed once, kept offline for training and online for low-latency scoring.
@@ -689,6 +775,7 @@
 - **PSI and KS**: measures of how far a feature's distribution has moved since training.
 
 **Questions they could ask**
+
 - **Q:** How do you choose which run to promote?
   **A:** By validation score, only among runs on the same data version, with a time-based split when the model predicts the future. The test set is read once, after choosing, as the number to report. Choosing by test score turns it into a second validation set, and the reported number is optimistic. The page's runs table warns on exactly these cases.
 - **Q:** Why load a model by alias rather than by version?
@@ -709,9 +796,11 @@
 **What I built:** a page that walks an invented churn model through the eight stages, with a runs table and promotion warnings, a registry gate with aliases and rollback, a point-in-time join demo, a release simulator for four strategies, a drift slider with PSI and KS and a retraining decision, maturity levels, and a cross-platform tools table. `examples/mlops/` runs the same steps with MLflow on this machine.
 
 ## Data Platforms and Integration for AI (`/data-integration`)
+
 **In one line:** the data and integration plumbing under an AI system: a lakehouse feeding training and retrieval, the right stores, a shared AI gateway, event streams that keep an index current, and the patterns that stop work being lost or done twice.
 
 **Key terms**
+
 - **Medallion layers**: bronze holds data as landed, silver holds it cleaned and unique, gold holds it shaped for a use (reports, features, text to embed).
 - **Open table format**: Delta Lake or Apache Iceberg; Parquet files plus a log that gives ACID writes, schema enforcement and time travel.
 - **AI gateway**: one place between apps and model endpoints for token limits per app, semantic caching, backend pools with spillover, circuit breakers and token metrics for chargeback.
@@ -721,6 +810,7 @@
 - **Change data capture (CDC)**: turning a database's own change log into events, to keep indexes and the lakehouse in step.
 
 **Questions they could ask**
+
 - **Q:** Why keep a bronze layer at all, if silver is what everyone uses?
   **A:** So you can reprocess. When a rule was wrong, a new field matters, or a new embedding model arrives, you rebuild silver and gold from bronze instead of asking the source systems for history they may no longer have. Bronze is append-only and as landed; the rules live between bronze and silver, with rejected rows quarantined with a reason rather than dropped.
 - **Q:** How do you make a model's training data reproducible?
@@ -741,15 +831,18 @@
 **What I built:** a browser-only page on invented data with four working demos: a medallion pipeline with quality rules you switch on and the downstream damage of each missing one; a store chooser by access pattern; an AI gateway simulation with per-app limits, caching, spillover, a circuit breaker and chargeback; and an event stream into a vector index where you crash the consumer and add a partition key, an idempotent consumer and a dead-letter queue. It closes with the matching API Management policies, async request-reply, the outbox and a table of integration patterns.
 
 ## GraphRAG (`/graphrag`)
+
 **In one line:** a knowledge graph built from documents by a model, stored beside the chunks in PostgreSQL, and one question answered three ways: plain RAG, local graph search and global search.
 
 **Key terms**
+
 - **Entity and relationship extraction**: a model lists the people, teams, products and how they relate, from each chunk.
 - **Community**: a group of closely linked entities, found with the Louvain method and summarised by a model.
 - **Local search**: start from the entities nearest the question and walk up to two relationships.
 - **Global search**: map the question over every community summary, then reduce to one answer.
 
 **Questions they could ask**
+
 - **Q:** When is GraphRAG worth it over plain RAG?
   **A:** For questions that need connections across documents ("who works with the team that owns X?") or the big picture ("what are the main themes?"). Plain RAG only sees the few chunks closest to the question. GraphRAG costs a model pass over every chunk to build, so it is not worth it for simple look-ups.
 - **Q:** How do you keep the extraction trustworthy?
@@ -758,15 +851,18 @@
 **What I built:** extraction, merging, Louvain communities and summaries stored in PostgreSQL tables beside the chunks; local search as one recursive SQL query; the three answers side by side, lit up on a drawing of the graph.
 
 ## Semantic Cache (`/semantic-cache`)
+
 **In one line:** answers stored with the question's vector, so a close enough question skips the model, and the page shows why similarity alone is not safe.
 
 **Key terms**
+
 - **Semantic cache**: look up a new question by meaning among questions already answered.
 - **Similarity threshold**: how close a question must be to reuse an answer.
 - **False hit**: a near-identical question with a different meaning ("carry over 5 days" against "10 days").
 - **Scoping**: entries belong to an answering model, a prompt version and a user, and expire.
 
 **Questions they could ask**
+
 - **Q:** Is a semantic cache a good idea?
   **A:** With care. The page's preset pairs show questions that differ in one number or verb scoring higher than true paraphrases, so no threshold is safe. A candidate must also pass a code check (the numbers match) and a yes-or-no check by a small model before it is served.
 - **Q:** How does it differ from prompt caching?
@@ -775,23 +871,28 @@
 **What I built:** an HR help desk on the invented handbook, the cache in the same pgvector database, the two checks, scoping and expiry, and a comparison of KV, prompt and semantic caching.
 
 ## Local Model Setup (`/local-model`)
+
 **In one line:** how to run an open model on this machine with Docker Model Runner and point the whole lab at it, with a live line showing whether it is configured, running and pulled.
 
 **Key terms**
+
 - **Docker Model Runner**: Docker Desktop's built-in server for open models (llama.cpp, with the GPU on a Mac).
 - **`LLM_LAB_LOCAL_MODEL`**: the one setting that makes the local model the default everywhere.
 - **NeedsClaude**: the error raised when a request needs a Claude-only feature, instead of silently dropping it.
 
 **Questions they could ask**
+
 - **Q:** What changes in the code when you switch to a local model?
   **A:** Nothing in the pages. One client, `LabClient`, sends each request to the right place by model name, and the local server speaks the Anthropic API.
 
 **What I built:** `tools/local-model.sh` to provision it, and the page with the daily commands and troubleshooting. The essentials section "Running an open model locally" has the full answers.
 
 ## Support Desk Agent (`/support-desk`)
+
 **In one line:** a customer support agent with four tools and a loop driven by `stop_reason`, where every safety mechanism runs and can be switched off to see what breaks.
 
 **Key terms**
+
 - **Gate in code**: no refund or order look-up until the customer is verified, whatever the model asks.
 - **Pre-tool hook**: checks a call before it runs: refunds over $500 are blocked and sent to escalation.
 - **Post-tool hook**: tidies a result before the model sees it, such as turning Unix, ISO and `03/11/2026` dates into one format.
@@ -800,6 +901,7 @@
 - **Structured handoff**: the facts a person needs when the case is escalated, not the whole transcript.
 
 **Questions they could ask**
+
 - **Q:** Where do you enforce business rules: the prompt or the code?
   **A:** The code. The prompt explains the rules so the model behaves well, but a gate and a hook make sure they hold even when it does not. Switching a mechanism off on the page shows the failure it prevents.
 - **Q:** How should a tool report errors?
@@ -810,15 +912,18 @@
 **What I built:** an invented shop with `get_customer`, `lookup_order`, `process_refund` and `escalate_to_human`, our own loop, each mechanism with a switch, and the same agent on the Agent SDK in `examples/claude-agent-sdk/support_agent_sdk.py`.
 
 ## Research Team (`/research-team`)
+
 **In one line:** a coordinator splits a question, delegates to four subagents in parallel, checks coverage and re-delegates, with every finding carrying its evidence and source.
 
 **Key terms**
+
 - **Coordinator**: plans the sub-questions and chooses which subagent to call.
 - **Subagent**: starts with an empty context and gets only what it needs in its prompt, with only its own tools.
 - **Coverage check**: after synthesis, finding what is still unanswered and sending targeted searches (two rounds at most).
 - **Manifest**: a record of each run's steps, so it can be resumed.
 
 **Questions they could ask**
+
 - **Q:** Why give subagents an empty context?
   **A:** So each sees only what its job needs, which keeps it focused and cheap. The catch is that it knows nothing you do not pass on, so earlier findings go into its prompt in full, and the page shows exactly what each one got.
 - **Q:** How do you deal with conflicting sources?
@@ -827,9 +932,11 @@
 **What I built:** a coordinator and four subagents over an invented 14-source corpus about heat pumps, with retries inside subagents, structured errors upwards, and a resumable manifest in `generated/research-team/`.
 
 ## Structured Extraction (`/extraction`)
+
 **In one line:** invoices, receipts and purchase orders in varied layouts read into a fixed schema, with validation, retries, batches, confidence routing and accuracy measured against labels.
 
 **Key terms**
+
 - **Extraction as a tool**: the schema is a tool's input, so the reply is structured by construction.
 - **Required against nullable**: a field that must be there against one that may honestly be empty. Making everything required invites made-up values.
 - **`tool_choice`**: auto (the model may answer in text), any (it must call a tool) or a forced tool.
@@ -838,6 +945,7 @@
 - **Calibration**: whether the model's confidence matches how often it is right, used to route low-confidence documents to a person.
 
 **Questions they could ask**
+
 - **Q:** What do you do when validation fails?
   **A:** Retry once with the specific errors, but stop if the fact is not in the document. A retry cannot find what is not there; it can only invent it.
 - **Q:** How do you know the extraction is good enough?
@@ -846,15 +954,18 @@
 **What I built:** 24 invented, labelled documents, the schema as a tool, validation with a retry, few-shot examples, batches with custom ids and resubmitting only failures, and an A/B comparison of two models on accuracy, latency and cost.
 
 ## Review Passes (`/review-passes`)
+
 **In one line:** code review run several ways on one change set with six seeded problems, each scored against an answer key for what it found, missed and wrongly flagged.
 
 **Key terms**
+
 - **Explicit criteria**: telling the reviewer exactly what to look for, against a vague "review this".
 - **Per-file and integration passes**: one pass per file, then one across files for problems no single file shows.
 - **Independent reviewer**: a fresh context, not the one that wrote the code.
 - **Precision**: the share of reported findings that are real.
 
 **Questions they could ask**
+
 - **Q:** Why not ask the model that wrote the code to review it?
   **A:** It shares its own assumptions, so it misses the same things. An independent reviewer with a fresh context finds more. The page measures the difference.
 - **Q:** How do you stop a CI reviewer repeating itself on every push?
@@ -863,14 +974,17 @@
 **What I built:** an invented refunds change set (5 files, one problem visible only across files, plus style noise), scored modes, confidence routing with dismissed findings grouped by pattern, and a CI re-run in `examples/claude-code/ci/review-schema.json`'s schema.
 
 ## Hotel Booking Agent (`/hotel`)
+
 **In one line:** guests book, change and cancel rooms by chat, while prices, availability, refunds and privacy are enforced in the tools.
 
 **Key terms**
+
 - **Two-turn confirmation**: the agent states the booking and its price, and only books after the guest says yes.
 - **One row per room per night**: the database makes double-booking impossible, not the model.
 - **Card number scrubbing**: a card number typed into the chat is removed before the model sees it.
 
 **Questions they could ask**
+
 - **Q:** How do you stop an agent selling the same room twice?
   **A:** With the database, not the prompt. Each room-night is a row with a unique key, so the second booking fails. A front-desk button tries it.
 - **Q:** Should a chat agent take payments?
@@ -879,43 +993,52 @@
 **What I built:** `examples/hotel/hotel.py` (the hotel, rules, tools and loop), shared with the page and a command line, with confirmations written by code and sent as a real email and text when configured.
 
 ## Diet Planner Agent (`/diet`)
+
 **In one line:** a planner that asks a few questions, lets code work out safe targets, has the model design a week of meals, and checks the plan before giving it as a PDF, shopping list and spreadsheet.
 
 **Key terms**
+
 - **Targets in code**: calories and protein are calculated, and unsafe cases refused, before the model is involved.
 - **Plan check**: allergies, diet, targets and cooking time checked by code after the model designs the week.
 - **Consent for health data**: health details are kept for next time only with the person's agreement.
 
 **Questions they could ask**
+
 - **Q:** What is the model trusted to do?
   **A:** The creative part: choosing meals people will like. The numbers and the safety rules are code, because a model can be confidently wrong about either.
 
 **What I built:** `examples/diet/diet.py` (targets, checks, tools, loop and files), shared with the page and a command line; runs on Claude, GPT or the local model.
 
 ## Closed-Deal Agents (`/deal-close`)
+
 **In one line:** marking a deal won starts eight steps that find look-alike accounts and draft outreach, with the rules enforced by code and nothing sent without a person.
 
 **Key terms**
+
 - **Look-alikes**: accounts similar to the one just won, found and scored by code.
 - **Model and code split**: the model reads the win notes, rates accounts and drafts emails; code finds, scores, prioritises and enforces.
 - **Checked again at send time**: each rule is re-checked when the person approves, because things may have changed.
 
 **Questions they could ask**
+
 - **Q:** Which rules did you put in code?
   **A:** Only contacts who agreed to email, never the won customer's name, at most three emails a day, and nothing sent without approval. Each is checked again at the moment of sending.
 
 **What I built:** an invented SQLite CRM, an eight-step chain shown as a graph that lights up as it streams, on Claude, GPT or the local model. Sending is simulated.
 
 ## Digital Teammate (`/digital-teammate`)
+
 **In one line:** an AI agent with its own account works in a team channel like a colleague, while code decides what it may read, checks every number it posts, and logs each tool call under its name.
 
 **Key terms**
+
 - **Agent identity**: the agent acts as itself, with its own account, profile, owner and audit trail, not under a person's account or a shared app. In Teams these are agentic users with Microsoft Entra accounts.
 - **Scopes checked at the tool call**: what the agent may read is the admin's setting, checked at every call, so a change applies even mid-answer.
 - **Thread as the memory boundary**: a follow-up carries its own thread's messages and nothing else.
 - **Proactive limits**: an agent that posts on its own does so only when allowed, at most a set number of times a day; code picks who to nudge.
 
 **Questions they could ask**
+
 - **Q:** Why give an agent its own identity?
   **A:** So its actions are attributed to it, not to whoever asked, and an admin can grant, review and disable it like any other account. The audit log shows each tool call under its name.
 - **Q:** How do you stop it posting a wrong number?
@@ -924,9 +1047,11 @@
 **What I built:** an invented procurement channel with a Sourcing Analyst agent, six tools, live plan and steps, a capacity widget backed by the same code as the agent's sums, and an admin centre with on and off, record scopes, posts of its own and the activity log. On Claude, GPT or the local model; nothing is ordered.
 
 ## Voice Agent (`/voice-agent`)
+
 **In one line:** a conversation-native voice agent built from readable parts: our own turn detection, speculative replies, clause-by-clause speech, barge-in and a latency timeline.
 
 **Key terms**
+
 - **Turn detection**: deciding when the person has finished, from voice activity, silence timing and whether the sentence sounds finished.
 - **Eager end of turn**: a likely end, on which the reply starts with its audio held back; if the person carries on, it is thrown away unspoken.
 - **Barge-in**: the person talks over the agent; playback stops at once and the model and voice are cancelled.
@@ -934,6 +1059,7 @@
 - **Text normalisation**: making card numbers, phone numbers, dates, money and postcodes read properly aloud.
 
 **Questions they could ask**
+
 - **Q:** What makes a voice agent feel slow?
   **A:** Waiting for silence to be sure the person has finished, then waiting for the whole reply before speaking. Starting the reply on a likely end of turn, and speaking clause by clause as it streams, removes most of that. The page shows each turn's timeline and the median and p95.
 - **Q:** What happens to the history when someone interrupts?
@@ -942,14 +1068,17 @@
 **What I built:** Azure Speech in the browser, a turn detector and prosody planner in our code, an Azure neural voice or Kokoro-82M running locally (`examples/voice-agent/`), and a tested normaliser.
 
 ## AI Whiteboard (`/whiteboard`)
+
 **In one line:** a drawing board with four modes, where a vision model reads sketches as data and code checks and acts on them: maths, a guessing game, physics and sketch to picture.
 
 **Key terms**
+
 - **Sketch as data**: the model returns an equation, shapes or objects as structured output, not prose.
 - **Whitelist check**: maths expressions are checked against allowed functions before they are plotted.
 - **Code decides the match**: in the guessing game, code compares the guess to the word and a synonym list.
 
 **Questions they could ask**
+
 - **Q:** Why not let the model decide whether its guess is right?
   **A:** It would be marking its own work. Code compares the guess with the word and its synonyms, keeps the score, and limits how often the model looks (at most 12 times a round, only when the board changed).
 - **Q:** How do you make a sketch move with physics?
@@ -958,14 +1087,17 @@
 **What I built:** pen, shapes, undo and history; maths plotted with sliders or turned into 3D solids; the guessing game; physics; and sketch to picture with gpt-image-2 when an image deployment is set.
 
 ## Fitness Coach (`/fitness-coach`)
+
 **In one line:** a pose model in the browser finds 33 points on the body, code checks the form for three holds, and a model answers "How's my form?" from the measurements.
 
 **Key terms**
+
 - **Pose landmarks**: points on the body (shoulders, hips, knees and so on) found in each camera frame.
 - **Joint angle**: the angle at a joint from three points, the basis of every form rule.
 - **Fixed cues**: spoken corrections chosen by code when a fault lasts, not written by a model.
 
 **Questions they could ask**
+
 - **Q:** What does the model see?
   **A:** What you choose: the measurements as text, a photo, or both, and the page shows exactly what it got. Measurements alone are cheaper and private; the photo adds context.
 - **Q:** Why are the form checks in code?
@@ -974,57 +1106,69 @@
 **What I built:** MediaPipe's pose landmarker in the browser, rules for a plank, a wall sit and a lunge stretch, a timer, spoken cues, a "your own pose" mode, and a drawn figure that stands in for the camera.
 
 ## Hands-free Pointer (`/gaze-pointer`)
+
 **In one line:** the webcam follows the eyes and head to move a pointer, and a face movement the person chooses clicks, all in the browser.
 
 **Key terms**
+
 - **Face landmarks**: hundreds of points on the face, found in each frame.
 - **Calibration**: looking at nine points so a least-squares fit maps face position to the screen.
 - **One Euro filter**: smooths the pointer when still and keeps it quick when moving.
 - **Personal threshold**: the click level set from the person's own resting and clicking movements.
 
 **Questions they could ask**
+
 - **Q:** Why is there no model call?
   **A:** It is a control problem, not a language one. It must run every frame with no delay and no camera images leaving the browser, so it is all code.
 
 **What I built:** calibration, filtering, four click movements, an accuracy check and a practice task. A web page cannot move the system cursor, so the pointer is on the page.
 
 ## Brain Health Check (`/brain-check`)
+
 **In one line:** five short thinking tasks and 14 risk-factor questions, scored by code with a fixed outcome and a PDF to take to a GP: a screening demonstration, not a medical test.
 
 **Key terms**
+
 - **Clock drawing**: a classic screening task; a model reads the drawing and code scores it.
 - **Risk factors**: from the 2024 Lancet Commission on dementia.
 - **Fixed outcomes**: one of four set messages chosen by code, never wording written by a model.
 
 **Questions they could ask**
+
 - **Q:** How do you use a model safely in a health setting?
   **A:** Only for perception, such as reading a drawing or picking animal names out of speech. Code scores, compares with earlier checks, and chooses one of four fixed outcomes. The page says plainly that the thresholds are illustrative.
 
 **What I built:** the five tasks, code scoring, earlier checks kept only with agreement in `generated/brain-check/`, and the PDF.
 
 ## Scan Explainer (`/scan-explainer`)
+
 **In one line:** upload a picture of a scan and a model fills in a fixed form about what it can see, while code blocks anything that sounds like a diagnosis or treatment.
 
 **Key terms**
+
 - **Fixed form**: what it sees, where, how sure, what the picture cannot tell, what it could be consistent with, and questions for the doctor.
 - **Wording check**: code rejects text that states a diagnosis or suggests treatment; one retry, then nothing is shown.
 
 **Questions they could ask**
+
 - **Q:** How do you stop a model giving medical advice?
   **A:** Constrain the output to a form designed to inform, check the wording in code, and show nothing rather than something unsafe. The notices and the urgent message are written by code, not the model. Nothing uploaded is stored.
 
 **What I built:** file checks, the form as structured output (Opus by default), the wording check with one retry, and code-written notices.
 
 ## 20 AI Engineering Concepts (`/ai-engineering`)
+
 **In one line:** the ideas that separate a demo from a system that holds up, each played as a small animated diagram with the trap to watch for, following Shirin Khosravi Jam's article of that name.
 
 **Key terms**
+
 - **Inference**: tokenisation, mixture of experts, the KV cache, speculative decoding and continuous batching.
 - **Search**: semantic chunking, BM25, hybrid search, query rewriting and reranking.
 - **Applications and agents**: structured outputs, MCP, model routing, the ReAct loop and checkpointing.
 - **Reliability and security**: circuit breakers, recall@k, LLM as a judge, prompt injection and distributed tracing.
 
 **Questions they could ask**
+
 - **Q:** Retrieval returns the right chunk but the answer is still wrong. How do you tell where it failed?
   **A:** Measure the two halves apart. Recall@k says whether the needed passage was in the top k at all; if it was, the failure is in generation. A trace shows which step ran, with what, and how long it took.
 - **Q:** What does a reranker fix, and what can it not?

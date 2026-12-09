@@ -3,6 +3,7 @@ model answers, so no cost."""
 from __future__ import annotations
 
 import json
+import threading
 from typing import Any
 
 import pytest
@@ -30,12 +31,16 @@ def answers(**over: Any) -> str:
 
 
 class Model:
+    """Answers [may_abstain reply, must_answer reply] by each call's mode, as the two calls run at the same time."""
+
     def __init__(self, replies: list[Any]):
         self.replies, self.calls = list(replies), []
+        self._lock = threading.Lock()
 
     def create(self, **p: Any) -> Any:
-        self.calls.append(p)
-        r = self.replies.pop(0)
+        with self._lock:
+            self.calls.append(p)
+        r = self.replies[list(MODES.values()).index(p["system"])]
         if isinstance(r, Exception):
             raise r
         return r
@@ -98,7 +103,7 @@ def test_a_run_asks_twice_and_grades_each_mode() -> None:
                    reply(text(answers(q19={"answer": "A flood.", "abstain": True}, q4={"abstain": True})))])
     out = AbstentionService(model, SpendTracker(2.0), HAIKU).run(None)
     assert out["model"] == HAIKU and out["cost_usd"] > 0
-    assert [c["system"] for c in model.calls] == [MODES["may_abstain"], MODES["must_answer"]]
+    assert sorted(c["system"] for c in model.calls) == sorted(MODES.values())  # one call per mode
     may = {r["id"]: r for r in out["results"]["may_abstain"]["answers"]}
     must = {r["id"]: r for r in out["results"]["must_answer"]["answers"]}
     assert may[9]["grade"] == "wrong" and may[17]["grade"] == "right" and may[1]["grade"] == "right"
@@ -150,3 +155,19 @@ def test_a_reply_cut_off_mid_array_keeps_the_answers_before_the_cut() -> None:
     may = out["results"]["may_abstain"]
     assert [a["grade"] for a in may["answers"][:3]] == ["right", "right", "missing"]
     assert "answers before the cut are kept" in may["note"]
+
+
+def test_two_runs_at_once_each_get_both_modes_and_every_charge_counts() -> None:
+    # Found in review: the two modes now run on threads; two requests at once must not mix or lose a charge.
+    model = Model([reply(text(answers())), reply(text(answers()))])
+    spend = SpendTracker(2.0)
+    service = AbstentionService(model, spend, HAIKU)
+    out: list[dict] = []
+    threads = [threading.Thread(target=lambda: out.append(service.run(HAIKU))) for _ in range(2)]
+    for th in threads:
+        th.start()
+    for th in threads:
+        th.join()
+    assert len(model.calls) == 4 and spend.calls == 4
+    assert all(set(o["results"]) == set(MODES) for o in out)
+    assert spend.spent_usd == pytest.approx(sum(o["cost_usd"] for o in out))

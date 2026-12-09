@@ -522,6 +522,14 @@ export const CARDS: Record<Section, LabCard[]> = {
       decides: 'which limits to set on each team or agent before it spends.',
       needs: 'Needs the backend',
     },
+    {
+      path: '/ci-agent',
+      num: 'Lab 121',
+      title: 'CI for coding agents',
+      text: 'CI an agent can run from the command line, that never repeats work that passed, and an agent that fixes a failed run, at most twice.',
+      decides: 'how to cut the minutes an agent waits on CI, and when to hand over to a person.',
+      needs: 'No download',
+    },
   ],
   Certification: [
     {

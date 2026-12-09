@@ -1,0 +1,48 @@
+# Python, and Node when asked, with their packages cached on the lock files: ci.yml and ci-fix.yml set up the same way.
+# The backend's tests also import MedAssist's and Aftercare's Agent Framework versions, so their packages come too.
+name: setup
+description: The lab's .venv and, when asked, frontend/node_modules, each restored from cache when its lock file is unchanged
+inputs:
+  node:
+    description: Also set up Node and frontend/node_modules
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      id: python
+      with:
+        python-version: "3.14"
+
+    - name: Cache the virtual environment
+      id: venv
+      uses: actions/cache@v4
+      with:
+        path: .venv
+        key: venv-${{ runner.os }}-${{ steps.python.outputs.python-version }}-${{ hashFiles('backend/requirements.txt', 'examples/medassist/requirements.txt', 'examples/aftercare/requirements.txt') }}
+
+    - name: Install Python packages
+      if: steps.venv.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        python -m venv .venv
+        .venv/bin/pip install -q -r backend/requirements.txt -r examples/medassist/requirements.txt -r examples/aftercare/requirements.txt
+
+    - uses: actions/setup-node@v4
+      if: inputs.node == 'true'
+      with:
+        node-version: 24
+
+    - name: Cache node_modules
+      if: inputs.node == 'true'
+      id: node
+      uses: actions/cache@v4
+      with:
+        path: frontend/node_modules
+        key: node-${{ runner.os }}-24-${{ hashFiles('frontend/package-lock.json') }}
+
+    - name: Install Node packages
+      if: inputs.node == 'true' && steps.node.outputs.cache-hit != 'true'
+      shell: bash
+      working-directory: frontend
+      run: npm ci --no-audit --no-fund

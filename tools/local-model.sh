@@ -19,19 +19,19 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-MODEL="${LLM_LAB_LOCAL_MODEL:-$(sed -n 's/^LLM_LAB_LOCAL_MODEL=//p' .env 2>/dev/null | tail -1)}"
+MODEL="${LLM_LAB_LOCAL_MODEL:-$(sed -n 's/^LLM_LAB_LOCAL_MODEL=//p' .env 2>/dev/null | tail -1 || true)}"
 MODEL="${MODEL:-ai/qwen3.5:9b-q4_K_XL}"
-EMBED_MODEL="${LLM_LAB_LOCAL_EMBED_MODEL:-$(sed -n 's/^LLM_LAB_LOCAL_EMBED_MODEL=//p' .env 2>/dev/null | tail -1)}"
+EMBED_MODEL="${LLM_LAB_LOCAL_EMBED_MODEL:-$(sed -n 's/^LLM_LAB_LOCAL_EMBED_MODEL=//p' .env 2>/dev/null | tail -1 || true)}"
 EMBED_MODEL="${EMBED_MODEL:-ai/nomic-embed-text-v1.5}"
-CORE_MODEL="${LLM_LAB_CORE_MODEL:-$(sed -n 's/^LLM_LAB_CORE_MODEL=//p' .env 2>/dev/null | tail -1)}"
+CORE_MODEL="${LLM_LAB_CORE_MODEL:-$(sed -n 's/^LLM_LAB_CORE_MODEL=//p' .env 2>/dev/null | tail -1 || true)}"
 CORE_MODEL="${CORE_MODEL:-ai/qwen3.5:0.8b-q4_K_XL}"  # Qwen 3.5 0.8B: the same family as the default, a tenth the size
-MEDICAL_MODEL="${LLM_LAB_MEDICAL_MODEL:-$(sed -n 's/^LLM_LAB_MEDICAL_MODEL=//p' .env 2>/dev/null | tail -1)}"
+MEDICAL_MODEL="${LLM_LAB_MEDICAL_MODEL:-$(sed -n 's/^LLM_LAB_MEDICAL_MODEL=//p' .env 2>/dev/null | tail -1 || true)}"
 MEDICAL_MODEL="${MEDICAL_MODEL:-ai/medgemma:4b}"  # Google's MedGemma: X-rays, skin, pathology and eye images
 PORT="${PORT:-12434}"
 # The context: LLM_LAB_LOCAL_CONTEXT from the environment or .env, the same setting the lab reads to know how much it can
 # send, or 100k. Agent pages send long prompts (instructions, tools, history, screenshots); the server's default is
 # smaller. 100k fits beside the 6.9 GB model on a 24 GB Mac; on 16 GB, set 32768.
-CONTEXT="${CONTEXT:-${LLM_LAB_LOCAL_CONTEXT:-$(sed -n 's/^LLM_LAB_LOCAL_CONTEXT=//p' .env 2>/dev/null | tail -1)}}"
+CONTEXT="${CONTEXT:-${LLM_LAB_LOCAL_CONTEXT:-$(sed -n 's/^LLM_LAB_LOCAL_CONTEXT=//p' .env 2>/dev/null | tail -1 || true)}}"
 CONTEXT="${CONTEXT:-102400}"
 
 case "${1:-}" in

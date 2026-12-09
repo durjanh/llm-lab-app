@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AI courses",
+  "description": "The course directory at /courses. Editors that read JSON Schema (VS Code does) complete and check each field as you type.",
+  "type": "object",
+  "required": ["checked", "courses"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "checked": {
+      "type": "string",
+      "description": "The date the links, titles and costs were last checked on the providers' own sites, as shown on the page, e.g. \"9 December 2026\"."
+    },
+    "courses": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/course" }
+    }
+  },
+  "$defs": {
+    "course": {
+      "type": "object",
+      "required": ["id", "title", "provider", "kind", "url", "level", "cost", "format", "topics", "summary"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "Unique, lower case with hyphens, e.g. \"openai-ai-foundations\"."
+        },
+        "title": { "type": "string", "minLength": 1, "description": "The course's name as the provider writes it." },
+        "provider": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Who offers it. Courses with the same provider are grouped together on the left."
+        },
+        "kind": {
+          "enum": ["company", "university", "community", "lab"],
+          "description": "The group on the left: a company, a university, the community (individuals, unofficial guides) or this lab."
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^(https://|/)",
+          "description": "The course's own page (https://...), or a lab page (/...) for the lab's own course."
+        },
+        "level": { "enum": ["beginner", "intermediate", "advanced"] },
+        "cost": {
+          "enum": ["free", "free to audit", "paid", "fee not public", "varies"],
+          "description": "Only \"free\" and \"free to audit\" count as free on the page. \"fee not public\": a price the provider does not publish. \"varies\": a site with free and paid courses."
+        },
+        "format": {
+          "type": "string",
+          "minLength": 1,
+          "description": "How it is taught, e.g. \"self-paced\", \"video lectures (YouTube)\", \"GitHub repository\", \"certification\"."
+        },
+        "topics": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^[a-z0-9 -]+$" },
+          "description": "Short lower-case tags; each one is a button on the page that searches for it."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "description": "One plain sentence on what it teaches, ending with a full stop."
+        },
+        "lab": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["label", "path"],
+            "additionalProperties": false,
+            "properties": {
+              "label": { "type": "string", "minLength": 1 },
+              "path": {
+                "type": "string",
+                "pattern": "^/",
+                "description": "A lab page that covers the same ground, such as \"/agents\". A test checks it exists."
+              }
+            }
+          },
+          "description": "Optional: the lab pages that teach the same ground."
+        }
+      }
+    }
+  }
+}

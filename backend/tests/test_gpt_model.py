@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace as NS
 
+import httpx
 import openai
 import pytest
 
@@ -144,7 +145,7 @@ def test_text_is_counted_offline_with_the_framing_azure_bills():
 
 
 def test_azure_failures_become_the_errors_the_lab_already_shows():
-    model, _ = gpt(error=openai.APIConnectionError(request=None))
+    model, _ = gpt(error=openai.APIConnectionError(request=httpx.Request("POST", "https://example.invalid")))
     with pytest.raises(L.ModelUnavailable) as caught:
         model.create(ask())
     assert to_api_error(caught.value).status == 503

@@ -88,7 +88,12 @@ def test_a_scan_records_trips_with_a_snippet_and_the_log_keeps_the_newest(tmp_pa
     monkeypatch.setattr("backend.app.services.honeytokens.MAX_TRIPS", 3)
     for _ in range(5):
         s.scan(c["email"], "log")
-    assert len((tmp_path / "trips.jsonl").read_text().splitlines()) == 3
+    assert len(s.store.trips()) == 3  # only the newest are read
+    log = tmp_path / "trips.jsonl"
+    assert len(log.read_text().splitlines()) == 7  # trips are appended; the file is not rewritten each time
+    monkeypatch.setattr("backend.app.services.honeytokens.TRIM_BYTES", log.stat().st_size)
+    s.scan(c["email"], "log")  # past the size limit: cut back to the newest
+    assert len(log.read_text().splitlines()) == 3
     s.store.clear()
     assert s.store.trips() == [] and MAX_TRIPS == 500
 
@@ -328,3 +333,24 @@ def test_review_fixes_whole_addresses_the_recipient_names_and_the_fake_data_chec
     monkeypatch.setattr(ht, "is_safe", lambda record: False)
     with pytest.raises(RuntimeError):
         ht.make_estate(10, 2, seed=1)
+
+
+def test_a_trip_after_a_write_cut_off_part_way_stays_readable(tmp_path: Path) -> None:
+    # Found in review: appending onto a half-written line would join the two and lose the new trip as well.
+    s = service(tmp_path)
+    c = canary_customer(s)
+    s.scan(c["email"], "first")
+    log = tmp_path / "trips.jsonl"
+    log.write_text(log.read_text() + '{"at": 1, "cano')  # a write stopped mid-line
+    s.scan(c["email"], "second")
+    assert [t["found_in"] for t in s.store.trips()] == ["second", "first"]
+
+
+def test_a_list_with_no_ordinary_customer_still_loads(tmp_path: Path) -> None:
+    # Found in review: a hand-edited file where every customer is a canary failed the whole page.
+    s = service(tmp_path)
+    state = s.store.state()
+    for p in state["customers"]:
+        state["canaries"].append({"id": f"x-{p['id']}", "kind": "customer", "planted_in": "customer list",
+                                  "values": [p["email"], p["phone"]], "label": p["name"]})
+    assert "a customer" in s.info()["scenarios"]["ordinary"]["message"]

@@ -1,7 +1,9 @@
 ## Document Automation (`/documents`)
+
 **In one line:** document assembly stays deterministic (a Word template filled from questionnaire answers), and the model only works around it: authoring templates, proposing answers with quotes, and reviewing the result.
 
 **Key terms**
+
 - **Document assembly**: generating a document by filling a template's variables, conditional clauses and repeated sections from structured answers, with no model in the loop.
 - **docxtpl / Jinja tags**: the Python library the lab uses; `{{ field }}` is a variable, `{%p if x %}` an optional paragraph, `{%p for item in list %}` a repeated paragraph.
 - **Questionnaire**: the form of questions, generated from the template's fields, whose answers drive assembly.
@@ -11,6 +13,7 @@
 - **Model per step**: rare, hard steps (authoring a template) get a stronger model; frequent steps (filling, checking) get a fast, cheap one.
 
 **Questions they could ask**
+
 - **Q:** Why not just ask the LLM to write the whole contract?
   **A:** Because legal output must be reproducible and auditable. A template filled by code gives the same document for the same answers every time, and lawyers can review the template once. The model is used where it adds value, reading messy source notes and spotting inconsistencies, and its output is structured data a person confirms rather than free text that goes straight into the document.
 - **Q:** How do you stop the model inventing an answer for a field?
@@ -23,9 +26,11 @@
 **What I built:** A FastAPI service using docxtpl for deterministic assembly and a live preview, with Claude (or an Azure OpenAI GPT deployment, same schema) for template authoring, questionnaire answers extracted with quotes, a talk-to-fill chat with Azure Speech dictation, and a final review. Each AI step is a schema-constrained call charged to a spend tracker, and the page shows its cost.
 
 ## Case Handling on Azure (`/casework`)
+
 **In one line:** a multi-agent pipeline drafts complaint decisions from records and policy, separate checks verify it, a named person approves, and everything goes into a tamper-evident audit log with a release gate.
 
 **Key terms**
+
 - **Multi-agent pipeline**: separate prompts for intake, evidence gathering, query planning, drafting, verification and revision, each with a narrow job and its own structured output.
 - **Function calling (tool loop)**: the evidence agent calls read-only tools over three systems of record in a bounded loop (six rounds) until it returns facts.
 - **Hybrid search**: one Azure AI Search request running BM25 keyword search and a vector query together, merged by Reciprocal Rank Fusion.
@@ -36,6 +41,7 @@
 - **Release gate**: thresholds (decision 80%, compensation 80%, groundedness 90%) on a gold set that a prompt, model or retrieval change must pass before it ships.
 
 **Questions they could ask**
+
 - **Q:** How do you make an LLM-drafted decision safe to send to a member of the public?
   **A:** Layer the controls. Every claim must cite a fact id or a policy id; a separate verifier checks those citations; code recomputes the money from the rules; failures go back for one revision. Then a named caseworker reads, edits and approves, and approving despite failed checks requires a written reason.
 - **Q:** Why recompute the compensation in code rather than trust the model?
@@ -50,9 +56,11 @@
 **What I built:** Azure OpenAI (chat and text-embedding-3-small) and Azure AI Search over REST, both keyless with `DefaultAzureCredential` (Search needs the Search Index Data Contributor role). The run streams NDJSON to the page step by step; approval is a separate endpoint that refuses a second decision (409) and logs the reviewer, whether the letter was edited, and a hash of the letter sent.
 
 ## MedAssist on Foundry (`/medassist`)
+
 **In one line:** a Foundry prompt agent books GP appointments; the model decides which tools to call, while what it is allowed to do is enforced in code inside the tools.
 
 **Key terms**
+
 - **Foundry prompt agent**: an agent definition (model, instructions, tools) stored and versioned in a Microsoft Foundry project, created with `PromptAgentDefinition`.
 - **File Search tool**: a hosted tool that searches a vector store of uploaded documents (here the practice's information leaflets) and runs on Foundry's side.
 - **Code Interpreter tool**: a hosted sandbox where the agent runs Python, used here for every calculation such as BMI.
@@ -62,6 +70,7 @@
 - **Least privilege by session**: the signed-in patient is fixed by the portal session, so no tool argument can reach another patient's record.
 
 **Questions they could ask**
+
 - **Q:** Why put the booking rules in the tools rather than in the system prompt?
   **A:** A prompt is a request; the model does not always follow it, and it can be argued with. Code cannot. Here `book_appointment` refuses a slot offered in the same turn (the patient has not seen it yet), the database update only claims a slot that is still free, and cancelling returns "confirm first" until a later turn. The prompt explains the behaviour; the code guarantees it.
 - **Q:** How does the tool loop work with a Foundry agent?
@@ -74,9 +83,11 @@
 **What I built:** The agent is created once by `examples/medassist/medassist.py` (vector store, File Search, Code Interpreter, four function tools). The backend gateway uses `azure-ai-projects` with `DefaultAzureCredential` (Foundry User role), and the same `clinic.py` tool loop and rules serve the page, the command line and a C# port. A "Behind the portal" panel shows the real database, texts and audit log changing.
 
 ## Review Analysis with Azure Language (`/reviews`)
+
 **In one line:** prebuilt Azure Language features (language detection, sentiment with opinion mining, key phrases, entities) applied to multilingual reviews, compared with asking a language model the same.
 
 **Key terms**
+
 - **Language detection**: returns the primary language as a name and ISO 639-1 code with a confidence from 0 to 1.
 - **Sentiment analysis**: positive, neutral, negative and mixed labels per sentence and per document, with three scores that sum to 1.
 - **Opinion mining**: aspect-based sentiment that links a target ("cable") to what was said about it ("stopped charging").
@@ -86,6 +97,7 @@
 - **modelVersion**: a request parameter that pins a feature's model so results do not shift when Microsoft updates it.
 
 **Questions they could ask**
+
 - **Q:** Why detect the language first?
   **A:** The other features assume English when no language is given, so a German review would be scored as if it were English. The page detects first and passes the code on. It also maps `zh_chs` to `zh-hans`, because detection and the other features use different codes for Chinese.
 - **Q:** Would you use Azure Language or an LLM for this today?
@@ -98,9 +110,11 @@
 **What I built:** A keyless REST gateway to `/language/:analyze-text` (api-version 2024-11-01) with an Entra token (Cognitive Services Language Reader), batching by feature limit with a thread pool. A comparison panel sends the same review to Claude with a schema and shows the two side by side, with cost.
 
 ## Aftercare: Post-discharge Follow-up Agent (`/aftercare`)
+
 **In one line:** an agent calls or texts discharged patients to check medicines, warning signs and follow-up; the conversation is the model's, but identity, escalation, the checklist and the record are rules in code that hold under two different engines.
 
 **Key terms**
+
 - **LACE index**: a 30-day readmission or death risk score from Length of stay, Acute admission, Comorbidity (Charlson) and Emergency visits; 10 or more is high risk.
 - **Identity gate**: nothing clinical reaches the model until the patient's date of birth matches; three wrong answers lock the call.
 - **Deterministic emergency screen**: every patient message is checked for emergency phrases in English and Spanish before the model sees it, with negation handling.
@@ -110,6 +124,7 @@
 - **Outcome-based evaluation**: scripted simulated patients, with code checking what the call left in the record rather than asking a model whether it went well.
 
 **Questions they could ask**
+
 - **Q:** What changes when you move from your own tool loop to a framework that runs the loop for you?
   **A:** You no longer see each round, so every rule has to live inside the tools, which is why they are there. Agent Framework also runs parallel tool calls at the same moment; two writes on one SQLite connection failed until a lock made tools run one at a time per call. Our own Claude loop runs them in order, so the bug only showed under the framework.
 - **Q:** How do you test a conversational agent like this?
@@ -124,9 +139,11 @@
 **What I built:** One tool file (`examples/aftercare/ward.py`) serves both engines: Claude through our Messages API loop with cached tools, and Agent Framework on a Foundry model with keyless sign-in. Voice uses Azure Speech neural voices in the browser; the care team's queue shows tasks the agent raised, which only a person can close.
 
 ## Data Agent with a Semantic Layer (`/data-agent`)
+
 **In one line:** an analytics agent answers questions over a warehouse by querying a semantic model first, adding a field when one is missing, and writing SQL only as a fallback, with row-level security enforced below the model.
 
 **Key terms**
+
 - **Semantic layer**: declared topics, joins, dimensions, measures and timeframes, so "merge rate" means the same thing in every chart.
 - **Query compiler**: code that checks field names, puts values in parameters and builds the SQL from a structured query.
 - **Row-level security (RLS)**: limiting rows by the caller's identity; here each company's queries run on a copy holding only its rows.
@@ -136,6 +153,7 @@
 - **Tenant-scoped cache**: the result cache key includes the company, because the same SQL returns different rows per tenant.
 
 **Questions they could ask**
+
 - **Q:** Why not just let the model write SQL against the schema?
   **A:** Free SQL invents columns, picks wrong joins and redefines metrics from chart to chart. A semantic model gives agreed definitions and lets code validate every name. SQL stays available for what the model cannot express, such as ranks or cross-topic subqueries, but it is the fallback, not the default.
 - **Q:** How do you make multi-tenant data safe with an LLM writing queries?
@@ -148,9 +166,11 @@
 **What I built:** Claude drives nine tools (search the model, describe a topic, look up values, run a query, create a field, describe the schema, run SQL, set a chart, add to a dashboard) in a streamed background run. People can edit the agent's query in a field list or SQL tab, which runs through the same checks at no model cost.
 
 ## AI-103 Exam Map (`/ai-103`)
+
 **In one line:** every skill in the AI-103 "Developing AI Apps and Agents on Azure" study guide (as of 16 April 2026), mapped to a lab page where it runs or is explained.
 
 **Key terms**
+
 - **Exam domains and weights**: Plan and manage an Azure AI solution 25–30%; Implement generative AI and agentic solutions 30–35%; Computer vision 10–15%; Text analysis 10–15%; Information extraction 10–15%. A score of 700 passes.
 - **Foundry project**: the workspace in a Microsoft Foundry resource that holds model deployments, agents, connections, evaluations and tracing; apps connect through its endpoint with `azure-ai-projects`.
 - **Foundry Tools**: the prebuilt AI services (Language, Translator, Speech, Content Safety, Content Understanding) alongside models.
@@ -161,6 +181,7 @@
 - **Content Credentials (C2PA)**: signed provenance metadata embedded in generated images.
 
 **Questions they could ask**
+
 - **Q:** A company must keep inference data inside the EU but wants high quota. Which deployment type?
   **A:** Data Zone Standard (EU), which keeps processing within the EU data zone while pooling capacity across its regions. Global Standard gives the most quota but can process anywhere. Regional Standard keeps data in one region but has lower quota and fewer models.
 - **Q:** An app gets 429s even though monthly token usage is far below quota. Why, and what do you do?
@@ -175,9 +196,11 @@
 **What I built:** A static map page (`AREAS` in `Ai103Page.tsx`) listing each skill with links to the labs, tagged "runs here" or "explained" where something outside the lab is needed (indexer skillsets, video generation, the CI/CD workflow's first run). Six labs were built for the exam: guardrails, Content Understanding, image generation, search pipeline, translation and speech, and Foundry operations.
 
 ## Content Understanding and Vision (`/content-understanding`)
+
 **In one line:** two ways to read files: Azure Content Understanding for Markdown and fields with confidence scores and source boxes, and a multimodal model for captions, alt text, visual Q&A and regions.
 
 **Key terms**
+
 - **Azure Content Understanding**: a Foundry Tool that analyses documents, images, audio and video into Markdown and schema fields, using OCR, layout and a generative model.
 - **Analyzer**: a configuration (prebuilt such as `prebuilt-layout`, `prebuilt-invoice`, `prebuilt-documentSearch`, or custom) that defines what to extract.
 - **Field methods**: `extract` (copy what is printed), `classify` (choose from a fixed list) and `generate` (work something out).
@@ -187,6 +210,7 @@
 - **Supported models**: each analyzer lists the completion models it accepts; the resource needs default model deployments set.
 
 **Questions they could ask**
+
 - **Q:** When would you use Content Understanding over just sending the image to GPT?
   **A:** When extraction will be automated at volume. Content Understanding gives each field a confidence and a source box, so you can route low-confidence values to review and audit where a value came from. A model's answer has neither, and its boxes are approximate. Use the model for flexible tasks like captions, alt text and questions about one picture.
 - **Q:** An invoice's lines add up to 409 but its subtotal says 400. How do you catch that?
@@ -199,9 +223,11 @@
 **What I built:** A keyless REST gateway (`foundry_tools.py`) calls Content Understanding (GA api-version 2025-11-01, and a 2026-06-01 preview for agentic mode) with custom analyzers defined in code, plus gpt-5.4-mini for vision tasks with a schema, drawing both kinds of boxes over the image. Samples are an invented insurance claim: invoice, claim form, photos and a narrated video.
 
 ## Image Generation with gpt-image-2 (`/image-generation`)
+
 **In one line:** generating and editing images (prompt, reference images, mask inpainting) with every API control, then provenance, watermarking and a brand-rules check before use.
 
 **Key terms**
+
 - **gpt-image-2**: the image model deployed in Foundry; it supports generation, edits with references and mask-based inpainting.
 - **Inpainting mask**: a PNG the same size as the image where fully transparent pixels (alpha zero) mark the area to edit.
 - **Generation controls**: size (1024×1024, 1536×1024, 1024×1536), quality, background and number of images (`n`).
@@ -211,6 +237,7 @@
 - **Visual policy check**: a multimodal model judging the image against brand rules a content filter does not know.
 
 **Questions they could ask**
+
 - **Q:** How do you prove an image was AI-generated, and what are the limits?
   **A:** Azure OpenAI embeds C2PA Content Credentials, which a verifier can check. But metadata disappears when the file is re-saved or screenshotted. So keep the original, and add a visible watermark where people need to see it.
 - **Q:** The deployment returns 429 on the second image. Why, and how do you design for it?
@@ -223,9 +250,11 @@
 **What I built:** The backend calls `/openai/v1/images/generations` and `/images/edits` on a second AI Services resource in Sweden Central with an Entra token, saves images for re-editing, reads usage from each response for cost, checks for the C2PA chunk, draws a watermark with Pillow and runs a gpt-5.4-mini policy check with a schema.
 
 ## Search Ingestion and Relevance (`/search-pipeline`)
+
 **In one line:** a push pipeline from mixed-media files to an Azure AI Search index, then keyword, vector, hybrid and semantic modes scored on labelled questions, and the index used as an agent's tool.
 
 **Key terms**
+
 - **Push vs pull ingestion**: push means your code extracts, chunks, embeds and uploads; pull means an indexer reads a data source on a schedule.
 - **Indexer and skillset**: an indexer pulls from Blob, SharePoint or a database and runs a skillset of built-in skills (OCR, layout, split, key phrases, embeddings) and custom Web API skills.
 - **Index projections**: write one search document per chunk from a skillset, so a parent file becomes many child documents.
@@ -236,6 +265,7 @@
 - **Hit@k and MRR**: relevance metrics; Hit@1 means the right source came first, MRR is the mean of 1/rank.
 
 **Questions they could ask**
+
 - **Q:** How do you choose between keyword, vector, hybrid and semantic search?
   **A:** Measure on your own labelled questions. Here keyword missed paraphrases ("report the damage" against "tell us about a claim") that vectors found, while exact codes like an invoice number suit keywords. Hybrid is the usual default; the semantic ranker put the right source first most often but dropped a long video transcript chunk out of the top five for one question.
 - **Q:** How do you monitor ingestion quality and index health?
@@ -249,14 +279,15 @@
 - **Q:** What were the four modes' numbers on the search lab?
   **A:** 12 labelled questions over 15 chunks from policy wording, documents, photos and a video, top 5, 10 November 2026. These are small numbers, so one question moves a score by 8 points.
 
-  | Mode | Hit@1 | Hit@3 | MRR | Average query |
-  |---|---|---|---|---|
-  | Keyword (BM25) | 8 | 9 | 0.75 | 185 ms (ran first for each question, so it may include warm-up) |
-  | Vector (HNSW) | 10 | 12 | 0.92 | 80 ms |
-  | Hybrid (RRF) | 9 | 12 | 0.85 | 87 ms |
-  | Hybrid + semantic ranker | 11 | 11 | 0.92 | 134 ms |
+  | Mode                     | Hit@1 | Hit@3 | MRR  | Average query                                                   |
+  | ------------------------ | ----- | ----- | ---- | --------------------------------------------------------------- |
+  | Keyword (BM25)           | 8     | 9     | 0.75 | 185 ms (ran first for each question, so it may include warm-up) |
+  | Vector (HNSW)            | 10    | 12    | 0.92 | 80 ms                                                           |
+  | Hybrid (RRF)             | 9     | 12    | 0.85 | 87 ms                                                           |
+  | Hybrid + semantic ranker | 11    | 11    | 0.92 | 134 ms                                                          |
 
   Keyword never found the video for "What did the narrator say about the plumber's van?", and put "How long do I have to report the damage?" fourth because the policy says "tell us" rather than "report".
+
 - **Q:** How do you keep a large vector index affordable in Azure AI Search?
   **A:** Vectors dominate the index. In the lab, 15 chunks of 1,536-dimension float32 vectors took 279,480 bytes of vector index, about 18.6 KB a chunk with the HNSW graph, against 6,144 bytes for the raw vector. Three levers: scalar quantisation to int8 (a quarter of the size), binary quantisation (a thirty-second), and, for text-embedding-3 models, truncating the vector to fewer dimensions (Matryoshka training keeps the first dimensions most informative). Compression loses a little accuracy, so oversample the candidates and rescore them with the full-precision vectors, and measure recall on your own questions before and after. Also set vector fields to not retrievable when nothing needs the raw vector back.
 - **Q:** How do you measure groundedness with Azure's tools?
@@ -265,9 +296,11 @@
 **What I built:** Content Understanding extracts text from documents, photos and video; chunks of 900 characters with 100 overlap get Azure Language key phrases and text-embedding-3-small vectors (1536 dims, HNSW, cosine) and go into one index with a semantic configuration. A relevance panel scores the four modes, and gpt-5.4-mini gets one function, `search_claim_file`, that runs hybrid plus semantic search and answers with citations. All calls use Entra tokens.
 
 ## Translation, Text Analysis and Speech (`/translation-speech`)
+
 **In one line:** translating with Azure Translator (glossary, transliteration, dictionary) or a language model (tone and terms), structured complaint analysis with a schema, and Azure Speech for transcription, phrase lists and speech translation.
 
 **Key terms**
+
 - **Azure Translator**: Text Translation v3.0; translates into several targets in one call and detects the source language.
 - **Dynamic dictionary**: `<mstrans:dictionary translation="...">term</mstrans:dictionary>` markup that forces a term's translation in one request.
 - **Transliteration**: changing script without changing language, such as Japanese into Latin letters.
@@ -277,6 +310,7 @@
 - **TranslationRecognizer**: the Speech SDK class that recognises speech in one language and returns text in another, which a neural voice can then speak.
 
 **Questions they could ask**
+
 - **Q:** Translator or an LLM for customer letters?
   **A:** Measure on your own text. Here gpt-5.4-mini kept the approved terms with correct grammar and a consistent formal tone, and cost less for one language. Translator handles many targets in one call and is predictable, but bills characters per target language, and its dynamic dictionary forced the term without fixing the article around it. For fixed terminology at scale, Custom Translator with a glossary is the more robust option.
 - **Q:** How do you get the browser to use Azure Speech without exposing a key?
@@ -290,9 +324,11 @@
 Profanity handling only covers what Translator classes as profanity, so it is not a content filter.
 
 ## Foundry Operations (`/foundry-operations`)
+
 **In one line:** running AI on Foundry in practice: deployment types, quota, rate-limit headers, Azure Monitor metrics, security posture, an evaluation gate and an OpenTelemetry trace, all read live from the lab's own resources.
 
 **Key terms**
+
 - **Deployment types**: Global Standard (any region, most quota), Data Zone Standard (EU or US), regional Standard, Provisioned (PTU, reserved throughput), Global Batch (async within 24 hours at about half price), Developer (fine-tuned models, no hosting fee, no SLA).
 - **Quota vs rate limit**: quota is per subscription, region, model and deployment type in TPM; assigning it to a deployment sets that deployment's TPM and RPM limits.
 - **Rate-limit headers**: `x-ratelimit-remaining-tokens` and `x-ratelimit-remaining-requests` on every response, and `retry-after` on a 429.
@@ -303,6 +339,7 @@ Profanity handling only covers what Translator classes as profanity, so it is no
 - **OIDC federated credentials**: the CI pipeline signs in to Azure with a GitHub token trusted for the main branch only, with no stored secret.
 
 **Questions they could ask**
+
 - **Q:** How do you design a release gate for an LLM app?
   **A:** Use several evaluators, because each misses something. Here the gate needs mean groundedness, relevance and coherence of 4.0 and token F1 of 0.3. The judge caught the invented and off-topic answers, while F1 alone would have failed a correct but longer answer. Then do error analysis: read the low rows and the judge's reasons before trusting a score.
 - **Q:** Another team's deployment is eating your quota. How?
@@ -330,15 +367,18 @@ Profanity handling only covers what Translator classes as profanity, so it is no
 **What I built:** The service reads deployments, quotas, metrics and role assignments read-only from Azure Resource Manager with an Entra token, makes one small call to show the rate-limit headers, runs the evaluation with gpt-5.4-mini as judge plus Content Safety groundedness detection, and records a traced RAG answer with the OpenTelemetry SDK. Deployments are code in `infra/resources.bicep`.
 
 ## Video Translation (`/video-translate`)
+
 **In one line:** upload a video and get subtitles and a spoken translation in step with it, through Azure Speech and Azure Translator, keyless.
 
 **Key terms**
+
 - **Fast transcription**: Azure Speech's batch-style transcription of a whole file, with each phrase's time and the detected language.
 - **Language identification**: choosing the spoken language from a list of candidates.
 - **WebVTT**: the subtitle format browsers show under a video.
 - **Timing fit**: a translated phrase too long for its slot is spoken up to 1.5× faster.
 
 **Questions they could ask**
+
 - **Q:** Why translate phrase by phrase rather than the whole transcript?
   **A:** Each phrase keeps its start and end time, so subtitles and speech stay in step with the video. Translating the whole text at once would lose the timing.
 - **Q:** How do you avoid paying twice?
@@ -347,9 +387,11 @@ Profanity handling only covers what Translator classes as profanity, so it is no
 **What I built:** ffmpeg to take out the sound, Azure Speech for transcription and neural voices, Azure Translator through the AI Services account with Entra sign-in, and downloads as WebVTT. Files stay in `generated/video-translate/`.
 
 ## One AI Architecture on Three Clouds (`/multicloud`)
+
 **In one line:** a use case becomes building blocks first and products second; the blocks are the same on Azure, Google Cloud and AWS, and the page names them on each and turns requirements into decisions with reasons.
 
 **Key terms**
+
 - **Building block**: a job the system needs done (gateway, agent runtime, retrieval, model hosting), whichever product does it.
 - **Workload identity**: a service proves who it is to another service without a stored key (managed identity, service account, IAM role).
 - **Provisioned throughput**: reserved model capacity, paid whether used or not (PTUs on Azure, GSUs on Vertex AI, model units on Bedrock).
@@ -358,6 +400,7 @@ Profanity handling only covers what Translator classes as profanity, so it is no
 - **ADR**: an architecture decision record: the decision, the drivers and the reason, so it can be revisited.
 
 **Questions they could ask**
+
 - **Q:** How do you turn a use case into an architecture?
   **A:** Write down the drivers first: data residency, the client's existing cloud, latency, load shape, data sensitivity, team skills and budget model. Then list the blocks the use case needs and leave out the rest; a fixed RAG flow needs no agent runtime. Only then name products, on the cloud the client already runs. Each choice goes in an ADR with its driver.
 - **Q:** What actually differs between Azure, Google Cloud and AWS for GenAI?

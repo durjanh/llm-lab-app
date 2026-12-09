@@ -1,6 +1,7 @@
 /* Pure helpers for the assistant page: grouping and searching chats, choosing how to show a file, reading CSV for the
    viewer, and checking the MCP server form before it is sent. Kept free of React so they are easy to test. */
 import type { AssistantFile, ChatSummary, McpServer } from '@/services/assistantService';
+import { hasAll, queryWords } from '@/lib/search';
 
 export interface ChatGroup {
   label: 'Today' | 'Yesterday' | 'Previous 7 days' | 'Older';
@@ -38,12 +39,8 @@ export function groupChats(chats: ChatSummary[], now: Date = new Date()): ChatGr
 
 /** Chats whose title contains every word of the query, in any order and any case. */
 export function filterChats(chats: ChatSummary[], query: string): ChatSummary[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return chats;
-  return chats.filter((c) => {
-    const title = c.title.toLowerCase();
-    return words.every((w) => title.includes(w));
-  });
+  const words = queryWords(query);
+  return words.length ? chats.filter((c) => hasAll(c.title.toLowerCase(), words)) : chats;
 }
 
 export type ViewKind = 'image' | 'pages' | 'markdown' | 'csv' | 'text' | 'download';

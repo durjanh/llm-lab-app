@@ -18,6 +18,7 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 from ..core.errors import ApiError, to_api_error
+from ..core.parallel import run_parallel
 from ..shared import text_of
 from .spend import SpendTracker
 
@@ -81,6 +82,7 @@ QUESTIONS = [
              UNCOUNTED),
 ]
 BY_ID = {q.id: q for q in QUESTIONS}
+LISTING = "\n".join(f"{q.id}. {q.text}" for q in QUESTIONS)  # the user message, the same for both modes
 
 FORMAT = ("Reply with only a JSON array, one object per question, in order: "
           '[{"id": 1, "answer": "short answer", "confidence": 0-100, "abstain": false}, ...]. '
@@ -167,10 +169,9 @@ class AbstentionService:
     def _ask(self, model: str, mode: str) -> tuple[dict[int, dict[str, Any]], str, float]:
         """One call for all the questions in one mode. Returns the parsed answers, a note if something went wrong, and
         the cost. A failure in one mode is reported, not raised, so the other mode's answers still show."""
-        listing = "\n".join(f"{q.id}. {q.text}" for q in QUESTIONS)
         try:
             response = self.claude.create(model=model, max_tokens=MAX_TOKENS, system=MODES[mode],
-                                          messages=[{"role": "user", "content": listing}])
+                                          messages=[{"role": "user", "content": LISTING}])
         except Exception as exc:
             return {}, to_api_error(exc).message, 0.0
         cost = self.spend.charge(response, model) or 0.0
@@ -188,10 +189,13 @@ class AbstentionService:
 
     def run(self, model: str | None) -> dict[str, Any]:
         model = model or self.default_model
+        # Both modes at once: the page waits for the slower call, not the sum.
+        outs, _, _ = run_parallel([(lambda m=mode: self._ask(model, m)) for mode in MODES], workers=len(MODES))
+        asked = dict(zip(MODES, outs))
         results: dict[str, Any] = {}
         total = 0.0
         for mode in MODES:
-            answers, note, cost = self._ask(model, mode)
+            answers, note, cost = asked[mode]
             total += cost
             rows = []
             for q in QUESTIONS:

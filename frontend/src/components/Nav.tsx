@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { GROUPS, MENU_COLUMNS, PAGES } from '@/pages/registry';
 import { AUTHOR, REPO } from '@/lib/author';
+import { SiteSearch } from './SiteSearch';
 import { getTheme, setTheme, THEME_ORDER, type ThemeMode } from '@/lib/theme';
 
 /** The bar at the top of every page: grouped menus on wide screens, a drop-down list on phones. */
@@ -123,6 +124,7 @@ export function Nav() {
         ))}
       </select>
       <div className="site-tools">
+        <SiteSearch />
         <a className="site-repo" href={REPO} target="_blank" rel="noreferrer" title="The lab's source code on GitHub">
           GitHub
         </a>

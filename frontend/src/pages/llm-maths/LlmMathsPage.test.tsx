@@ -1,7 +1,8 @@
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { PAGES } from '../registry';
-import LlmMathsPage, { NOT_COVERED, PARTS } from './LlmMathsPage';
+import LlmMathsPage from './LlmMathsPage';
+import { NOT_COVERED, PARTS } from './parts';
 
 describe('the maths of LLMs path', () => {
   it('links every topic only to lab pages that exist', () => {

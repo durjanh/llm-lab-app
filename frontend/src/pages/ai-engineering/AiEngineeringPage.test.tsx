@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { Go, Router } from '@/testing/router';
+import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PAGES } from '../registry';
 import AiEngineeringPage, { advance, arrowPath, edge } from './AiEngineeringPage';
@@ -72,7 +74,7 @@ describe('the geometry', () => {
 describe('the page', () => {
   it('steps forward and back, opens a concept from the list, and plays on its own', () => {
     vi.useFakeTimers();
-    render(<AiEngineeringPage />);
+    render(<AiEngineeringPage />, { wrapper: Router });
     expect(screen.getByRole('heading', { name: '1. Tokenisation' })).toBeTruthy();
     expect((screen.getByRole('button', { name: '← Back' }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Next →' }));
@@ -94,16 +96,50 @@ describe('the page', () => {
   });
 
   it('moves dots along the arrows of the step, and leaves them out with reduced motion', () => {
-    const { container, unmount } = render(<AiEngineeringPage />);
+    const { container, unmount } = render(<AiEngineeringPage />, { wrapper: Router });
     fireEvent.click(screen.getByRole('button', { name: 'Next →' }));
     expect(container.querySelectorAll('.ae-dot').length).toBe(1);
     unmount();
     const media = window.matchMedia;
     window.matchMedia = ((q: string) => ({ matches: q.includes('reduce') })) as unknown as typeof window.matchMedia;
-    const still = render(<AiEngineeringPage />);
+    const still = render(<AiEngineeringPage />, { wrapper: Router });
     fireEvent.click(screen.getByRole('button', { name: 'Next →' }));
     expect(still.container.querySelectorAll('.ae-dot').length).toBe(0);
     expect(still.container.querySelectorAll('.ae-arrow.on').length).toBe(1);
     window.matchMedia = media;
   });
+});
+
+describe('opening a concept from the site search', () => {
+  it('opens the concept in ?concept=, follows a new one, and ignores a number that is not a concept', () => {
+    render(
+      <MemoryRouter initialEntries={['/ai-engineering?concept=16']}>
+        <Go to="/ai-engineering?concept=3" />
+        <AiEngineeringPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('heading', { name: '16. Circuit breaker' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'go' }));
+    expect(screen.getByRole('heading', { name: '3. KV cache' })).toBeTruthy();
+    cleanup();
+    render(
+      <MemoryRouter initialEntries={['/ai-engineering?concept=99']}>
+        <AiEngineeringPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('heading', { name: '1. Tokenisation' })).toBeTruthy();
+  });
+});
+
+it('returns to the concept when the same one is picked again from the site search', () => {
+  // found in review: the same ?concept= twice did nothing after moving on to another concept
+  render(
+    <MemoryRouter initialEntries={['/ai-engineering?concept=5']}>
+      <Go to="/ai-engineering?concept=5" />
+      <AiEngineeringPage />
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: /Circuit breaker/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'go' }));
+  expect(screen.getByRole('heading', { name: '5. Continuous batching' })).toBeTruthy();
 });

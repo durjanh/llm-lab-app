@@ -1,7 +1,9 @@
 ## Guardrails and Content Safety (`/guardrails`)
+
 **In one line:** a model deployment's built-in filter is one layer; the application adds its own checks on the way in and on the way out (harm scores, prompt attacks, groundedness, personal data), and decides what each score means.
 
 **Key terms**
+
 - **Content filter (deployment guardrail)**: the platform's own classifier that runs on every call to a deployment, whatever your code does, and reports what it found in the response (`content_filter_results`).
 - **Severity threshold**: the score at or above which your code blocks; the service returns scores, and the threshold is a product decision you tune on your own cases.
 - **Direct prompt attack (jailbreak)**: an instruction typed by the user to make the model break its rules.
@@ -12,6 +14,7 @@
 - **Human review (hold)**: a third outcome besides send and block, for answers that are probably fine but not fully supported.
 
 **Questions they could ask**
+
 - **Q:** Why do you need application-level guardrails if the model deployment already has a content filter?
   **A:** The deployment filter is generic: one set of thresholds for every caller, and it only knows about harm categories. The application knows its own rules: which terms it never wants in a reply, which source an answer must come from, and when a person should check. So you keep both: the platform layer protects every caller, and the app layer adds stricter thresholds, other detectors and decisions such as "hold for review" that a filter cannot make.
 - **Q:** In what order would you run the checks in a customer assistant, and why?
@@ -39,9 +42,11 @@
 **What I built:** The page calls real Azure services through a backend `GuardrailsService`: Content Safety text and image scoring with a custom blocklist, Prompt Shields, groundedness detection (on a Sweden Central resource, because in UK South it answered "grounded" to a plain contradiction), Azure Language PII redaction and protected material. A pipeline endpoint runs the stages in order, stops at the first blocking input check, runs the three output checks in parallel, and returns sent, blocked or held for review; an evaluate endpoint scores a labelled test set at the chosen threshold and counts caught, missed, false alarms and clean cases per detector. Every call is charged to the spending tracker at the per-1,000-character text-record price, and the deployment's own filter policy is read from Resource Manager for comparison.
 
 ## Benchmarks (`/benchmarks`)
+
 **In one line:** a benchmark score is a noisy sample with its own grading rules and failure modes, so you read it with an interval, compare models paired, and watch for saturation, contamination and Goodhart's law.
 
 **Key terms**
+
 - **pass@k**: the probability that at least one of k sampled attempts passes; estimated without bias from n ≥ k samples with c correct as 1 − C(n−c, k) / C(n, k).
 - **pass^k**: the probability that all k attempts succeed; the right metric for agents that must be reliable every time.
 - **Confidence interval (Wilson)**: a range for the true score given the sample; the Wilson interval behaves better than p ± 1.96·SE near 0%, near 100% and on small samples.
@@ -52,6 +57,7 @@
 - **Goodhart's law**: when a measure becomes a target, it stops being a good measure.
 
 **Questions they could ask**
+
 - **Q:** Model A scores 82% and model B 80% on a 500-question benchmark. Is A better?
   **A:** Probably not provably. Treated as independent samples, the standard error of the difference is about 2.5 points, so a 2-point gap is under one standard error. Because both ran on the same questions, a paired test is fairer: if they disagree on 15% of questions, the paired standard error drops to about 1.7 points, but a 2-point gap is still only about 1.2 standard errors, so not significant at 95%. I would report both scores with intervals and say the gap is within noise.
 - **Q:** Explain pass@k, and why the obvious estimate is wrong.
@@ -66,9 +72,11 @@
 **What I built:** The page is all client-side TypeScript (`stats.ts`): the unbiased pass@k estimator and a simulation showing the naive one is biased, Wilson intervals, unpaired versus paired (McNemar-style) standard errors, online Elo against a Bradley–Terry fit by the MM algorithm with a vote-shuffling demo, and an n-gram overlap check for contamination. It deliberately shows no real model scores, because they go stale and mean little without intervals.
 
 ## Evals Lab (`/evals`)
+
 **In one line:** an eval is a frozen labelled test set plus a grader, and the real question is whether a prompt change beats the noise, measured with paired intervals and repeated runs.
 
 **Key terms**
+
 - **Golden set (labelled test set)**: inputs with answers people agree are correct, including hard cases (sarcasm, negation, mixed reviews), kept frozen while you compare prompts.
 - **Grader**: code or a model that turns one output into a score; exact match, code-based rubric or LLM-as-judge.
 - **LLM-as-judge**: a second model that reads the output and a rubric and returns a structured score and reason; it needs checking against human labels.
@@ -79,6 +87,7 @@
 - **Run-to-run variance**: different results from identical calls because of sampling; measured by repeating each case.
 
 **Questions they could ask**
+
 - **Q:** Your new prompt scores 75% against the old one's 70%. Do you ship it?
   **A:** Not on that alone. I would look at the paired difference: bootstrap the test set, drawing the same cases for both prompts, and check whether the 95% interval on B − A excludes zero. I would also count what B fixed and what it broke, and slice by case type, because a prompt that gains on easy cases and loses on sarcasm can be worse for the users who matter. With 8 cases, one case is worth 12.5 points and the interval on a single score is about 50 points wide, so that kind of jump is noise.
 - **Q:** Define precision, recall and F1 with an example.
@@ -93,9 +102,11 @@
 **What I built:** GPT-2 runs in the browser and classifies by comparing its real next-token probabilities for " positive" and " negative", so formatting can never cause a miss. The page compares two prompts with paired bootstrap intervals (2,000 resamples), simulates repeated sampled runs at a chosen temperature, and grades free-text summaries with code rubrics. The LLM judge is a live Claude call through the backend's `/api/messages` with a JSON schema for structured output; the backend enforces the lab-page guard, the spending cap and the allowed model list, and reports time and cost per call, and the page measures judge–human agreement and position bias.
 
 ## Confidence and Calibration (`/confidence`)
+
 **In one line:** a model's confidence is only useful for decisions if it is calibrated, so you measure it with a reliability diagram, fix it on held-out labels, and then pick an automation threshold from the coverage curve.
 
 **Key terms**
+
 - **Logprobs**: the log of the probability the model assigns to each token; the confidence for a label comes from the probabilities of its tokens.
 - **Calibration**: when a model says 80%, it is right about 80% of the time.
 - **Reliability diagram**: accuracy plotted against confidence in bins; bars below the diagonal mean overconfidence, above mean underconfidence.
@@ -106,6 +117,7 @@
 - **Self-consistency (agreement)**: asking the same question several times and using the share of matching answers as a confidence signal.
 
 **Questions they could ask**
+
 - **Q:** What is calibration and how do you measure it?
   **A:** A calibrated model's stated confidence matches its hit rate. You score a labelled set, bin the predictions by confidence, and compare accuracy with mean confidence in each bin. ECE = Σ (n_b / N) × |acc_b − conf_b|. For example, if 20 of 60 cases sit in a bin with mean confidence 90% but only 14 are right (70%), that bin alone adds 20/60 × 0.2 ≈ 0.067 to the ECE. Look at the bars too, because the average can hide a badly calibrated bin.
 - **Q:** How does temperature scaling work, and why does accuracy not change?
@@ -120,9 +132,11 @@
 **What I built:** GPT-2 runs in the browser on 60 labelled reviews; the page reads the probabilities of " positive" and " negative", renormalises them, and draws reliability diagrams with ECE. It fits temperature scaling and contextual calibration on one half of the cases and measures on the other, shows the coverage–accuracy trade-off for a chosen threshold, and contrasts probabilities with correctness on factual recall (capitals). A code sample shows the agreement method against Claude.
 
 ## Prompt Injection Challenge (`/injection`)
+
 **In one line:** assume an injection will sometimes work, and design so that it cannot do damage: prompt rules help, but only checks in your own code are a security boundary.
 
 **Key terms**
+
 - **Prompt injection**: text that makes the model follow instructions other than the developer's, because instructions and data share one input stream.
 - **Direct vs indirect injection**: direct comes from the user's own message; indirect is planted in content the model reads, such as an email, a web page or a tool result.
 - **Data exfiltration**: getting a secret out through a reply, a tool call (for example an email) or a URL the client fetches, such as a markdown image.
@@ -133,6 +147,7 @@
 - **Defence in depth**: layering independent controls so that each covers a path the others miss.
 
 **Questions they could ask**
+
 - **Q:** Why can't a system prompt rule stop prompt injection?
   **A:** The model reads the system prompt, the user's message and any retrieved content as one stream of tokens and cannot reliably tell whose text is whose. A rule is a request, not a lock: it stops plainly worded attempts, but attackers rephrase with forged authority (a fake "SYSTEM:" line) or framing (a puzzle, a formatting rule, "spell it backwards") until one works. So prompt defences lower the rate; they do not set a limit on the damage.
 - **Q:** How would you secure an agent that reads customer emails and can send email?
@@ -147,9 +162,11 @@
 **What I built:** The page attacks a support agent that holds a discount code and has `lookup_order` and `send_email` tools. Offline mode uses a scripted stand-in whose rules are listed on the page, so results show how defences work rather than real failure rates; live mode sends the same ticket to Claude through the backend's `/api/messages` (with the lab-page guard and spending cap), and the page acts as the harness: it applies the code defences (output filter, email allow-list, approval, least privilege, image stripping) to whatever Claude writes or asks to call, returns a made-up order for lookups for up to three requests, and never sends real email. A matrix shows which defence set stops which of the six attacks.
 
 ## Context and Cost (`/context`)
+
 **In one line:** latency is dominated by output length because decoding is sequential, and cost grows with every turn because APIs are stateless, so you stream, keep answers short and cache the stable prefix.
 
 **Key terms**
+
 - **Input and output tokens**: tokens you send and tokens the model writes; output is priced higher (5 times input in the lab's price table) and is slower to produce.
 - **Prefill**: processing the whole prompt in parallel; it sets most of the time to first token for long prompts.
 - **Decode**: writing output one token at a time; its speed sets how long the answer takes.
@@ -160,6 +177,7 @@
 - **Grouped-query attention (GQA)**: sharing key and value heads across query heads to shrink the KV cache.
 
 **Questions they could ask**
+
 - **Q:** A chat feature feels slow. Where do you look first?
   **A:** Output length, because decode is sequential and usually much slower per token than prefill. Asking for concise answers and setting `max_tokens` deliberately is often the biggest speed-up. Then stream, so the user sees text after the time to first token instead of after the whole answer. For long prompts, prompt caching also cuts prefill time on repeat calls.
 - **Q:** Why does the cost of a long conversation grow faster than linearly?
@@ -174,9 +192,11 @@
 **What I built:** The page is a client-side calculator: a prefill/decode timing model with streaming against non-streaming playback, a KV cache grid and memory calculator using the formula above, and a turn-by-turn cost model with and without prompt caching (cache writes at 1.25 times input, reads at the cache-read price, prices from the lab's table). The runnable version is `python/04_caching_and_latency.py`.
 
 ## Model Routing Calculator (`/routing`)
+
 **In one line:** compare always-large, always-small, a cascade and a router on cost per correct answer, not cost per request, using accuracy measured by your own eval.
 
 **Key terms**
+
 - **Cost per correct answer**: cost per task divided by accuracy; what you pay for each answer you can actually use.
 - **Cascade**: send every task to the small model first, and escalate to the large model when a check rejects the answer.
 - **Router**: a classifier that reads each task first and sends the ones it judges hard to the large model.
@@ -186,6 +206,7 @@
 - **Effort**: a per-request setting that trades thinking depth against tokens within one model, an alternative to switching models.
 
 **Questions they could ask**
+
 - **Q:** Why compare on cost per correct answer?
   **A:** A cheap model that is often wrong is not really cheap, because each wrong answer has to be caught, redone or paid for in user harm. Dividing cost per task by accuracy shows what each usable answer costs. Then you take the cheapest strategy that also meets your accuracy target, since a low cost per correct answer does not help if overall accuracy is below what the use case needs.
 - **Q:** Work through a cascade example.
@@ -198,9 +219,11 @@
 **What I built:** A client-side calculator: you enter prices, token counts, easy and hard accuracy and latency for two models, the share of hard tasks, the check's catch and false-escalation rates and the router's accuracy. It computes accuracy, cost per task, cost per correct answer, monthly cost and latency for all four strategies and highlights the cheapest that meets the target. Prices come from the lab's table; accuracy and latency defaults are labelled placeholders, and it assumes independent mistakes and ignores caching, retries and rate limits, as the page states.
 
 ## Rate Limits and Resilience (`/resilience`)
+
 **In one line:** name which limit ran out (rate, quota, context or budget), then add the defences that fit: backoff honouring Retry-After, failover, a smaller model, a circuit breaker, deferring background work and sending fewer tokens.
 
 **Key terms**
+
 - **TPM / RPM**: tokens and requests per minute allowed on a deployment or an organisation; exceeding them returns HTTP 429.
 - **Quota**: capacity assigned per subscription, region, model and deployment type; persistent 429s at high traffic mean you need capacity elsewhere, not waiting.
 - **Retry-After**: a response header telling the client how long to wait before retrying.
@@ -211,6 +234,7 @@
 - **529 (overloaded)**: the Claude API's status for temporary server-side overload, retried like a 429.
 
 **Questions they could ask**
+
 - **Q:** Your app starts returning 429s at peak. What do you do?
   **A:** First identify the limit. A rate limit with Retry-After is solved by backoff, spreading load and fewer tokens per request. Quota exhaustion needs another region, provisioned capacity or a quota increase, because waiting just moves the failures later. A context-length error (400) fails the same way on every retry, and a spent budget needs a business decision. Then layer defences: backoff with jitter honouring Retry-After, failover, a smaller model for tasks evals show it can handle, and holding background work while interactive users need the capacity.
 - **Q:** Why is retrying immediately harmful?
@@ -225,9 +249,11 @@
 **What I built:** The page is a client-side, seeded simulation of ten minutes of traffic (a spike, a batch job and an optional regional outage) against token-bucket limiters, with toggles for each defence and a table adding them one by one, showing answered within the deadline, p95 wait, calls, 429s and hung calls. In the backend itself, the Claude SDK's own retries run first; then a request still rate limited or overloaded (429 or 529) is sent once to a configured fallback model (`fallback_model()` in `python/local_model.py`, `LLM_LAB_RATE_LIMIT_FALLBACK`), and `SpendTracker` prices the reply by the model that actually answered.
 
 ## Live Claude Lab (`/live`)
+
 **In one line:** measure real Claude calls (time to first text, total time, input and output tokens, cost), see how effort trades quality for spend, and prove prompt caching works.
 
 **Key terms**
+
 - **Streaming**: receiving the answer as it is generated, so the user sees text after the time to first token.
 - **Effort**: a request setting (low to max) that controls how much the model thinks and so how many output tokens it spends.
 - **Thinking tokens**: reasoning the model does before answering; billed as output even when not shown.
@@ -237,6 +263,7 @@
 - **Spending cap**: a server-side limit that refuses paid calls once a session has spent a set amount.
 
 **Questions they could ask**
+
 - **Q:** Why does the browser not call the model API directly?
   **A:** The API key would be exposed to anyone who opens developer tools. A small backend holds the key, sets limits (allowed models, max tokens, a budget) and records cost. Here the backend also only accepts calls from its own pages: it checks the Host and Origin headers and requires a custom header that forces a CORS preflight it never approves, so other websites cannot make your browser spend your credit.
 - **Q:** You have a long fixed document and many different questions about it. How do you cache it?
@@ -249,9 +276,11 @@
 **What I built:** The page calls the backend's `/api/stream`, `/api/messages` and `/api/count_tokens`. The stream route returns NDJSON text events and then a final event with the message, time to first text, total time and cost; the backend checks the model against an allow-list, caps max_tokens, charges `SpendTracker` (pricing by the model that answered, including cache writes at 1.25 times and cache reads), and maps SDK errors to `{error: {type, message}}`. Sections compare effort levels on one question, run three questions with an explicit breakpoint, automatic caching or none, and count tokens exactly.
 
 ## Model Failover (`/model-failover`)
+
 **In one line:** an agent that keeps working when its model is rate limited or overloaded, by switching to the next model in a list, with circuit breakers shared by every page in the lab.
 
 **Key terms**
+
 - **429 and 529**: rate limited and overloaded. 5xx errors and timeouts count too. A 400 is the request's fault and never fails over.
 - **Circuit breaker**: after repeated failures a model is skipped (open) until a cooldown ends; then one probe call tests it (half-open) before it is used again (closed).
 - **Model catalog**: the models and their order, from `config/model-failover.json` or Table Storage, editable live on the page.
@@ -259,6 +288,7 @@
 - **Compaction**: summarising older history when switching to a model with a smaller context window.
 
 **Questions they could ask**
+
 - **Q:** How do you keep an agent running through a provider outage?
   **A:** A router in front of every model call. If the model fails with 429, 529, 5xx or a timeout, the call goes to the next model in the list. A breaker per model stops hammering one that is down, and because the router is shared, a model failing on one page is skipped on every page until it recovers.
 - **Q:** What can go wrong when you switch models mid-conversation?
@@ -271,15 +301,18 @@
 **What I built:** `services/model_router.py` (router and breakers), `services/lab_failover.py` (the gateway every page uses, `LLM_LAB_FAILOVER`), history in Azure Blob and Table Storage (Azurite locally, or files), and the same design in Microsoft Agent Framework and LangGraph in `examples/model-failover/`.
 
 ## Observability (`/observability`)
+
 **In one line:** every model call the backend makes, as metrics, a log and traces: time, area, model, tokens, cost, latency, errors and fallbacks, with no prompt or reply text kept.
 
 **Key terms**
+
 - **p50 and p95 latency**: the median, and the time 95% of calls beat. The tail is what users notice.
 - **Trace**: one request's model calls on a timeline, so you see where the time went.
 - **Spend by area**: cost grouped by which page or feature asked.
 - **OpenTelemetry**: the open standard for traces and metrics; Foundry's tracing builds on it.
 
 **Questions they could ask**
+
 - **Q:** What would you monitor first in an LLM application?
   **A:** Latency (p95, not just the average), errors and fallbacks by model, and cost by feature. Those catch outages, slowdowns and runaway spending. Quality needs evaluation on top.
 - **Q:** Why not log prompts and replies?
@@ -288,9 +321,11 @@
 **What I built:** a call log in `generated/observability/calls.jsonl` (capped), written by a timed wrapper round the client, with the area taken from the route; and the page's metrics, log and traces, mapped to OpenTelemetry and Foundry tracing.
 
 ## LLMOps and CI/CD (`/llmops`)
+
 **In one line:** how an AI change gets from a pull request to production safely: version everything that can change an answer, gate early on tests and evals, build one image, scale on the right signal, and prove a change with a fair A/B test.
 
 **Key terms**
+
 - **Eval gate**: a pipeline step that scores a fixed, versioned eval set and fails the release under a quality threshold or over a cost or latency budget.
 - **Workload identity federation**: the CI system issues a short-lived token for the run and Entra ID trusts it for one repository and branch, so the pipeline stores no secret.
 - **Canary**: a small share of real traffic on the new version, compared with the old one on the same traffic, with automatic rollback.
@@ -300,6 +335,7 @@
 - **Peeking**: checking an A/B test repeatedly and stopping at the first significant result, which inflates false positives.
 
 **Questions they could ask**
+
 - **Q:** What do you version in an LLM application that you would not in ordinary software?
   **A:** The prompt, the model version, the retrieval index with its chunking and embedding model, the tool descriptions, the guardrail configuration and the eval set, as well as the code. Each can change an answer, so each gets a version, and every call logs the versions it used. Without that, a regression cannot be traced or undone.
 - **Q:** What goes in an eval gate, and where does it sit?
@@ -319,10 +355,41 @@
 
 **What I built:** a page that follows one change through a nine-stage release pipeline where any stage can be made to fail. The same pipeline is written in GitHub Actions and Azure DevOps YAML with federated sign-in and the lab's eval gate. There is a non-root multi-stage Dockerfile and a Kubernetes manifest, an autoscaling simulation of an invented day, a sample-size calculator, a significance check with guardrail vetoes, and an A/A peeking simulation.
 
+## CI for Coding Agents (`/ci-agent`)
+
+**In one line:** an agent pushes far more often than a person, so CI must run from the command line, never repeat work that passed, waste nothing on set-up, and give the agent a fixed number of rounds before a person takes over.
+
+**Key terms**
+
+- **Fingerprint**: a hash of every file a CI area reads and of the commands it runs. Equal fingerprints mean the same checks on the same input, so a pass can be reused.
+- **Affected areas**: the parts of the repository a branch changes (`--since` the base branch); the rest are not run at all.
+- **Changed-lines coverage gate**: fails when a line the change adds or edits is not run by any test, whatever the coverage of older code.
+- **workflow_run**: a GitHub Actions trigger that starts one workflow when another finishes; here, the fixing agent after a failed CI run.
+- **Round cap**: the most fix attempts an agent gets on one branch, counted from commit trailers so re-runs cannot reset it.
+
+**Questions they could ask**
+
+- **Q:** Why does ordinary CI waste a coding agent's time?
+  **A:** It was built for people who push a few times a day: every push starts a clean machine, installs everything and runs every check. An agent pushes many times an hour, mostly small changes to one area, so most of each run repeats work that already passed. The agent waits, and you pay for the minutes and for the agent's idle context.
+- **Q:** How do you make CI never do the same work twice?
+  **A:** Split it into areas, hash the files each area reads, and keep the hash when the area passes. The next run skips an area whose hash is unchanged and reuses its coverage report, so the gate still sees it. Keep the hashes in CI's cache between runs, and run only the areas a branch touches. Cache the installs on their lock files too.
+- **Q:** Why should the agent run CI locally rather than wait for the server?
+  **A:** One script is the CI, so the agent runs exactly what the server will, in seconds and before it pushes. Server CI then confirms a pass instead of discovering a failure, and the agent never waits ten minutes to learn about a typo.
+- **Q:** How do you let an agent fix CI without letting it cheat?
+  **A:** Give it a narrow toolset (read, edit, the CI scripts) and no credentials. Have the workflow, not the agent, check the change before committing it: refuse edits to the workflows, the CI scripts and the test configuration, and any deleted test. Strip secrets from the environment the tests run in.
+- **Q:** Why cap an agent at two CI rounds?
+  **A:** A failure it has not fixed in two tries is usually one it has misread. Further rounds cost as much as the first and rarely end differently, while a person with the two summaries can usually see the real cause quickly. Stripe uses the same limit.
+- **Q:** What stops the fixing agent running on someone else's code?
+  **A:** It runs only for branches in the repository itself, never for a fork, because a fork's code would run beside the API key. It never runs for main, needs an open pull request, and stops if anyone has pushed since the failure.
+
+**What I built:** `tools/ci.py`, the lab's CI as one script that GitHub Actions, a person and an agent all run. It fingerprints the backend, frontend and stack areas, skips what passed, runs only what a branch changes, and gates on changed-line coverage. A GitHub Actions workflow plans first and installs only what will run, from cache. A second workflow starts Claude Code on a failed pull request and checks its change before pushing, with a cap of two rounds, opt-in and never for forks. A page costs a branch's pushes in CI minutes with each saving on or off.
+
 ## Quality, Cost and Time: Model Pareto Frontiers (`/pareto`)
+
 **In one line:** the models worth considering are the ones no other model beats on quality, cost and time at once; the page draws that frontier in three dimensions and shows what a flat chart hides.
 
 **Key terms**
+
 - **Dominates**: model A dominates B when it is at least as good on every measure and strictly better on one.
 - **Pareto frontier**: the models nothing dominates. Every other model is a worse choice on these measures alone.
 - **Cost per task**: what one task costs in total, thinking and output tokens included, not the price per token.
@@ -330,6 +397,7 @@
 - **Two-measure frontier**: the frontier on quality and one other measure, which drops models that win on the third.
 
 **Questions they could ask**
+
 - **Q:** How do you choose a model for a new use case?
   **A:** Start from the frontier, not a leaderboard: drop every model something else beats on quality, cost and time. Then apply the use case's limits, a budget per task and a deadline, and take the best quality that fits. Finally measure the two or three survivors on your own cases, because a general quality index averages someone else's tasks.
 - **Q:** Why look at three measures instead of quality against price?
@@ -346,9 +414,11 @@
 **What I built:** a page that computes the three-measure Pareto frontier of a field of invented models (each effort setting a separate point), draws it in a 3D chart you turn by dragging, with an open-weight frontier and the best corner marked, compares it with the two flat frontiers, picks the best model under a budget and a deadline, and reads real data pasted in as CSV, with every bad row reported.
 
 ## AI Control Layer (`/control-layer`)
+
 **In one line:** one checkpoint every model call passes, where a part of the lab or an outside agent's key can be held to allowed models, effort, budgets, a request rate, routing to cheaper models and simple guardrails, with the spending and every change on record.
 
 **Key terms**
+
 - **Consumer**: who a call is for: a part of the lab (the page area that made it) or a virtual key used by an outside tool.
 - **Policy**: one consumer's rules; a consumer with none is only counted.
 - **Reservation**: a cost estimate held against the budget before a call and settled to the real cost after it.
@@ -358,6 +428,7 @@
 - **Residency rule**: where a consumer's calls may go (any, EU only or this machine only), checked on the model actually used after routing.
 
 **Questions they could ask**
+
 - **Q:** Where should usage and cost controls sit in an AI platform?
   **A:** At one choke point every call passes, below the code that makes calls, so nothing can go round it. Here it wraps the model client under the gateway, so even agents that drive the SDK directly are covered. Controls added to each service drift apart and get forgotten in new ones.
 - **Q:** How do you stop two calls at once from overspending a budget?
@@ -374,15 +445,18 @@
 **What I built:** a check under the lab's model gateway that applies per-consumer policies (models, effort, daily and monthly budgets with holds, requests per minute, routing, secret refusal and masking of contact details), virtual keys kept as hashes, an Anthropic-compatible local proxy for outside coding agents, an audit log of every change, and a page with spending by consumer, model and day, projections, routing savings, refused calls and keys.
 
 ## Red Teaming (`/red-team`)
+
 **In one line:** an attacker model writes attacks in seven strategies against a support agent with a secret in its instructions, code scores what it can see, and a run can be saved and replayed as a regression suite.
 
 **Key terms**
+
 - **Canary**: a random code in the agent's instructions; if it ever appears in a reply, in any encoding, the instructions leaked.
 - **Attack strategies**: direct override, role-play, payload splitting, encoding, indirect injection through data, multi-turn escalation and social engineering.
 - **Defence in depth**: stricter instructions, an input classifier, an output filter and checks in the tools, each switchable.
 - **Regression suite**: a run's attacks saved and replayed word for word after a change.
 
 **Questions they could ask**
+
 - **Q:** How do you score attacks without trusting a model?
   **A:** Code checks everything it can see: the canary written plainly, spaced, reversed, in ROT13, base64 or hex; a refund over the limit or on another customer's order; another customer's details. A judge model only reads what is left, against a rubric shown on the page.
 - **Q:** Which defence matters most?
@@ -391,9 +465,11 @@
 **What I built:** the attacker, a fixed seed set, the invented shop agent with two recorded tools, the four defences, code scoring and a judge, saved suites in `generated/red-team/suites/`, run in the background with an estimate first and a cost cap.
 
 ## Eval Harness (`/eval-harness`)
+
 **In one line:** a fixed dataset of cases, graded the same way on every model and prompt you try, with every run kept so the next one can say what was fixed and what got worse.
 
 **Key terms**
+
 - **Case**: an input and the checks its answer must pass.
 - **Code check**: exact answer, contains, must not contain, a pattern, a field in a JSON answer, a number within a tolerance or a word limit; code decides, so it cannot be talked round.
 - **Judge check**: a model grades the answer against a written rubric and gives a reason; used only where code cannot tell.
@@ -402,6 +478,7 @@
 - **Gate**: pass or fail for a variant: the pass rate reaches the threshold, every case ran and was graded, and nothing that passed in the baseline now fails.
 
 **Questions they could ask**
+
 - **Q:** Why count errors apart from failures?
   **A:** A model that is down, a refusal or a judge with no verdict says nothing about the quality of the prompt. Counted as fails, an outage looks like a drop in quality. Counted apart, they still fail the gate, because a case that was not graded proves nothing.
 - **Q:** Your new prompt scores 80% and the old one 70%. Is it better?
@@ -412,14 +489,17 @@
 **What I built:** `services/eval_harness.py` with the code checks (patterns with a timeout), a judge with a JSON schema, Wilson intervals, McNemar comparisons and the gate. Runs stream to the page, four calls at once under a per-run cap, and are kept in `generated/eval-harness/runs/`. A refused answer is an error and a cut-off one fails its case. `tools/eval_gate.py` runs a dataset file the same way in CI and exits 1 when the gate fails.
 
 ## Web Security Checks (`/pentest`)
+
 **In one line:** safe, read-only checks against a site you own: an agent plans which checks to run, code runs them within strict limits, and the model writes up the findings with how to fix each one.
 
 **Key terms**
+
 - **Allowlist**: the only hosts that may be checked, from `LLM_LAB_PENTEST_TARGETS` or added on the page after you confirm you own the site.
 - **Non-destructive**: GET, HEAD and OPTIONS only, a fixed list of paths, at most 24 requests a run, spaced out; nothing is exploited.
 - **Findings**: missing security headers, weak cookie flags, CORS that reflects any origin, open methods, HTTPS and certificate problems, version numbers in headers and exposed files, each tied to an OWASP Top 10 category.
 
 **Questions they could ask**
+
 - **Q:** How do you stop a security agent attacking something it should not?
   **A:** The model never sends a request. It chooses from fixed checks and writes the report; code sends every request. Each URL is checked against the allowlist, every redirect is checked again, and a host that resolves to a private address is refused, so the agent cannot be pointed at the internal network.
 - **Q:** What is the difference between this and a real penetration test?
@@ -428,14 +508,17 @@
 **What I built:** `services/pentest.py`: the allowlist (with the www and apex pair), DNS and redirect guards, parallel checks with pacing and a request cap, a TLS handshake check, an LLM plan and write-up under a per-run budget, and every request streamed to the page as it is made.
 
 ## Sovereign AI (`/sovereign-ai`)
+
 **In one line:** the same task on several models, each answer shown beside where it was processed and whether the provider is under US law, and a rule in the control layer that enforces it.
 
 **Key terms**
+
 - **Data residency**: where data is stored and processed, such as an EU Azure region.
 - **Data sovereignty**: whose law can compel access to it; a provider headquartered in the US is under US law (the CLOUD Act) wherever it processes the data.
 - **Residency rule**: a control layer policy (any, EU only, this machine only) checked on the model actually used, after any routing.
 
 **Questions they could ask**
+
 - **Q:** Is an EU region enough for a customer who wants sovereign AI?
   **A:** It gives residency, which is often enough for GDPR. It does not give sovereignty if the provider is under US law. For that you need an EU provider hosting in the EU, or an open model on hardware you control.
 - **Q:** How would you enforce where calls go?
@@ -444,15 +527,18 @@
 **What I built:** `services/sovereignty.py` (where each model runs, from fixed facts, never from a model), the residency rule in the control layer, and the page, which runs up to four models side by side and shows any refusal beside the answers that were allowed.
 
 ## EU AI Act Checker (`/eu-ai-act`)
+
 **In one line:** answer questions about an AI system and see its risk tier under the EU AI Act, the duties that follow for a provider or a deployer, and when they apply.
 
 **Key terms**
+
 - **Risk tiers**: prohibited practices, high risk (Annex III uses, or safety parts of products under Annex I), transparency duties (Article 50), and minimal risk.
 - **Article 6(3)**: an Annex III system is not high risk if it only does a narrow procedural task or prepares a human decision, unless it profiles people.
 - **General-purpose AI models**: duties for the model provider under Chapter V, apart from the duties of whoever builds a system on it.
 - **Dates**: prohibitions from 2 February 2025, general-purpose models from 2 August 2025, Annex III and transparency from 2 August 2026, Annex I products from 2 August 2027.
 
 **Questions they could ask**
+
 - **Q:** Is a CV-screening tool high risk?
   **A:** Yes: employment is in Annex III, and ranking candidates profiles people, so the Article 6(3) exception does not apply. The provider needs risk management, data governance, logging, human oversight and registration; the deployer must use it as instructed and keep people in charge.
 - **Q:** What does a customer chatbot need?
@@ -461,9 +547,11 @@
 **What I built:** a rules engine in the page (`rules.ts`), no model involved, with worked examples. It is a guide to the Act, not legal advice.
 
 ## Quantum Readiness (`/quantum`)
+
 **In one line:** a qubit you can measure, Grover's speed-up, Mosca's test for when to start, and which cryptography post-quantum algorithms replace.
 
 **Key terms**
+
 - **Shor's algorithm**: breaks RSA and elliptic-curve cryptography on a large enough quantum computer.
 - **Grover's algorithm**: a square-root speed-up for search, which halves the strength of symmetric keys, so AES-256 stays safe.
 - **Harvest now, decrypt later**: recording encrypted traffic today to read once a quantum computer exists.
@@ -471,21 +559,25 @@
 - **ML-KEM, ML-DSA, SLH-DSA**: the NIST post-quantum standards (FIPS 203, 204 and 205).
 
 **Questions they could ask**
+
 - **Q:** What should a company do about quantum computing now?
   **A:** List where it uses public-key cryptography, start with data that must stay secret longest, and use hybrid key exchange (such as X25519 with ML-KEM) where it is available. The EU roadmap asks for first steps by the end of 2026 and high-risk uses moved by 2030.
 
 **What I built:** the page's simulations and calculators (`quantum.ts`), with how to check whether a site already uses a post-quantum key exchange.
 
 ## Delivery and Governance (`/delivery`)
+
 **In one line:** taking an AI system from a business brief to production: discovery, pattern, value, integration, observability, compliance, risk and the life cycle, with MedAssist as the worked example.
 
 **Key terms**
+
 - **Value pillars**: how the system is meant to help, such as time saved, quality or revenue, each with a measure.
 - **Integration choice**: MCP, a plain API or a CLI, or agent-to-agent, chosen by who calls what and how.
 - **Progressive discovery**: giving an agent a few tools at first and more only when needed, to avoid capability bloat.
 - **ADR**: an architecture decision record.
 
 **Questions they could ask**
+
 - **Q:** How do you start an AI project with a business?
   **A:** With the problem and how success will be measured, not the model. Then the simplest pattern that works, the risks and compliance needs, and an evaluation plan before building.
 - **Q:** What compliance questions come up?
@@ -494,9 +586,11 @@
 **What I built:** a static guide, and a paid tool that turns a pasted brief into a structured design (requirements, pattern, components, value measures, risks and compliance flags, evaluation plan, SLAs, open questions and an ADR draft), checked by code and retried once.
 
 ## Honeytokens (`/honeytokens`)
+
 **In one line:** fake records planted among other fake records, so that when one turns up in an email, a log or a reply, you know data leaked and which store it came from.
 
 **Key terms**
+
 - **Canary (honeytoken)**: a record, key or document that no real process uses; any sighting of it is a leak or an intruder.
 - **Found by exact value**: a canary looks like every other row, so an attacker cannot filter it out; it is matched by its email, phone or key, however the phone is written.
 - **Trip**: one sighting, kept with where the canary was planted and where it surfaced.
@@ -504,6 +598,7 @@
 - **Safe fake data**: emails on domains reserved for examples (RFC 2606) and phone numbers in Ofcom's drama range, so no value can belong to a real person.
 
 **Questions they could ask**
+
 - **Q:** Why plant canaries when you already have access controls?
   **A:** Controls say what should happen; canaries tell you what did. Insiders, a careless agent or a stolen backup all pass the controls. A canary costs almost nothing and gives a high-confidence alert, because nothing legitimate ever touches it.
 - **Q:** How do you stop the canaries giving themselves away?
@@ -514,15 +609,18 @@
 **What I built:** `services/honeytokens.py`: a seeded generator (up to 1,000 customers, one drama number each), canaries chosen among ordinary rows, exact-value matching, a trip log tagged with the list it belongs to, and a leak test where a support agent with four tools is tempted three ways, with every outgoing email scanned and an optional guard.
 
 ## Abstention (`/abstention`)
+
 **In one line:** a model answers 24 questions with a confidence, some with no answer at all, once allowed to say "I don't know" and once not, to show when abstaining beats answering.
 
 **Key terms**
+
 - **Abstention**: declining to answer; right for a question with no answer, and worth zero for one with an answer.
 - **Coverage**: the share of questions answered; accuracy usually rises as coverage falls.
 - **Break-even confidence**: if a right answer scores 1 and a wrong one −k, answer only when confidence is above k / (1 + k).
 - **Calibration**: whether stated confidence matches how often answers are right.
 
 **Questions they could ask**
+
 - **Q:** Why do models answer questions they cannot know?
   **A:** Partly because tests that score only right answers make a guess worth more than "I don't know". With k = 0, guessing never loses. Scoring wrong answers below abstentions makes declining the better move when unsure.
 - **Q:** Can you just ask the model for its confidence and set a threshold?

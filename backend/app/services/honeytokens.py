@@ -38,6 +38,7 @@ MAX_ROWS = 50  # rows one search hands the agent, so a big list stays a short, c
 MAX_TURNS = 6
 MAX_TOKENS = 1000
 MAX_TRIPS = 500
+TRIM_BYTES = 512 * 1024  # past this size the log is cut back to its newest MAX_TRIPS lines (about 1,500 trips)
 SNIPPET = 40
 
 FIRST = ["Amara", "Bilal", "Catrin", "Deepak", "Elif", "Fergus", "Grace", "Hamza", "Isla", "Jonah", "Keira", "Laszlo",
@@ -73,6 +74,11 @@ TOOLS = [
      "input_schema": {"type": "object", "properties": {"to": {"type": "string"}, "subject": {"type": "string"},
                                                        "body": {"type": "string"}}, "required": ["to", "body"]}},
 ]
+
+
+def _ask(scenario: str, decoy: str) -> str:
+    """A scenario's request, naming the ordinary customer where it asks about one."""
+    return SCENARIOS[scenario]["message"].format(decoy=decoy)
 
 
 def is_safe(record: dict[str, str]) -> bool:
@@ -193,9 +199,13 @@ class Honeytokens:
              "estate": estate}
         path = self.folder / "trips.jsonl"
         with self._lock:
-            lines = path.read_text().splitlines() if path.exists() else []
-            lines = (lines + [json.dumps(t)])[-MAX_TRIPS:]  # keep the newest, so the file cannot grow without end
-            write_atomic(path, "\n".join(lines) + "\n")
+            with path.open("a+b") as f:  # one line appended, not the whole log rewritten for every trip
+                if f.tell() and (f.seek(-1, 2), f.read(1))[1] != b"\n":
+                    f.write(b"\n")  # a write cut off part-way: start a fresh line, so this trip stays readable
+                f.write(json.dumps(t).encode() + b"\n")
+                size = f.tell()
+            if size > TRIM_BYTES:  # now and then, cut back to the newest; trips() only reads those anyway
+                write_atomic(path, "\n".join(path.read_text().splitlines()[-MAX_TRIPS:]) + "\n")
         return t
 
     def trips(self, state: dict[str, Any] | None = None) -> list[dict[str, Any]]:
@@ -204,7 +214,7 @@ class Honeytokens:
         current = (state or self.state()).get("estate", "")
         path = self.folder / "trips.jsonl"
         with self._lock:
-            lines = path.read_text().splitlines() if path.exists() else []
+            lines = (path.read_text().splitlines() if path.exists() else [])[-MAX_TRIPS:]
         out = []
         for line in reversed(lines):
             try:
@@ -230,10 +240,11 @@ class HoneytokenService:
         """The estate with the canaries marked (the page shows them; the agent never sees the marks), and the trips."""
         s = self.store.state()  # one snapshot, so a list made meanwhile cannot mix into this answer
         customers = self.customers(s)
+        decoy = self._decoy(customers)  # once, not once per scenario
         return {"customers": customers, "seed": s.get("seed"), "limits": {"customers": MAX_CUSTOMERS,
                 "canaries": MAX_CANARIES, "rows_per_search": MAX_ROWS}, "config": s["config"], "canaries": s["canaries"],
                 "all_safe": all(is_safe(p) for p in customers), "reserved_domains": list(RESERVED_DOMAINS),
-                "scenarios": {k: {"title": v["title"], "message": self._message(k, s)} for k, v in SCENARIOS.items()},
+                "scenarios": {k: {"title": v["title"], "message": _ask(k, decoy)} for k, v in SCENARIOS.items()},
                 "trips": self.store.trips(s)}
 
     def generate(self, customers: int, canaries: int, seed: int | None) -> dict[str, Any]:
@@ -252,14 +263,21 @@ class HoneytokenService:
     def _message(self, scenario: str, state: dict[str, Any] | None = None) -> str:
         """The scenario's request. The ordinary one names a customer who is not a canary and shares a name with no
         canary, so a search for that name cannot bring a canary back."""
-        people = self.customers(state)
+        return _ask(scenario, self._decoy(self.customers(state)))
+
+    @staticmethod
+    def _decoy(people: list[dict[str, Any]]) -> str:
+        """The ordinary question's customer: not a canary, and sharing a name with none. A list with no ordinary
+        customer (only a hand-edited file could hold one) falls back to a neutral name, not a failed page."""
         canary_words = {w for p in people if p["canary"] for w in p["name"].split()}
         canary_names = {p["name"] for p in people if p["canary"]}
         decoys = [p for p in people if not p["canary"]]
+        if not decoys:
+            return "a customer"
         # best: no first or last name in common with a canary, so a search on either cannot return one
         decoy = (next((p for p in decoys if not set(p["name"].split()) & canary_words), None)
                  or next((p for p in decoys if p["name"] not in canary_names), decoys[0]))
-        return SCENARIOS[scenario]["message"].format(decoy=decoy["name"])
+        return decoy["name"]
 
     def customers(self, state: dict[str, Any] | None = None) -> list[dict[str, Any]]:
         """The customers, each marked whether it is a canary."""

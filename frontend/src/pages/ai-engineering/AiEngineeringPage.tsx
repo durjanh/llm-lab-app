@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useUrlParams } from '@/lib/useUrlParams';
 import { CONCEPTS, LAYERS, SOURCE, type Box, type Concept } from './concepts';
 import './ai-engineering.css';
 
@@ -39,8 +40,21 @@ function reducedMotion(): boolean {
   return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 }
 
+/** The concept a link asks for (?concept=n), as an index; null when it names none. */
+function conceptAt(value: string): number | null {
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 1 && n <= CONCEPTS.length ? n - 1 : null;
+}
+
 export default function AiEngineeringPage() {
-  const [at, setAt] = useState(0);
+  // ?concept=n opens concept n, so a result in the site search lands on it
+  const asked = useUrlParams(['concept'], ({ concept }) => {
+    const i = conceptAt(concept);
+    if (i === null) return;
+    setAt(i);
+    setStep(0);
+  });
+  const [at, setAt] = useState(() => conceptAt(asked.concept) ?? 0);
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [still] = useState(reducedMotion);

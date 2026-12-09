@@ -1,0 +1,88 @@
+/* CI for coding agents: the three ideas, the costed pushes and the fixing agent. */
+
+.page-ci-agent .ca-ideas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.page-ci-agent .ca-box {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 12px 16px 14px;
+}
+.page-ci-agent section.ca-box {
+  margin: 16px 0;
+}
+.page-ci-agent .ca-box h2 {
+  margin-top: 0;
+  font-size: 18px;
+}
+.page-ci-agent .ca-sim {
+  margin: 24px 0;
+}
+.page-ci-agent .ca-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  margin: 10px 0;
+}
+.page-ci-agent select {
+  padding: 6px 8px;
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+.page-ci-agent .ca-toggle {
+  cursor: pointer;
+}
+.page-ci-agent .ca-pushes {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+}
+.page-ci-agent .ca-pushes li {
+  margin: 0 0 14px;
+}
+.page-ci-agent .ca-bars {
+  position: relative;
+  height: 22px;
+  margin: 4px 0;
+}
+.page-ci-agent .ca-bar {
+  position: absolute;
+  left: 0;
+  height: 10px;
+  border-radius: 0 4px 4px 0;
+  transition: width 0.3s ease;
+}
+.page-ci-agent .ca-bar-naive {
+  top: 0;
+  background: var(--line2);
+}
+.page-ci-agent .ca-bar-now {
+  top: 12px;
+  background: var(--accent);
+}
+.page-ci-agent .ca-min {
+  position: absolute;
+  right: 0;
+  top: 2px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.page-ci-agent .ca-total {
+  font-size: 17px;
+}
+.page-ci-agent .ca-gates li {
+  margin: 4px 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-ci-agent .ca-bar {
+    transition: none;
+  }
+}

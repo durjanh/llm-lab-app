@@ -1,8 +1,10 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { Go, Router } from '@/testing/router';
+import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import CoursesPage, { isFree, matches, providers, where } from './CoursesPage';
-import { COURSES, type Course } from './courses';
+import { COSTS, COURSES, KINDS, LEVELS, type Course } from './courses';
 import { PAGES } from '../registry';
 
 afterEach(cleanup);
@@ -30,7 +32,7 @@ describe('course data', () => {
     for (const c of COURSES) {
       if (c.kind === 'lab') expect(paths.has(c.url)).toBe(true);
       else expect(c.url).toMatch(/^https:\/\//);
-      for (const [, href] of c.lab ?? []) expect(paths.has(href)).toBe(true);
+      for (const { path } of c.lab ?? []) expect(paths.has(path)).toBe(true);
     }
   });
 
@@ -73,7 +75,7 @@ describe('search and filters', () => {
 
 describe('the page', () => {
   it('groups providers on the left by company, university and the lab', () => {
-    render(<CoursesPage />);
+    render(<CoursesPage />, { wrapper: Router });
     const side = screen.getByRole('navigation', { name: 'Providers' });
     for (const h of ['Companies', 'Universities', 'Community', 'This lab'])
       expect(within(side).getByRole('heading', { name: h })).toBeTruthy();
@@ -81,7 +83,7 @@ describe('the page', () => {
   });
 
   it('shows one provider when picked, and all again when picked twice', () => {
-    render(<CoursesPage />);
+    render(<CoursesPage />, { wrapper: Router });
     const side = screen.getByRole('navigation', { name: 'Providers' });
     const harvard = within(side).getByRole('button', { name: /Harvard University/ });
     fireEvent.click(harvard);
@@ -93,7 +95,7 @@ describe('the page', () => {
   });
 
   it('searches, narrows the counts on the left, and a topic tag searches for that topic', () => {
-    render(<CoursesPage />);
+    render(<CoursesPage />, { wrapper: Router });
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search courses' }), { target: { value: 'mcp' } });
     const n = COURSES.filter((c) => matches(c, 'mcp')).length;
     expect(count()).toBe(`${n} courses`);
@@ -106,7 +108,7 @@ describe('the page', () => {
   });
 
   it('keeps the chosen provider on the left, at 0, when a search leaves it no courses', () => {
-    render(<CoursesPage />);
+    render(<CoursesPage />, { wrapper: Router });
     const side = screen.getByRole('navigation', { name: 'Providers' });
     fireEvent.click(within(side).getByRole('button', { name: /Harvard University/ }));
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search courses' }), { target: { value: 'mcp' } });
@@ -119,7 +121,7 @@ describe('the page', () => {
   });
 
   it('filters by level and free, says when nothing matches, and clears everything', () => {
-    render(<CoursesPage />);
+    render(<CoursesPage />, { wrapper: Router });
     fireEvent.change(screen.getByRole('combobox', { name: 'Level' }), { target: { value: 'advanced' } });
     expect(count()).toBe(`${COURSES.filter((c) => c.level === 'advanced').length} courses`);
     fireEvent.click(screen.getByRole('checkbox', { name: /Free to learn/ }));
@@ -134,14 +136,14 @@ describe('the page', () => {
   });
 
   it('opens outside courses in a new tab and the lab’s own pages in this one, with links to related lab pages', () => {
-    render(<CoursesPage />);
+    render(<CoursesPage />, { wrapper: Router });
     const outside = screen.getByRole('link', { name: 'CME 295: Transformers & Large Language Models' });
     expect(outside.getAttribute('target')).toBe('_blank');
     const own = screen.getByRole('link', { name: 'Machine Learning and AI in 25 Weeks' });
     expect(own.getAttribute('target')).toBeNull();
     const lab = screen.getAllByRole('link', { name: 'The course, lecture by lecture' });
     // the CME 295 site and its YouTube lectures, each linked to the lab's lecture-by-lecture page
-    expect(lab.length).toBe(COURSES.filter((c) => c.lab?.some(([, href]) => href === '/course')).length);
+    expect(lab.length).toBe(COURSES.filter((c) => c.lab?.some((l) => l.path === '/course')).length);
     expect(lab.length).toBeGreaterThan(1);
     expect(lab.every((l) => l.getAttribute('href') === '/course')).toBe(true);
   });
@@ -157,7 +159,7 @@ describe('where a course opens', () => {
   });
 
   it('filters to YouTube, finds every video by searching "youtube", and badges each card', () => {
-    render(<CoursesPage />);
+    render(<CoursesPage />, { wrapper: Router });
     const videos = COURSES.filter((c) => where(c) === 'YouTube');
     expect(videos.length).toBeGreaterThan(20);
     fireEvent.change(screen.getByRole('combobox', { name: 'Where' }), { target: { value: 'YouTube' } });
@@ -172,4 +174,106 @@ describe('where a course opens', () => {
     expect((screen.getByRole('combobox', { name: 'Where' }) as HTMLSelectElement).value).toBe('');
     expect(count()).toBe(`${COURSES.length} courses`);
   });
+});
+
+describe('courses.json', () => {
+  it('holds only fields and values the schema and the page allow', async () => {
+    const data = (await import('./courses.json')).default as { checked: string; courses: Course[] };
+    const schema = (await import('./courses.schema.json')).default;
+    const def = schema.$defs.course;
+    // the schema and the code list the same choices, so the editor and the page never disagree
+    expect(def.properties.kind.enum).toEqual([...KINDS]);
+    expect(def.properties.level.enum).toEqual([...LEVELS]);
+    expect(def.properties.cost.enum).toEqual([...COSTS]);
+    expect(data.checked).toMatch(/^\d{1,2} [A-Z][a-z]+ \d{4}$/);
+    // found in review: NVIDIA's catalogue gave two courses one address; a link should lead to one course only
+    const urls = data.courses.map((c) => c.url);
+    expect(urls.filter((u, i) => urls.indexOf(u) !== i)).toEqual([]);
+    const allowed = new Set(Object.keys(def.properties));
+    for (const c of data.courses) {
+      const where = `course ${c.id}`;
+      for (const key of def.required) expect(c, where).toHaveProperty(key);
+      expect(
+        Object.keys(c).filter((k) => !allowed.has(k)),
+        where,
+      ).toEqual([]);
+      expect(c.id, where).toMatch(/^[a-z0-9][a-z0-9-]*$/);
+      expect(KINDS, where).toContain(c.kind);
+      expect(LEVELS, where).toContain(c.level);
+      expect(COSTS, where).toContain(c.cost);
+      expect(c.url, where).toMatch(/^(https:\/\/\S+|\/\S*)$/);
+      expect(c.topics.length, where).toBeGreaterThan(0);
+      expect(c.summary.trim().endsWith('.'), where).toBe(true);
+      for (const l of c.lab ?? []) expect(Object.keys(l).sort(), where).toEqual(['label', 'path']);
+    }
+  });
+});
+
+describe('opening the page from the site search', () => {
+  it('starts with the search in ?q=, and a new ?q= clears the filters and shows just that', () => {
+    render(
+      <MemoryRouter initialEntries={['/courses?q=Claude%20101']}>
+        <Go to="/courses?q=Essence%20of%20calculus" />
+        <CoursesPage />
+      </MemoryRouter>,
+    );
+    const box = screen.getByRole('searchbox', { name: 'Search courses' }) as HTMLInputElement;
+    expect(box.value).toBe('Claude 101');
+    expect(screen.getByRole('link', { name: 'Claude 101' })).toBeTruthy();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Level' }), { target: { value: 'advanced' } });
+    fireEvent.click(screen.getByRole('button', { name: 'go' })); // a new search from the nav, on the same page
+    expect(box.value).toBe('Essence of calculus');
+    expect((screen.getByRole('combobox', { name: 'Level' }) as HTMLSelectElement).value).toBe('');
+    expect(screen.getByRole('link', { name: 'Essence of calculus' })).toBeTruthy();
+  });
+});
+
+it('resets the page when the same course is picked again from the site search', () => {
+  // found in review: the same ?q= twice did nothing once the search box or filters had been changed
+  render(
+    <MemoryRouter initialEntries={['/courses?q=Claude%20101']}>
+      <Go to="/courses?q=Claude%20101" />
+      <CoursesPage />
+    </MemoryRouter>,
+  );
+  const box = screen.getByRole('searchbox', { name: 'Search courses' }) as HTMLInputElement;
+  fireEvent.change(box, { target: { value: 'something else' } });
+  fireEvent.click(screen.getByRole('button', { name: 'go' }));
+  expect(box.value).toBe('Claude 101');
+});
+
+it('opens on the one course in ?course=, then shows them all again, and clears the address', () => {
+  // found in review: courses that share a title could not be told apart from the site search, and an old ?q= came
+  // back on every reload
+  function Address() {
+    const l = useLocation();
+    return <span data-testid="address">{l.pathname + l.search}</span>;
+  }
+  const id = 'nvidia-s-fx-15'; // "Building RAG Agents With LLMs", which NVIDIA also runs as a workshop
+  render(
+    <MemoryRouter initialEntries={[`/courses?course=${id}`]}>
+      <Address />
+      <CoursesPage />
+    </MemoryRouter>,
+  );
+  expect(screen.getByTestId('address').textContent).toBe('/courses');
+  expect(screen.getByText(/The course you picked/)).toBeTruthy();
+  expect(screen.getAllByRole('link', { name: 'Building RAG Agents With LLMs' })).toHaveLength(1);
+  fireEvent.click(screen.getByRole('button', { name: 'Show all courses' }));
+  expect(count()).toBe(`${COURSES.length} courses`);
+  cleanup();
+  render(
+    <MemoryRouter initialEntries={[`/courses?course=${id}`]}>
+      <CoursesPage />
+    </MemoryRouter>,
+  );
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search courses' }), { target: { value: 'rag agents' } });
+  expect(screen.getAllByRole('link', { name: 'Building RAG Agents With LLMs' }).length).toBeGreaterThan(1);
+  cleanup();
+  render(
+    <MemoryRouter initialEntries={['/courses?course=no-such-course']}>
+      <CoursesPage />
+    </MemoryRouter>,
+  );
+  expect(count()).toBe(`${COURSES.length} courses`); // an unknown id shows the whole directory
 });

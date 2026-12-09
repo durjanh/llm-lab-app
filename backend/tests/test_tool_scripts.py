@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -65,6 +66,16 @@ def test_help_lists_the_options(fake_bin):
     for script, word in (("coverage.sh", "BASE=HEAD"), ("setup-local.sh", "--no-chat-model")):
         r = run_script(script, "--help", bin_dir=bin_dir)
         assert r.returncode == 0 and word in r.stdout, script
+
+
+def test_local_model_works_on_a_fresh_clone_with_no_env_file(fake_bin, tmp_path):
+    bin_dir, _ = fake_bin
+    (tmp_path / "tools").mkdir()
+    for name in ("local-model.sh", "lib.sh"):
+        shutil.copy(TOOLS / name, tmp_path / "tools" / name)
+    r = subprocess.run(["bash", str(tmp_path / "tools" / "local-model.sh"), "--nope"], capture_output=True, text=True,
+                       env={"PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(tmp_path)}, timeout=60, cwd=tmp_path)
+    assert r.returncode == 1 and "--core" in r.stdout  # the help, not a silent exit on the missing .env
 
 
 def test_setup_local_runs_the_core_step_and_says_when_docker_is_off(fake_bin, tmp_path):
