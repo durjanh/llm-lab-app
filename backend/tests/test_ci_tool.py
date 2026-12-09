@@ -100,28 +100,60 @@ def test_coverage_keeps_the_report_and_reuses_it_when_the_area_is_skipped(repo: 
 
     monkeypatch.setattr(ci.subprocess, "run", fake)
     assert ci.main(["--coverage", "--base", "HEAD", "--report", "app"]) == 0
-    assert (ci.CACHE / "app.coverage.xml").exists() and ci.cached(ci.AREAS["app"])["report"] is True
+    assert (ci.CACHE / "app.coverage.xml").exists() and ci.cached(ci.AREAS["app"], True)["report"] is True
+    assert not ci.plan(["app"], None, False, False)[0].run  # a measured pass counts for the plain checks too
     (repo / "cov" / "app.xml").unlink()
     assert not ci.plan(["app"], None, False, True)[0].run
     assert ci.main(["--coverage", "--base", "HEAD", "app"]) == 0
     assert (repo / "cov" / "app.xml").exists()  # put back from the cache for the gate
     assert "--compare-branch=HEAD" in calls[-1] and "--show-uncovered" in calls[0] and "cov/app.xml" in calls[-1]
-    # a pass without coverage keeps no report, so a coverage run must run the area again
-    (ci.CACHE / "app.json").write_text('{"fingerprint": "%s", "passed_at": 1}' % ci.fingerprint(ci.AREAS["app"], True))
+    # a measured pass whose report was lost must run again, for the gate's sake
+    (ci.CACHE / "app.coverage.json").write_text('{"fingerprint": "%s"}' % ci.fingerprint(ci.AREAS["app"], True))
     assert ci.plan(["app"], None, False, True)[0].why == "no kept coverage report"
 
 
+def test_the_plain_and_measured_checks_keep_separate_passes(repo: Path, monkeypatch) -> None:
+    real = subprocess.run
+    monkeypatch.setattr(ci.subprocess, "run", lambda args, **kw: SimpleNamespace(returncode=0)
+                        if "diff_cover.diff_cover_tool" in args else real(args, **kw))
+    assert ci.main(["app"]) == 0  # the tests, as an agent runs them first
+    assert ci.plan(["app"], None, False, True)[0].why == "never passed here"  # nothing measured yet
+    assert ci.main(["--coverage", "--base", "HEAD", "app"]) == 0  # then the gate
+    assert ci.main(["app"]) == 0 and ci.main(["--coverage", "--base", "HEAD", "app"]) == 0
+    assert [p.run for p in ci.plan(["app"], None, False, False) + ci.plan(["app"], None, False, True)] == [False, False]
+    # an area with no measured steps runs its plain ones under --coverage, rather than nothing
+    assert ci.commands(ci.AREAS["web"], True) == ci.AREAS["web"].steps
+    assert ci.fingerprint(ci.AREAS["web"], True) == ci.fingerprint(ci.AREAS["web"], False)
+
+
+def test_the_gate_never_reads_a_report_this_run_did_not_make_or_keep(repo: Path, monkeypatch) -> None:
+    gated: list[list[str]] = []
+    real = subprocess.run
+    monkeypatch.setattr(ci.subprocess, "run", lambda args, **kw: (gated.append(list(args)), SimpleNamespace(
+        returncode=0))[1] if "diff_cover.diff_cover_tool" in args else real(args, **kw))
+    (repo / "cov").mkdir()
+    (repo / "cov" / "app.xml").write_text("<stale/>")  # from an earlier run, before app's lines moved
+    assert ci.main(["--coverage", "--base", "HEAD", "web"]) == 0
+    assert not any("cov/app.xml" in args for args in gated)  # app was not part of this run
+    (ci.CACHE / "app.coverage.json").write_text('{"fingerprint": "%s", "report": true}' % ci.fingerprint(
+        ci.AREAS["app"], True))  # a pass whose kept report has gone missing
+    assert ci.plan(["app"], None, False, True)[0].why == "no kept coverage report"
+    assert ci.main(["--coverage", "--base", "HEAD", "app"]) == 0
+    assert (repo / "cov" / "app.xml").read_text() == "<r/>"  # made by this run, and the stale one never gated
+
+
 def test_the_gate_fails_on_uncovered_lines_and_passes_with_no_reports(repo: Path, monkeypatch, capsys) -> None:
-    assert ci.gate("HEAD", False) is True and "nothing to gate" in capsys.readouterr().out
+    app = [ci.AREAS["app"]]
+    assert ci.gate("HEAD", False, app) is True and "nothing to gate" in capsys.readouterr().out
     (repo / "cov").mkdir()
     (repo / "cov" / "app.xml").write_text("<r/>")
     real = subprocess.run
     monkeypatch.setattr(ci.subprocess, "run",  # diff-cover finds uncovered lines; git still runs for real
                         lambda args, **kw: SimpleNamespace(returncode=1) if "diff_cover.diff_cover_tool" in args
                         else real(args, **kw))
-    assert ci.gate("HEAD", False) is False
+    assert ci.gate("HEAD", False, app) is False
     (ci.CACHE).mkdir(parents=True)
-    (ci.CACHE / "app.json").write_text('{"fingerprint": "%s", "report": true}' % ci.fingerprint(ci.AREAS["app"], True))
+    (ci.CACHE / "app.coverage.json").write_text('{"fingerprint": "%s", "report": true}' % ci.fingerprint(ci.AREAS["app"], True))
     (ci.CACHE / "app.coverage.xml").write_text("<r/>")
     assert ci.main(["--coverage", "app"]) == 1  # skipped area, failed gate
 
@@ -170,3 +202,22 @@ def test_the_shell_scripts_print_their_help_and_plan() -> None:
         assert "./tools/" + script in out
     out = subprocess.run([str(ROOT / "tools" / "ci.sh"), "--list", "stack"], capture_output=True, text=True, check=True)
     assert out.stdout.startswith("stack")
+
+
+@pytest.mark.parametrize("script, word", [("ci.py", "--since"), ("ci_fix.py", "guard")])
+def test_both_tools_run_as_scripts(script: str, word: str, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+    import runpy
+
+    monkeypatch.setattr("sys.argv", [script, "--help"])
+    with pytest.raises(SystemExit) as done:
+        runpy.run_path(str(ROOT / "tools" / script), run_name="__main__")
+    assert done.value.code == 0 and word in capsys.readouterr().out
+
+
+def test_an_area_that_should_have_measured_but_made_no_report_fails_the_gate(repo: Path, monkeypatch, capsys) -> None:
+    import dataclasses
+
+    silent = dataclasses.replace(ci.AREAS["app"], covered=((sys.executable, "-c", "pass"),))  # writes no report
+    monkeypatch.setitem(ci.AREAS, "app", silent)
+    assert ci.main(["--coverage", "--base", "HEAD", "app"]) == 1
+    assert "No coverage report from: app" in capsys.readouterr().out

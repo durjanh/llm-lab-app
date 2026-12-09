@@ -1,8 +1,10 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
+import { BackendNote } from './BackendNote';
 import { Footer } from './Footer';
 import { Nav } from './Nav';
-import type { PageDef } from '@/pages/registry';
+import { applyPageMeta, markNotFound, pageDescription } from '@/lib/seo';
+import { PAGES, type PageDef } from '@/pages/registry';
 
 /** The nav, the current page, then the footer. Also makes plain links behave like router links. */
 export function Layout() {
@@ -48,17 +50,26 @@ export function Layout() {
   return (
     <>
       <Nav />
+      <BackendNote />
       <Outlet />
       <Footer />
     </>
   );
 }
 
-/** One page: sets the tab title and body class before the page's script starts. */
+/** One page: sets the tab title, its description for search engines and the body class before its script starts. */
 export function PageView({ page }: { page: PageDef }) {
   useLayoutEffect(() => {
-    document.title = page.title;
+    applyPageMeta(document, page, pageDescription(page, {}, PAGES.length));
     document.body.className = page.bodyClass;
+    // The home page cards hold each page's one-line description; they load apart from the first page's code.
+    let current = true;
+    void import('@/pages/index/cards').then(({ CARDS }) => {
+      if (current) applyPageMeta(document, page, pageDescription(page, CARDS, PAGES.length));
+    });
+    return () => {
+      current = false;
+    };
   }, [page]);
   // The page itself never re-renders, so React never touches what its script has drawn.
   const content = useMemo(() => <page.Component />, [page]);
@@ -78,6 +89,7 @@ export function PageView({ page }: { page: PageDef }) {
 export function NotFound() {
   useLayoutEffect(() => {
     document.title = 'Page not found';
+    markNotFound(document); // the host answers every address with the app, so say this one is not a page
     document.body.className = 'lab';
   }, []);
   return (

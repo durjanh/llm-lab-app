@@ -1,13 +1,19 @@
 # A coding agent that fixes a failed CI run on a pull request's branch, at most twice per branch, then hands over.
 #
 # When ci.yml fails on a branch of this repository with an open pull request, Claude Code reads the failed log, runs
-# the same tools/ci.py a person would (it never repeats work that passed), fixes the cause and writes a summary. This
-# workflow, not the agent, checks the change (tools/ci_fix.py guard: no edits to the CI, no deleted tests), commits it
-# with a `CI-Fix-Round: n` trailer, pushes, starts CI again and comments on the pull request.
+# the same tools/ci.py a person would (it never repeats work that passed), fixes the cause and writes a summary.
+#
+# Four jobs, so that nothing the agent touched runs while a write token exists:
+# - check: is there a pull request, has the branch moved on, how many rounds has it had (read-only token);
+# - fix: the agent, with a read-only token and the API key; it ends by saving its change as a patch;
+# - publish: a fresh checkout applies the patch, checks it with the default branch's tools/ci_fix.py (no edits to the
+#   CI, no deleted tests), commits it with a `CI-Fix-Round: n` trailer, pushes, starts CI again and comments;
+# - hand-over: after the last round, says so on the pull request.
 #
 # Off until the repository variable CI_FIX_AGENT is `on` and the secret ANTHROPIC_API_KEY is set. Never for a fork's
-# branch (its code would run beside the secret) and never for main. The agent's tools are only Read, Edit, Write, Glob,
-# Grep and the CI scripts; it cannot push: checkout keeps no credentials, and the push uses the token in a later step.
+# branch and never for main. Who to trust: the branch's own code (its tests) runs beside the API key in the fix job,
+# as in any CI with secrets, which is why only branches of this repository qualify: whoever can push one can already
+# use the repository's secrets.
 name: ci-fix
 
 on:
@@ -15,76 +21,106 @@ on:
     workflows: [ci]
     types: [completed]
 
-permissions:
-  contents: write # push the fix
-  pull-requests: write # comment on the pull request
-  actions: write # read the failed log, and start ci.yml again (a push with this token triggers nothing)
+permissions: {} # each job asks for what it needs
 
 concurrency:
   group: ci-fix-${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: false # never stop an agent half way through a change
 
+env:
+  BRANCH: ${{ github.event.workflow_run.head_branch }}
+  FAILED_SHA: ${{ github.event.workflow_run.head_sha }}
+  DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+
 jobs:
-  fix:
+  check:
     if: >-
       vars.CI_FIX_AGENT == 'on' &&
       github.event.workflow_run.conclusion == 'failure' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.head_branch != github.event.repository.default_branch
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env:
-      BRANCH: ${{ github.event.workflow_run.head_branch }}
-      FAILED_SHA: ${{ github.event.workflow_run.head_sha }}
-      RUN_ID: ${{ github.event.workflow_run.id }}
-      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-      GH_TOKEN: ${{ github.token }}
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+      pr: ${{ steps.check.outputs.pr }}
+      rounds: ${{ steps.check.outputs.rounds }}
+      last: ${{ steps.check.outputs.last }}
+      go: ${{ steps.check.outputs.go }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
-          persist-credentials: false # the agent's commands cannot reach the token
+          persist-credentials: false
 
       - name: Is there anything to fix
         id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          git show "origin/$DEFAULT_BRANCH:tools/ci_fix.py" > "$RUNNER_TEMP/ci_fix.py"
           pr=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
           tip=$(git rev-parse "origin/$BRANCH" 2>/dev/null || true)
           echo "pr=$pr" >> "$GITHUB_OUTPUT"
-          python3 tools/ci_fix.py status --base "origin/$DEFAULT_BRANCH" >> "$GITHUB_OUTPUT"
+          python3 -I "$RUNNER_TEMP/ci_fix.py" --root "$PWD" status --base "origin/$DEFAULT_BRANCH" >> "$GITHUB_OUTPUT"
           if [ -z "$pr" ]; then echo "No open pull request for $BRANCH."; echo "skip=true" >> "$GITHUB_OUTPUT"
           elif [ "$tip" != "$FAILED_SHA" ]; then echo "$BRANCH moved on since this run; its own CI decides."; echo "skip=true" >> "$GITHUB_OUTPUT"
           else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
 
+  hand-over:
+    needs: check
+    if: needs.check.outputs.skip == 'false' && needs.check.outputs.go == 'false' && needs.check.outputs.last == 'fix'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
       - name: Hand over after the last round
-        if: steps.check.outputs.skip == 'false' && steps.check.outputs.go == 'false' && steps.check.outputs.last == 'fix'
         env:
-          PR: ${{ steps.check.outputs.pr }}
-        run: gh pr comment "$PR" --body "**CI fix:** CI still fails after the agent's last round, so it stops here. Over to you."
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ needs.check.outputs.pr }}
+        run: >-
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY"
+          --body "**CI fix:** CI still fails after the agent's last round, so it stops here. Over to you."
+
+  fix:
+    needs: check
+    if: needs.check.outputs.skip == 'false' && needs.check.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read # the failed log
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: The failed log
-        if: steps.check.outputs.skip == 'false' && steps.check.outputs.go == 'true'
         env:
-          ROUND: ${{ steps.check.outputs.rounds }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ROUND: ${{ needs.check.outputs.rounds }}
         run: |
           mkdir -p generated/ci-fix
           gh run view "$RUN_ID" --log-failed > generated/ci-fix/failed.log
           python3 tools/ci_fix.py prompt generated/ci-fix/failed.log --round "$((ROUND + 1))" > generated/ci-fix/prompt.md
 
       - uses: ./.github/actions/setup
-        if: steps.check.outputs.skip == 'false' && steps.check.outputs.go == 'true'
         with:
           node: "true"
 
       - name: The agent fixes it
-        id: agent
-        if: steps.check.outputs.skip == 'false' && steps.check.outputs.go == 'true'
         continue-on-error: true # a run that gives up still gets its summary posted
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           npm install -g @anthropic-ai/claude-code@2.1.339
+          mapfile -t deny < <(python3 tools/ci_fix.py deny)
           claude -p "$(cat generated/ci-fix/prompt.md)" \
             --model claude-sonnet-5-5 \
             --max-budget-usd 3 \
@@ -93,39 +129,82 @@ jobs:
             --no-session-persistence \
             --allowedTools Read Edit Write Glob Grep \
               "Bash(./tools/ci.sh*)" "Bash(./tools/coverage.sh*)" \
-              "Bash(git diff*)" "Bash(git status*)" "Bash(git log*)"
+              "Bash(git diff)" "Bash(git diff --stat)" "Bash(git status)" \
+            --disallowedTools "${deny[@]}"
+
+      - name: Keep the change as a patch
+        if: always()
+        run: |
+          mkdir -p generated/ci-fix
+          git add -A
+          git diff --cached --binary HEAD > generated/ci-fix/change.patch
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ci-fix
+          path: |
+            generated/ci-fix/change.patch
+            generated/ci-fix/summary.md
+          if-no-files-found: ignore
+          retention-days: 7
+
+  publish:
+    needs: [check, fix]
+    if: always() && needs.check.outputs.skip == 'false' && needs.check.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the fix
+      pull-requests: write # comment on the pull request
+      actions: write # start ci.yml again: a push with this token triggers nothing
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ needs.check.outputs.pr }}
+      ROUND: ${{ needs.check.outputs.rounds }}
+    steps:
+      - uses: actions/checkout@v7 # fresh: nothing the agent wrote is here but its patch
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v7
+        continue-on-error: true # no artifact when the fix job failed before it saved one
+        with:
+          name: ci-fix
+          path: ${{ runner.temp }}/ci-fix
 
       - name: Check, commit and push
         id: push
-        if: steps.check.outputs.skip == 'false' && steps.check.outputs.go == 'true'
-        env:
-          ROUND: ${{ steps.check.outputs.rounds }}
         run: |
+          git show "origin/$DEFAULT_BRANCH:tools/ci_fix.py" > "$RUNNER_TEMP/ci_fix.py"
+          fixpy() { python3 -I "$RUNNER_TEMP/ci_fix.py" --root "$PWD" "$@"; }
           round=$((ROUND + 1))
-          echo "round=$round" >> "$GITHUB_OUTPUT"
-          python3 tools/ci_fix.py guard
-          if [ -z "$(git status --porcelain)" ]; then echo "The agent changed nothing."; exit 0; fi
+          patch="$RUNNER_TEMP/ci-fix/change.patch"
+          if [ ! -s "$patch" ]; then echo "The agent changed nothing."; exit 0; fi
+          git apply --index "$patch"
+          fixpy guard
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -q -m "fix(ci): make CI pass, round $round" -m "$(cat generated/ci-fix/summary.md 2>/dev/null)" \
-            --trailer "CI-Fix-Round: $round"
+          git -c core.hooksPath=/dev/null commit -q -m "fix(ci): make CI pass, round $round" --trailer "CI-Fix-Round: $round"
           # Not forced: if a person pushed meanwhile, this fails and their push's CI decides.
           git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$BRANCH"
           echo "pushed=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           gh workflow run ci.yml --ref "$BRANCH"
 
       - name: Say what happened
-        if: always() && steps.check.outputs.skip == 'false' && steps.check.outputs.go == 'true'
+        if: always()
         env:
-          PR: ${{ steps.check.outputs.pr }}
-          ROUND: ${{ steps.check.outputs.rounds }}
           PUSHED: ${{ steps.push.outputs.pushed }}
           PUSH_OUTCOME: ${{ steps.push.outcome }}
         run: |
-          python3 tools/ci_fix.py comment --round "$((ROUND + 1))" ${PUSHED:+--pushed "$PUSHED"} > generated/ci-fix/comment.md
+          mkdir -p generated/ci-fix
+          cp "$RUNNER_TEMP/ci-fix/summary.md" generated/ci-fix/ 2>/dev/null || true
+          [ -f "$RUNNER_TEMP/ci_fix.py" ] || git show "origin/$DEFAULT_BRANCH:tools/ci_fix.py" > "$RUNNER_TEMP/ci_fix.py"
+          python3 -I "$RUNNER_TEMP/ci_fix.py" --root "$PWD" comment --round "$((ROUND + 1))" ${PUSHED:+--pushed "$PUSHED"} \
+            > "$RUNNER_TEMP/comment.md"
           if [ "$PUSH_OUTCOME" = failure ]; then
             printf '\nThe change was not pushed: see the "Check, commit and push" step of %s/%s/actions/runs/%s.\n' \
-              "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> generated/ci-fix/comment.md
+              "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> "$RUNNER_TEMP/comment.md"
           fi
-          gh pr comment "$PR" --body-file generated/ci-fix/comment.md
+          gh pr comment "$PR" --body-file "$RUNNER_TEMP/comment.md"

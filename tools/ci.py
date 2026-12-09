@@ -88,9 +88,14 @@ def files(area: Area) -> list[str]:
     return sorted(f for f in set(found) if not f.startswith(area.skip) and (ROOT / f).is_file())
 
 
+def commands(area: Area, coverage: bool) -> tuple[tuple[str, ...], ...]:
+    """What the area runs: its measured steps with --coverage, when it has any; otherwise its plain steps."""
+    return area.covered if coverage and area.covered else area.steps
+
+
 def fingerprint(area: Area, coverage: bool) -> str:
     """A hash of the area's files and of what it runs: equal fingerprints mean the same checks on the same input."""
-    steps = [["python" if arg == PY else arg for arg in step] for step in (area.covered if coverage else area.steps)]
+    steps = [["python" if arg == PY else arg for arg in step] for step in commands(area, coverage)]
     h = hashlib.sha256(json.dumps([steps, area.cwd]).encode())  # not the interpreter's path: CI plans with another
     for f in files(area):
         h.update(f.encode() + b"\0" + (ROOT / f).read_bytes() + b"\0")
@@ -107,21 +112,31 @@ def touches(area: Area, changed: set[str]) -> bool:
     return any(f.startswith(area.paths) and not f.startswith(area.skip) for f in changed)
 
 
-def cached(area: Area) -> dict | None:
+def entry(area: Area, coverage: bool) -> Path:
+    """Where a pass is kept: one entry for the plain checks and one for the measured ones, so running one never
+    forgets the other (an agent runs the tests, then the coverage gate)."""
+    return CACHE / f"{area.name}{'.coverage' if coverage and area.covered else ''}.json"
+
+
+def cached(area: Area, coverage: bool = False) -> dict | None:
     try:
-        return json.loads((CACHE / f"{area.name}.json").read_text())
+        return json.loads(entry(area, coverage).read_text())
     except (OSError, ValueError):
         return None
 
 
 def remember(area: Area, fp: str, coverage: bool) -> None:
-    """Keeps a pass, and the coverage report it wrote, so an unchanged area can be skipped next time."""
+    """Keeps a pass, and the coverage report it wrote, so an unchanged area can be skipped next time. A measured pass
+    ran the plain checks too, so it counts for both."""
     CACHE.mkdir(parents=True, exist_ok=True)
-    entry = {"fingerprint": fp, "passed_at": round(time.time())}
-    if coverage and area.report and (ROOT / area.report).exists():
-        shutil.copyfile(ROOT / area.report, CACHE / f"{area.name}.coverage.xml")
-        entry["report"] = True
-    (CACHE / f"{area.name}.json").write_text(json.dumps(entry))
+    now = round(time.time())
+    kept = {"fingerprint": fp, "passed_at": now}
+    if coverage and area.covered:
+        if area.report and (ROOT / area.report).exists():
+            shutil.copyfile(ROOT / area.report, CACHE / f"{area.name}.coverage.xml")
+            kept["report"] = True
+        entry(area, False).write_text(json.dumps({"fingerprint": fingerprint(area, False), "passed_at": now}))
+    entry(area, coverage).write_text(json.dumps(kept))
 
 
 def reuse_report(area: Area) -> None:
@@ -149,10 +164,10 @@ def plan(names: list[str], since: str | None, everything: bool, coverage: bool) 
         if changed is not None and not touches(area, changed):
             continue
         fp = fingerprint(area, coverage)
-        hit = cached(area)
+        hit = cached(area, coverage)
         if everything or not hit or hit.get("fingerprint") != fp:
             out.append(Plan(area, fp, True, "changed since it last passed" if hit else "never passed here"))
-        elif coverage and not hit.get("report"):
+        elif coverage and area.report and not (hit.get("report") and (CACHE / f"{name}.coverage.xml").exists()):
             out.append(Plan(area, fp, True, "no kept coverage report"))
         else:
             out.append(Plan(area, fp, False, "unchanged since it last passed"))
@@ -164,16 +179,16 @@ def run(area: Area, coverage: bool) -> bool:
     env = {k: v for k, v in os.environ.items() if k not in SECRETS} | area.env
     if coverage:
         COVERAGE.mkdir(parents=True, exist_ok=True)  # where the reports and the coverage data file go
-    for step in area.covered if coverage else area.steps:
+    for step in commands(area, coverage):
         print(f"$ ({area.cwd}) {' '.join(step)}", flush=True)
         if subprocess.run(step, cwd=ROOT / area.cwd, env=env).returncode != 0:
             return False
     return True
 
 
-def gate(base: str, show: bool) -> bool:
-    """Every line changed since `base` covered, from the reports the areas wrote or that were kept."""
-    reports = [a.report for a in AREAS.values() if a.report and (ROOT / a.report).exists()]
+def gate(base: str, show: bool, areas: list[Area]) -> bool:
+    """Every line changed since `base` covered, from the reports these areas wrote or that were kept for them."""
+    reports = [a.report for a in areas if a.report and (ROOT / a.report).exists()]
     if not reports:
         print("No coverage reports: nothing to gate.")
         return True
@@ -210,6 +225,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     failed = []
     for p in steps:
+        if args.coverage and p.area.report:  # an old report must never stand in for this run's
+            (ROOT / p.area.report).unlink(missing_ok=True)
         if not p.run:
             if args.coverage:
                 reuse_report(p.area)
@@ -224,7 +241,11 @@ def main(argv: list[str] | None = None) -> int:
     if failed:
         print(f"Failed: {', '.join(failed)}")
         return 1
-    if args.coverage and not gate(args.base, args.report):
+    unmeasured = [p.area.name for p in steps if args.coverage and p.area.report and not (ROOT / p.area.report).exists()]
+    if unmeasured:  # a missing report would let the gate pass lines nobody measured
+        print(f"No coverage report from: {', '.join(unmeasured)}. Run again with --all.")
+        return 1
+    if args.coverage and not gate(args.base, args.report, [p.area for p in steps]):
         return 1
     return 0
 

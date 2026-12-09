@@ -321,7 +321,8 @@ def _check_the_sandbox(folder: Path, tmp_path: Path) -> None:
     agent = C.CodingAgent(None, "claude-haiku-5-5", folder, mode="auto")
     run = lambda cmd: C.bash({"command": cmd}, agent, agent.ctx, "x")  # noqa: E731
     assert run("echo ok > inside.txt && cat inside.txt") == "ok"
-    assert "not permitted" in run(f"echo x > {tmp_path}/outside.txt") and not (tmp_path / "outside.txt").exists()
+    refused = run(f"echo x > {tmp_path}/outside.txt")  # sandbox-exec: not permitted; bubblewrap: a read-only mount
+    assert ("not permitted" in refused or "Read-only file system" in refused) and not (tmp_path / "outside.txt").exists()
     assert "not permitted" in run(f"ls {Path.home()}")
     assert "ANTHROPIC" not in run("env") and run("python -c 'import sys; print(sys.prefix)'").endswith("/project/.venv")
     assert run("git status --short") == "?? inside.txt"  # the project's .venv is ignored
@@ -362,7 +363,8 @@ def test_auto_mode_through_a_session_pool_keeps_the_project_in_step(tmp_path: Pa
         # A second session in the same sandbox has a folder of its own.
         other = C.CodingAgent(None, "claude-haiku-5-5", C.new_project(tmp_path / "other" / "project"), mode="auto")
         seen = C.bash({"command": "ls notes.txt local.txt"}, other, other.ctx, "y")
-        assert "notes.txt: No such file" in seen and "local.txt: No such file" in seen
+        missing = [line for line in seen.splitlines() if "No such file" in line]  # BSD and GNU ls word it differently
+        assert any("notes.txt" in line for line in missing) and any("local.txt" in line for line in missing)
 
         # A hostile reply cannot write outside the project.
         buf = io.BytesIO()

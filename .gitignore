@@ -13,7 +13,7 @@ sites/
 frontend/public/avatars/*.glb
 
 # The case-handling lab's audit log
-casework/
+/casework/
 
 # Per-SDK virtual environments for the SDK comparison
 examples/sdks/*/.venv/

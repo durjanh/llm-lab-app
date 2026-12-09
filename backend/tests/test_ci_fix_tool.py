@@ -85,16 +85,34 @@ def test_guard_refuses_changes_to_the_ci_and_deleted_tests(repo: Path, capsys) -
     assert ".github/workflows/ci.yml: part of the CI" in out and "test_app.py: a deleted test" in out
     assert fix.refused([("??", "tools/ci.py"), ("M", "frontend/src/a.test.tsx"), ("D", "frontend/src/a.test.tsx")]) == [
         "tools/ci.py: part of the CI, which the agent may not change", "frontend/src/a.test.tsx: a deleted test"]
+    for weakened in ("tools/lib.sh", "frontend/tsconfig.json", ".gitignore", "examples/stack/run_all.py"):
+        assert fix.refused([("M", weakened)]), weakened
+
+
+def test_guard_sees_a_test_renamed_away_and_paths_with_spaces(repo: Path, capsys) -> None:
+    (repo / "generated").mkdir()
+    sh("git", "mv", "test_app.py", "kept app.py", cwd=repo)  # staged, so git reports a rename
+    assert ("D", "test_app.py") in fix.changed() and ("A", "kept app.py") in fix.changed()
+    assert fix.main(["guard"]) == 1 and "test_app.py: a deleted test" in capsys.readouterr().out
+
+
+def test_deny_turns_the_protected_paths_into_claude_code_rules(capsys) -> None:
+    assert fix.main(["deny"]) == 0
+    rules = capsys.readouterr().out.splitlines()
+    for rule in ("Edit(./.github/**)", "Write(./tools/ci.py*)", "Edit(./frontend/tsconfig*)", "Write(./.venv/**)",
+                 "Edit(./frontend/node_modules/**)", "Write(./.git/**)"):
+        assert rule in rules
+    assert len(rules) == 2 * len(fix.PROTECTED + fix.INSTALLED)
 
 
 def test_the_comment_says_what_was_pushed_and_carries_the_agents_summary(repo: Path, capsys) -> None:
     fix.main(["comment", "--round", "1"])
     assert capsys.readouterr().out == "**CI fix, round 1 of 2:** no change pushed.\n\nThe agent wrote no summary.\n\n"
     fix.WORK.mkdir(parents=True)
-    (fix.WORK / "summary.md").write_text("A test expected the old price.\n")
+    (fix.WORK / "summary.md").write_text("A test expected the old price. Ask @someone.\n")
     fix.main(["comment", "--round", "2", "--pushed", "abcdef1234567"])
     assert capsys.readouterr().out.startswith("**CI fix, round 2 of 2:** pushed abcdef1 and started CI again.\n\n"
-                                              "A test expected the old price.")
+                                              "A test expected the old price. Ask @\u200bsomeone.")
 
 
 def workflow(name: str) -> dict:
@@ -114,22 +132,43 @@ def test_ci_runs_the_same_script_as_a_person_and_keeps_what_passed() -> None:
     assert [s["with"]["path"] for s in cache] == ["generated/ci-cache"] * 2 and cache[1]["if"] == "always()"
 
 
-def test_the_fixing_agent_is_opt_in_same_repository_capped_and_cannot_push_itself() -> None:
+def test_root_points_the_default_branchs_copy_at_another_checkout(repo: Path, tmp_path: Path, monkeypatch, capsys) -> None:
+    monkeypatch.setattr(fix, "ROOT", tmp_path / "elsewhere")  # as if this file came from another checkout
+    (repo / "generated" / "ci-fix").mkdir(parents=True)
+    (repo / "generated" / "ci-fix" / "summary.md").write_text("Fixed the import.")
+    assert fix.main(["--root", str(repo), "comment", "--round", "1"]) == 0
+    assert "Fixed the import." in capsys.readouterr().out
+    (repo / ".github" / "workflows" / "ci.yml").write_text("name: weaker\n")
+    assert fix.main(["--root", str(repo), "guard"]) == 1
+
+
+def test_the_fixing_agent_is_opt_in_same_repository_capped_and_never_beside_a_write_token() -> None:
     wf = workflow("ci-fix.yml")
     assert wf["on"] == {"workflow_run": {"workflows": ["ci"], "types": ["completed"]}}
-    job = wf["jobs"]["fix"]
+    assert wf["permissions"] == {}  # each job asks for its own
+    jobs = wf["jobs"]
     for rule in ("vars.CI_FIX_AGENT == 'on'", "conclusion == 'failure'",
                  "head_repository.full_name == github.repository", "head_branch != github.event.repository.default_branch"):
-        assert rule in job["if"]
-    steps = {s.get("name", s.get("uses")): s for s in job["steps"]}
-    assert steps["actions/checkout@v4"]["with"]["persist-credentials"] is False
-    agent = steps["The agent fixes it"]
-    assert "--permission-mode dontAsk" in agent["run"] and "--max-budget-usd" in agent["run"]
-    assert "Bash(git push" not in agent["run"] and "GH_TOKEN" not in agent.get("env", {})
-    assert agent["env"]["ANTHROPIC_API_KEY"] == "${{ secrets.ANTHROPIC_API_KEY }}"
-    push = steps["Check, commit and push"]["run"]
-    assert push.index("tools/ci_fix.py guard") < push.index("git push")  # checked before anything leaves
-    assert "--force" not in push and f"--trailer \"{fix.TRAILER}: $round\"" in push
-    assert "gh workflow run ci.yml" in push
-    for step in job["steps"][2:]:  # every step after checkout and the check waits for its answer
-        assert "steps.check.outputs.skip == 'false'" in step.get("if", "")
+        assert rule in jobs["check"]["if"]
+    for name in ("check", "fix"):  # read-only tokens where branch or agent code runs
+        assert set(jobs[name]["permissions"].values()) == {"read"}, name
+    assert jobs["publish"]["permissions"]["contents"] == "write"
+    for job in jobs.values():
+        for step in job["steps"]:
+            if step.get("uses", "").startswith("actions/checkout"):
+                assert step["with"]["persist-credentials"] is False
+
+    fix_steps = {s.get("name", s.get("uses")): s for s in jobs["fix"]["steps"]}
+    agent = fix_steps["The agent fixes it"]["run"]
+    assert "--permission-mode dontAsk" in agent and "--max-budget-usd" in agent
+    assert "tools/ci_fix.py deny" in agent and '--disallowedTools "${deny[@]}"' in agent
+    assert '"Bash(git diff)"' in agent and "Bash(git diff*)" not in agent  # no --output to write files with
+    assert "git push" not in agent
+    assert "git diff --cached --binary HEAD" in fix_steps["Keep the change as a patch"]["run"]
+
+    publish = {s.get("name", s.get("uses")): s for s in jobs["publish"]["steps"]}["Check, commit and push"]["run"]
+    assert 'git show "origin/$DEFAULT_BRANCH:tools/ci_fix.py"' in publish  # the checker comes from main, not the patch
+    assert publish.index("git apply --index") < publish.index("fixpy guard") < publish.index("git push")
+    assert "python3 -I" in publish and "core.hooksPath=/dev/null" in publish
+    assert "--force" not in publish and f'--trailer "{fix.TRAILER}: $round"' in publish
+    assert "gh workflow run ci.yml" in publish

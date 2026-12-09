@@ -192,15 +192,18 @@ export default function CiAgentPage() {
         <h3>What keeps it safe</h3>
         <ul>
           <li>
-            Its tools are Read, Edit, Write, search and the CI scripts. It cannot push: the checkout keeps no
-            credentials, and the push happens in a later step.
+            The agent runs in a job whose GitHub token can only read. Its tools are Read, Edit, Write, search and the CI
+            scripts, and it cannot write the CI, git&apos;s own files or the installed packages. Its change leaves the
+            job as a patch: a separate job applies it to a fresh checkout and checks it with the main branch&apos;s copy
+            of the checker, and only that job can push.
           </li>
           <li>
             <code>tools/ci_fix.py guard</code> refuses a change to the CI itself (the workflows, the CI scripts, the
             test and build config) and a deleted test, so the agent cannot make CI pass by weakening it.
           </li>
           <li>
-            The checks never see the API key or the GitHub token: the CI script drops them before running any test.
+            The CI script drops the API key from the environment the tests run in. The branch&apos;s own code still runs
+            on the same machine as the key, as in any CI with secrets, which is why forks never qualify.
           </li>
           <li>A spending cap on each run, and the push is never forced: if a person pushed meanwhile, theirs wins.</li>
         </ul>

@@ -2,7 +2,7 @@
 
 Hands-on pages that show how large language models and the systems around them work, each ending with the engineering decisions it should change. Every page runs real models or real arithmetic in your browser. A FastAPI backend adds live Claude calls.
 
-**Try it: [green-island-01783800f.8.azurestaticapps.net](https://green-island-01783800f.8.azurestaticapps.net)**
+**Try it: [llm-lab.app](https://llm-lab.app)**
 
 **Only the frontend is hosted there; the backend is not.** Pages that run in your browser work as they do here. Anything that calls a model, a database or Azure (marked "Needs the backend" in [the labs table](#the-labs)) only works when you run the lab on your own machine, as [Start](#start) describes.
 
@@ -702,6 +702,10 @@ Live features otherwise use Claude Haiku 5.5 by default, where each action costs
 ## Sharing
 
 `npm run build` produces static files in `frontend/dist/`. The labs that need no backend work from any static host that sends every path to `index.html`. The live features and the full GPT-2 explainer need the backend.
+
+The public copy is at [llm-lab.app](https://llm-lab.app) (`tools/deploy-frontend.sh`). The build also writes what search engines and AI crawlers read, all from the page registry and the home page cards (`frontend/src/lib/seo.ts`): the description, canonical address and structured data in `index.html`, `sitemap.xml`, `robots.txt` and `llms.txt`. Each page sets its own title and description as it opens. To move the site to another address, change `SITE_URL` there.
+
+When a page cannot reach the backend, a note under the nav says so: on the public site, that the backend is left out on purpose and how to run the lab locally (with a free local model if you have no API key); on your own machine, how to start it. A call that never reached the backend reports that, rather than a bare HTTP error. The footer shows the deployed version (`v20261209.1`: the date, then which deploy of that day).
 
 Prices and model facts on the pages reflect Anthropic's documentation as of October 2026. Check the pricing page before relying on them.
 

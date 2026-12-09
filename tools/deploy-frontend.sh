@@ -3,7 +3,11 @@
 # backend is not hosted, so anything that calls a model, a database or Azure needs the lab running locally.
 #
 #   ./tools/deploy-frontend.sh              build frontend/dist and deploy it to production
-#   ./tools/deploy-frontend.sh --no-build   deploy the frontend/dist that is already built
+#   ./tools/deploy-frontend.sh --no-build   deploy the frontend/dist that is already built (it keeps its version)
+#
+# Each build gets a version, shown in the footer: the date and which deploy of that day it is (v20261209.1, then .2).
+# The count comes from the live site's version.json, so it is right whichever machine deploys, and a deploy that
+# failed takes no number.
 #
 # It signs in with your Azure CLI login (az login) and fetches the site's deployment token for this one run; the
 # token is never printed or saved. Set SWA_NAME, SWA_GROUP or SWA_SUBSCRIPTION to deploy somewhere else; without
@@ -20,10 +24,26 @@ SUB_ARGS=()
 
 case "${1:-}" in
   -h|--help) usage; exit 0 ;;
-  --no-build) ;;
-  "") (cd frontend && npm run build) ;;
+  --no-build|"") ;;
   *) usage; exit 1 ;;
 esac
+
+# The site's address: its custom domain once Azure has validated it (the shortest, so llm-lab.app before www), else
+# Azure's own.
+host=$(az staticwebapp hostname list -n "$NAME" -g "$GROUP" ${SUB_ARGS[@]+"${SUB_ARGS[@]}"} \
+  --query "sort_by([?status=='Ready'], &length(name))[0].name" -o tsv 2>/dev/null || true)
+[ -n "$host" ] || host=$(az staticwebapp show -n "$NAME" -g "$GROUP" ${SUB_ARGS[@]+"${SUB_ARGS[@]}"} --query defaultHostname -o tsv)
+
+if [ -z "${1:-}" ]; then
+  today=$(date +%Y%m%d)
+  live=$(curl -fsS --max-time 10 "https://$host/version.json?at=$(date +%s)" 2>/dev/null \
+    | sed -n 's/.*"version": *"v\([0-9]*\.[0-9]*\)".*/\1/p' || true)
+  if [ "${live%%.*}" = "$today" ]; then n=$((${live#*.} + 1)); else n=1; fi
+  VERSION="v$today.$n"
+  echo "Building $VERSION (the live site is ${live:+v}${live:-not versioned yet})..."
+  (cd frontend && VITE_LAB_VERSION="$VERSION" npm run build)
+  printf '{"version": "%s"}\n' "$VERSION" > frontend/dist/version.json
+fi
 [ -f frontend/dist/index.html ] || { echo "No frontend/dist yet: run it without --no-build." >&2; exit 1; }
 
 echo "Deploying frontend/dist ($(du -sh frontend/dist | cut -f1)) to $NAME in $GROUP ($(az account show ${SUB_ARGS[@]+"${SUB_ARGS[@]}"} --query name -o tsv))..."
@@ -33,5 +53,4 @@ token=$(az staticwebapp secrets list -n "$NAME" -g "$GROUP" ${SUB_ARGS[@]+"${SUB
 }
 SWA_CLI_DEPLOYMENT_TOKEN="$token" npx --yes @azure/static-web-apps-cli@2.0.2 deploy ./frontend/dist \
   --env production --no-use-keychain 2>&1 | grep -iv token
-host=$(az staticwebapp show -n "$NAME" -g "$GROUP" ${SUB_ARGS[@]+"${SUB_ARGS[@]}"} --query defaultHostname -o tsv)
-echo "Live: https://$host"
+echo "Live: https://$host${VERSION:+ ($VERSION)}"

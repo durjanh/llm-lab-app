@@ -100,3 +100,55 @@ def test_medical_pulls_medgemma_and_checks_it_answers(fake_bin):
     assert "docker model pull ai/med-test" in calls and '"model": "ai/med-test"' in calls
     assert "local-model.sh --medical" in (TOOLS / "setup-local.sh").read_text()
     assert "--medical" in run_script("local-model.sh", "--nope", bin_dir=bin_dir).stdout
+
+
+@pytest.mark.parametrize("args, domain, live, shown", [
+    ((), "llm-lab.app", "TODAY.2", "https://llm-lab.app (vTODAY.3)"),  # the third deploy today
+    ((), "llm-lab.app", "20200101.4", "https://llm-lab.app (vTODAY.1)"),  # the first today
+    (("--no-build",), "", "", "https://green-island.example.net"),  # an existing build keeps its version
+])
+def test_deploy_frontend_versions_the_build_and_names_the_live_address(tmp_path, args, domain, live, shown):
+    """The version counts today's deploys from the live site's version.json; the deploy token goes to the CLI in its
+    environment, never as an argument or in the output; the address shown is the custom domain once Azure has
+    validated one, otherwise Azure's own."""
+    import time
+
+    today = time.strftime("%Y%m%d")
+    live, shown = live.replace("TODAY", today), shown.replace("TODAY", today)
+    for name in ("deploy-frontend.sh", "lib.sh"):
+        (tmp_path / "tools").mkdir(exist_ok=True)
+        shutil.copy(TOOLS / name, tmp_path / "tools" / name)
+    (tmp_path / "frontend" / "dist").mkdir(parents=True)
+    (tmp_path / "frontend" / "dist" / "index.html").write_text("<!doctype html>")
+    bin_dir, log = tmp_path / "bin", tmp_path / "calls.log"
+    bin_dir.mkdir()
+    (bin_dir / "az").write_text(f"""#!/bin/sh
+echo "az $*" >> "{log}"
+case "$*" in
+  *"secrets list"*) echo secret-token ;;
+  *"account show"*) echo "Lab subscription" ;;
+  *"hostname list"*) echo "{domain}" ;;
+  *"staticwebapp show"*) echo green-island.example.net ;;
+esac
+""")
+    reply = f'{{"version": "v{live}"}}' if live else ""
+    (bin_dir / "curl").write_text(f"#!/bin/sh\necho \"curl $*\" >> \"{log}\"\n[ -n '{reply}' ] && echo '{reply}' || exit 22\n")
+    (bin_dir / "npm").write_text(f'#!/bin/sh\necho "npm $* VITE_LAB_VERSION=$VITE_LAB_VERSION" >> "{log}"\n'
+                                 'mkdir -p dist && echo "<!doctype html>" > dist/index.html\n')
+    (bin_dir / "npx").write_text(f'#!/bin/sh\necho "npx $* token=$SWA_CLI_DEPLOYMENT_TOKEN" >> "{log}"\necho "Deployed"\n')
+    for f in bin_dir.iterdir():
+        f.chmod(0o755)
+    r = subprocess.run(["bash", str(tmp_path / "tools" / "deploy-frontend.sh"), *args], capture_output=True,
+                       text=True, env={"PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(tmp_path)}, timeout=60)
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.strip().endswith(f"Live: {shown}") and "secret-token" not in r.stdout
+    calls = log.read_text()
+    assert "deploy ./frontend/dist --env production" in calls and "token=secret-token" in calls
+    assert "secret-token" not in calls.split("token=")[0]  # never on a command line
+    version = tmp_path / "frontend" / "dist" / "version.json"
+    if args:
+        assert "npm" not in calls and "curl" not in calls and not version.exists()
+    else:
+        built = shown.split("(")[1].rstrip(")")
+        assert f"npm run build VITE_LAB_VERSION={built}" in calls
+        assert version.read_text() == f'{{"version": "{built}"}}\n'

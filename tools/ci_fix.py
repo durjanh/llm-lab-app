@@ -3,11 +3,14 @@
     python tools/ci_fix.py status --base origin/main   how many fix rounds the branch has had, and who made its last commit
     python tools/ci_fix.py prompt FAILED_LOG --round N  the agent's instructions, with the end of the failed log
     python tools/ci_fix.py guard                       fails if the agent changed the CI itself, or deleted a test
+    python tools/ci_fix.py deny                        the same rule as Claude Code permission rules, one per line
     python tools/ci_fix.py comment --round N [--pushed SHA]   the pull request comment, from the agent's summary
 
 A branch gets at most MAX_ROUNDS fixes (Stripe caps its agents at two CI rounds): each fix commit carries a
 `CI-Fix-Round: n` trailer, so the count lives in the branch's history and survives re-runs. An agent that could edit
 the workflow, this file or the coverage gate could make CI pass by weakening it, so `guard` refuses those changes.
+The workflow runs `guard` and `comment` from the default branch's copy of this file with --root pointing at a fresh
+checkout, so nothing the agent wrote runs while a write token exists.
 """
 from __future__ import annotations
 
@@ -22,9 +25,13 @@ WORK = ROOT / "generated" / "ci-fix"  # the failed log, the prompt and the agent
 MAX_ROUNDS = 2
 TRAILER = "CI-Fix-Round"
 LOG_TAIL = 30_000  # characters of the failed log the agent sees: the failures are at the end
-PROTECTED = (".github/", ".claude/", "tools/ci.py", "tools/ci.sh", "tools/ci_fix.py", "tools/coverage.sh",
-             "backend/tests/conftest.py", "frontend/vite.config.ts", "frontend/package.json", "frontend/package-lock.json",
-             "backend/requirements.txt")
+# What decides whether CI passes: the workflows, the CI scripts and what they source, test, type and build config.
+PROTECTED = (".github/", ".claude/", ".gitignore", ".gitattributes", "tools/ci.py", "tools/ci.sh", "tools/ci_fix.py", "tools/coverage.sh",
+             "tools/lib.sh", "backend/tests/conftest.py", "backend/requirements.txt", "pytest.ini", "pyproject.toml",
+             "setup.cfg", "examples/stack/run_all.py", "frontend/vite.config.ts", "frontend/tsconfig",
+             "frontend/package.json", "frontend/package-lock.json", "frontend/index.html")
+# Never written by the agent either: code the CI runs before it drops the secrets (a sitecustomize.py, a .pth file).
+INSTALLED = (".git/", ".venv/", "frontend/node_modules/")
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 STAMP = re.compile(r"^\S+\t\S+\t\d{4}-\d\d-\d\dT[\d:.]+Z ", re.M)  # `gh run view --log-failed`: job, step, time
 
@@ -75,9 +82,10 @@ The failed log:
 
 
 def changed() -> list[tuple[str, str]]:
-    """(status, path) of every change in the working tree, new files included."""
-    out = git("status", "--porcelain", "--untracked-files=all")
-    return [(line[:2].strip(), line[3:].split(" -> ")[-1]) for line in out.splitlines() if line]
+    """(status, path) of every change in the working tree, new files included. NUL-separated, so a path with spaces
+    is not quoted; with no rename detection, a test moved away shows as deleted, and every entry is one path."""
+    out = git("status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all")
+    return [(item[:2].strip(), item[3:]) for item in out.split("\0") if item]
 
 
 def refused(changes: list[tuple[str, str]]) -> list[str]:
@@ -91,9 +99,17 @@ def refused(changes: list[tuple[str, str]]) -> list[str]:
     return out
 
 
+def deny() -> list[str]:
+    """PROTECTED and INSTALLED as Claude Code rules, for --disallowedTools: the agent cannot write them at all, rather
+    than having its change refused afterwards."""
+    paths = [f"./{p}**" if p.endswith("/") else f"./{p}*" for p in PROTECTED + INSTALLED]
+    return [f"{tool}({p})" for p in paths for tool in ("Edit", "Write")]
+
+
 def comment(round_: int, pushed: str | None) -> str:
     summary_file = WORK / "summary.md"
     summary = summary_file.read_text().strip() if summary_file.exists() else "The agent wrote no summary."
+    summary = summary.replace("@", "@\u200b")  # the agent read a log anyone's code can print to: notify nobody
     if pushed:
         head = f"**CI fix, round {round_} of {MAX_ROUNDS}:** pushed {pushed[:7]} and started CI again."
     else:
@@ -103,6 +119,7 @@ def comment(round_: int, pushed: str | None) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--root", type=Path, help="the checkout to work on (default: the one this file is in)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     st = sub.add_parser("status")
     st.add_argument("--base", default="origin/main")
@@ -110,10 +127,14 @@ def main(argv: list[str] | None = None) -> int:
     pr.add_argument("log", type=Path)
     pr.add_argument("--round", type=int, required=True)
     sub.add_parser("guard")
+    sub.add_parser("deny")
     cm = sub.add_parser("comment")
     cm.add_argument("--round", type=int, required=True)
     cm.add_argument("--pushed")
     args = ap.parse_args(argv)
+    if args.root:
+        global ROOT, WORK
+        ROOT, WORK = args.root.resolve(), args.root.resolve() / "generated" / "ci-fix"
 
     if args.cmd == "status":  # lines for $GITHUB_OUTPUT
         n = rounds(args.base)
@@ -125,6 +146,8 @@ def main(argv: list[str] | None = None) -> int:
         for p in problems:
             print(f"Refused: {p}")
         return 1 if problems else 0
+    elif args.cmd == "deny":
+        print("\n".join(deny()))
     else:
         print(comment(args.round, args.pushed))
     return 0

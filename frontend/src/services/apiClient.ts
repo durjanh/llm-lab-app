@@ -132,11 +132,20 @@ async function toError(err: unknown): Promise<Error> {
   if (axios.isCancel(err)) return Object.assign(new Error('The request was cancelled.'), { name: 'AbortError' });
   if (!axios.isAxiosError(err)) return err instanceof Error ? err : new Error(String(err));
   if (!err.response) return new ApiError('Could not reach the lab backend.');
+  const status = err.response.status;
   let body: unknown = err.response.data;
-  if (body instanceof ReadableStream || body instanceof Blob) body = await new Response(body).json().catch(() => ({}));
-  const error = (body as ErrorBody | undefined)?.error;
-  return new ApiError(error?.message || `HTTP ${err.response.status}`, err.response.status, error?.type);
+  if (body instanceof ReadableStream || body instanceof Blob) body = await new Response(body).json().catch(() => '');
+  // The backend always answers in JSON. Anything else came from in front of it: the static host's page for an
+  // address it does not serve (the public site has no backend), or the dev server's proxy finding nothing there.
+  // No status on purpose: pages that read a 404 as "the backend is older than this page" must not say that here.
+  if (!body || typeof body !== 'object') return new ApiError(NO_BACKEND, undefined, 'no_backend');
+  const error = (body as ErrorBody).error;
+  return new ApiError(error?.message || `HTTP ${status}`, status, error?.type);
 }
+
+/** What a page shows when a call needs the backend and there is none: the note at the top says how to run it. */
+export const NO_BACKEND =
+  "This needs the lab's backend, which is not running here. The note at the top of the page says how to run it.";
 
 /** The one client every service uses. */
 export const api = new ApiClient();

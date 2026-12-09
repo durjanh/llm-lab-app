@@ -1,7 +1,8 @@
 import { AUTHOR, COPYRIGHT, REPO } from '@/lib/author';
 
-/** The foot of every page: the copyright and licence, who designed the lab, their LinkedIn profile and the source. */
+/** The foot of every page: copyright and licence, the designer, their LinkedIn, the source and the version deployed. */
 export function Footer() {
+  const version = import.meta.env.VITE_LAB_VERSION as string | undefined; // set by tools/deploy-frontend.sh
   return (
     <footer className="site-footer">
       © {COPYRIGHT.year} {COPYRIGHT.holder} ·{' '}
@@ -20,6 +21,12 @@ export function Footer() {
       <a href={REPO} target="_blank" rel="noreferrer">
         Source on GitHub
       </a>
+      {version && (
+        <>
+          {' '}
+          · <span title="The version deployed: the date, then which deploy of that day">{version}</span>
+        </>
+      )}
     </footer>
   );
 }
