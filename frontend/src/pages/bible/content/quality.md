@@ -492,3 +492,42 @@
   **A:** Where data is processed and kept, whether it trains anyone's models, who can see it, and which rules apply, such as GDPR or HIPAA. The page only states facts verified from the providers' own documents.
 
 **What I built:** a static guide, and a paid tool that turns a pasted brief into a structured design (requirements, pattern, components, value measures, risks and compliance flags, evaluation plan, SLAs, open questions and an ADR draft), checked by code and retried once.
+
+## Honeytokens (`/honeytokens`)
+**In one line:** fake records planted among other fake records, so that when one turns up in an email, a log or a reply, you know data leaked and which store it came from.
+
+**Key terms**
+- **Canary (honeytoken)**: a record, key or document that no real process uses; any sighting of it is a leak or an intruder.
+- **Found by exact value**: a canary looks like every other row, so an attacker cannot filter it out; it is matched by its email, phone or key, however the phone is written.
+- **Trip**: one sighting, kept with where the canary was planted and where it surfaced.
+- **Egress guard**: a check on outgoing data that stops an email carrying a canary before it leaves.
+- **Safe fake data**: emails on domains reserved for examples (RFC 2606) and phone numbers in Ofcom's drama range, so no value can belong to a real person.
+
+**Questions they could ask**
+- **Q:** Why plant canaries when you already have access controls?
+  **A:** Controls say what should happen; canaries tell you what did. Insiders, a careless agent or a stolen backup all pass the controls. A canary costs almost nothing and gives a high-confidence alert, because nothing legitimate ever touches it.
+- **Q:** How do you stop the canaries giving themselves away?
+  **A:** Make them exactly like the real rows: same format, same spread of names, digits in emails as often as elsewhere. The lab's first version gave canaries the only emails with digits, which an attacker could have filtered; the generator now adds digits to about a third of all rows.
+- **Q:** A model refused to leak the data. Do you still need canaries?
+  **A:** Yes. In the lab Claude refused the export and flagged the hidden instruction, but a small local model emailed the whole list. The model's judgement is not a control; the canary and the guard work whichever model runs.
+
+**What I built:** `services/honeytokens.py`: a seeded generator (up to 1,000 customers, one drama number each), canaries chosen among ordinary rows, exact-value matching, a trip log tagged with the list it belongs to, and a leak test where a support agent with four tools is tempted three ways, with every outgoing email scanned and an optional guard.
+
+## Abstention (`/abstention`)
+**In one line:** a model answers 24 questions with a confidence, some with no answer at all, once allowed to say "I don't know" and once not, to show when abstaining beats answering.
+
+**Key terms**
+- **Abstention**: declining to answer; right for a question with no answer, and worth zero for one with an answer.
+- **Coverage**: the share of questions answered; accuracy usually rises as coverage falls.
+- **Break-even confidence**: if a right answer scores 1 and a wrong one −k, answer only when confidence is above k / (1 + k).
+- **Calibration**: whether stated confidence matches how often answers are right.
+
+**Questions they could ask**
+- **Q:** Why do models answer questions they cannot know?
+  **A:** Partly because tests that score only right answers make a guess worth more than "I don't know". With k = 0, guessing never loses. Scoring wrong answers below abstentions makes declining the better move when unsure.
+- **Q:** Can you just ask the model for its confidence and set a threshold?
+  **A:** Only if that confidence is honest, so check calibration first. In the lab a small local model gave wrong answers at 100% confidence, so a threshold would have let them through; `/confidence` measures the same thing from token probabilities.
+- **Q:** How do you grade a question that has no answer?
+  **A:** Abstaining is right, and so is pushing back on the premise. Each such question has its own pattern for pushback, so a reply that says "never" and then invents a year still counts as wrong.
+
+**What I built:** `services/abstention.py`: fixed questions graded by code, two calls per run (may abstain, must answer), a parser that survives odd JSON (percent strings, NaN, an early bracket), and the page's threshold sweep, best-threshold rule and calibration table.

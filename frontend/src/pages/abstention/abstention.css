@@ -1,0 +1,138 @@
+/* Abstention: the rule, the two runs, the threshold chart and the calibration table. */
+
+.page-abstention .ab-box {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 12px 16px 14px;
+  margin: 16px 0;
+}
+.page-abstention .ab-box h2 {
+  margin-top: 0;
+  font-size: 19px;
+}
+.page-abstention .ab-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 12px 0;
+}
+.page-abstention select {
+  padding: 6px 8px;
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+.page-abstention .ab-k input {
+  vertical-align: middle;
+  width: min(220px, 60vw);
+}
+.page-abstention .ab-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+}
+.page-abstention .ab-card {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 14px;
+  background: var(--surface);
+}
+.page-abstention .ab-card h3 {
+  margin: 4px 0;
+}
+.page-abstention .ab-note,
+.page-abstention .ab-problem {
+  background: var(--note-bg);
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+.page-abstention .ab-scroll {
+  overflow-x: auto;
+}
+.page-abstention .ab-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.page-abstention .ab-table th,
+.page-abstention .ab-table td {
+  text-align: left;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.page-abstention .ab-group {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--muted);
+}
+.page-abstention .ab-grade {
+  display: inline-block;
+  min-width: 64px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.page-abstention td.ans.right .ab-grade {
+  color: var(--ok-dot);
+}
+.page-abstention td.ans.wrong .ab-grade {
+  color: var(--bad);
+}
+.page-abstention td.ans.abstained .ab-grade,
+.page-abstention td.g-missing {
+  color: var(--muted);
+}
+.page-abstention .ab-chart {
+  margin: 8px 0;
+}
+.page-abstention .ab-chart svg {
+  width: 100%;
+  max-width: 640px;
+  height: auto;
+  display: block;
+}
+.page-abstention .ab-chart .grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.page-abstention .ab-chart .tick,
+.page-abstention .ab-chart .lab,
+.page-abstention .ab-chart .tip {
+  fill: var(--ink2);
+  font-size: 11px;
+}
+.page-abstention .ab-chart .tip {
+  fill: var(--ink);
+}
+.page-abstention .ab-chart path {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.page-abstention .ab-chart .acc {
+  stroke: var(--brand);
+}
+.page-abstention .ab-chart .cov {
+  stroke: var(--ink2);
+  stroke-dasharray: 5 4;
+}
+.page-abstention .ab-chart .rule {
+  stroke: var(--line2);
+  stroke-width: 2;
+}
+.page-abstention .ab-chart .best {
+  stroke: var(--brand);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+.page-abstention .ab-chart .cross {
+  stroke: var(--ink2);
+  stroke-width: 1;
+}

@@ -114,6 +114,8 @@ from .settings import MODELS, Settings
 from .services.control_layer import ControlLayer, ControlledClient
 from .services.control_layer_service import ControlLayerService
 from .services.sovereign_ai import SovereignAIService
+from .services.honeytokens import Honeytokens, HoneytokenService
+from .services.abstention import AbstentionService
 from .services.eval_harness import EvalHarnessService
 from .services.buddy import BuddyService
 from .services.sovereignty import Locator
@@ -158,6 +160,8 @@ class Container:
     cognitive_core: CognitiveCoreService
     pentest: PentestService
     sovereign_ai: SovereignAIService
+    honeytokens: HoneytokenService
+    abstention: AbstentionService
     eval_harness: EvalHarnessService
     buddy: BuddyService
     red_team: RedTeamService
@@ -356,6 +360,9 @@ class Container:
             brain=BrainCheckService(claude, spend, settings.generated_dir / "brain-check"),
             scans=ScanService(claude, spend, CoreModel(settings.medical_model, settings.local_url)),
             sovereign_ai=SovereignAIService(claude, spend, locator, lambda: list(MODELS)),
+            honeytokens=HoneytokenService(claude, spend, Honeytokens(settings.generated_dir / "honeytokens"),
+                                          DEFAULT_MODEL),
+            abstention=AbstentionService(claude, spend, DEFAULT_MODEL),
             buddy=BuddyService(team, spend, streamer),
             eval_harness=EvalHarnessService(claude, spend, settings.generated_dir / "eval-harness", lambda: list(MODELS),
                                             streamer, DEFAULT_MODEL),

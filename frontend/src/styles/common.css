@@ -154,3 +154,15 @@ body.lab{
 .nav-menu:has(> .menu.mega.wide){position:static}
 .nav-menu .menu.mega.wide{left:16px;right:16px;max-width:none;grid-auto-columns:minmax(150px,1fr)}
 .site-nav .nav-menu .menu.mega a{white-space:normal;line-height:1.3}
+
+/* Who designed the lab: a small line under the name in the nav, and a footer under every page. */
+.site-nav .site-brand-wrap{display:flex;flex-direction:column;line-height:1.15;margin-right:6px}
+.site-nav .site-brand-wrap .site-brand{margin-right:0;font-size:18px;line-height:1.1}
+.site-nav .site-credit{color:#9ca3af;font-size:10px;font-weight:500;letter-spacing:.01em;text-decoration:none;white-space:nowrap}
+.site-nav .site-credit:hover,.site-nav .site-credit:focus-visible{color:#fff;text-decoration:underline}
+.site-footer{padding:18px 20px 22px;border-top:1px solid var(--line);color:var(--muted);font:13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;text-align:center}
+.site-footer a{color:inherit;text-decoration:underline}
+.site-footer a:hover{color:var(--brand)}
+.site-nav .site-tools{display:flex;align-items:center;gap:10px}
+.site-nav .site-repo{color:#e5e7eb;font-size:12px;text-decoration:none;white-space:nowrap}
+.site-nav .site-repo:hover,.site-nav .site-repo:focus-visible{color:#fff;text-decoration:underline}

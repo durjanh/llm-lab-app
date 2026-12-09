@@ -73,6 +73,8 @@ from ..services.cognitive_core import CognitiveCoreService
 from ..services.cowork import CoworkService
 from ..services.pentest import PentestService
 from ..services.sovereign_ai import SovereignAIService
+from ..services.honeytokens import HoneytokenService
+from ..services.abstention import AbstentionService
 from ..services.eval_harness import EvalHarnessService
 from ..services.buddy import BuddyService
 from ..services.red_team import RedTeamService
@@ -105,6 +107,14 @@ def pentest(c: Container = Depends(container)) -> PentestService:
 
 def sovereign_ai(c: Container = Depends(container)) -> SovereignAIService:
     return c.sovereign_ai
+
+
+def honeytokens(c: Container = Depends(container)) -> HoneytokenService:
+    return c.honeytokens
+
+
+def abstention(c: Container = Depends(container)) -> AbstentionService:
+    return c.abstention
 
 
 def eval_harness(c: Container = Depends(container)) -> EvalHarnessService:

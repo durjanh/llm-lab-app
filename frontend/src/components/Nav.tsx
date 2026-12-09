@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { GROUPS, MENU_COLUMNS, PAGES } from '@/pages/registry';
+import { AUTHOR, REPO } from '@/lib/author';
 import { getTheme, setTheme, THEME_ORDER, type ThemeMode } from '@/lib/theme';
 
 /** The bar at the top of every page: grouped menus on wide screens, a drop-down list on phones. */
@@ -53,9 +54,14 @@ export function Nav() {
 
   return (
     <nav className="site-nav" aria-label="Lab pages" ref={nav}>
-      <Link className="site-brand" to="/">
-        LLM Lab
-      </Link>
+      <div className="site-brand-wrap">
+        <Link className="site-brand" to="/">
+          LLM Lab
+        </Link>
+        <a className="site-credit" href={AUTHOR.linkedin} target="_blank" rel="noreferrer">
+          Designed by {AUTHOR.name}
+        </a>
+      </div>
       <div className="site-links">
         {link(home)}
         {ungrouped.map(link)}
@@ -116,15 +122,20 @@ export function Nav() {
           </optgroup>
         ))}
       </select>
-      <button
-        className="theme-toggle"
-        type="button"
-        onClick={nextTheme}
-        title={`Colour theme: ${theme}. Click to change.`}
-        aria-label={`Colour theme: ${theme}`}
-      >
-        ◐ {theme[0].toUpperCase() + theme.slice(1)}
-      </button>
+      <div className="site-tools">
+        <a className="site-repo" href={REPO} target="_blank" rel="noreferrer" title="The lab's source code on GitHub">
+          GitHub
+        </a>
+        <button
+          className="theme-toggle"
+          type="button"
+          onClick={nextTheme}
+          title={`Colour theme: ${theme}. Click to change.`}
+          aria-label={`Colour theme: ${theme}`}
+        >
+          ◐ {theme[0].toUpperCase() + theme.slice(1)}
+        </button>
+      </div>
     </nav>
   );
 }

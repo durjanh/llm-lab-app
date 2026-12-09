@@ -736,3 +736,20 @@
   **A:** In RLHF, a reward model trained on people's preferences scores answers and the model is tuned to score well, with a penalty for drifting. Reasoning models are trained with checkable rewards such as passing tests, often with GRPO. The main risk is reward hacking: pleasing the scorer rather than the person.
 
 **What I built:** seeded simulations of discounting, a three-way bandit race with regret curves and pull counts, an editable slippery grid world solved by value iteration sweep by sweep, Q-learning on the same world with a learning curve and Q-value map, and Q-learning against SARSA on a cliff walk, with a Python tabular Q-learning sample.
+
+## The Mathematics of LLMs (`/llm-maths`)
+**In one line:** a reading path in the order of Jason Karpeles's book *The Mathematics of Large Language Models*, each topic linked to the lab pages where you can see it work.
+
+**Key terms**
+- **Foundations**: linear algebra, probability and information theory, optimisation, approximation and generalisation.
+- **Attention in depth**: RoPE, FlashAttention, the KV cache, induction heads and mixture of experts.
+- **Scaling and alignment**: scaling laws and Chinchilla, interpretability, test-time search, RLHF, DPO and GRPO.
+- **Truth and abstention**: hallucination, calibration and when to decline.
+
+**Questions they could ask**
+- **Q:** Why is cross-entropy the loss a language model trains on?
+  **A:** It is the negative log of the probability the model gave the right next token, averaged over the text. Minimising it is the same as maximising the likelihood of the data, and it punishes confident wrong guesses hardest.
+- **Q:** What did Chinchilla change?
+  **A:** It showed many large models were undertrained: for a fixed compute budget, a smaller model on more tokens does better, roughly 20 tokens per parameter.
+
+**What I built:** a static page of six parts and 19 topics, each linked to existing labs (checked by a test), with the book's topics the lab does not cover named plainly.

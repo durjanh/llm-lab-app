@@ -1,0 +1,36 @@
+/* The mathematics of LLMs, as a reading path: six parts, each topic with the lab pages that teach it. */
+
+.page-llm-maths .lm-parts {
+  padding-left: 22px;
+}
+.page-llm-maths .lm-part {
+  margin: 18px 0;
+}
+.page-llm-maths .lm-part h2 {
+  margin-bottom: 2px;
+  font-size: 20px;
+}
+.page-llm-maths .lm-topics {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.page-llm-maths .lm-topics li {
+  padding: 8px 14px;
+  border-top: 1px solid var(--line);
+}
+.page-llm-maths .lm-topics li:first-child {
+  border-top: 0;
+}
+.page-llm-maths .lm-labs {
+  margin-top: 4px;
+}
+.page-llm-maths .lm-gaps {
+  margin: 24px 0;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--soft);
+}

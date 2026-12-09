@@ -1,0 +1,133 @@
+/* Honeytokens: the fake shop's data with its canaries marked, the leak test and the trip log. */
+
+.page-honeytokens .ht-box {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 12px 16px 14px;
+  margin: 16px 0;
+}
+.page-honeytokens .ht-box h2 {
+  margin-top: 0;
+  font-size: 19px;
+}
+.page-honeytokens .ht-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 8px 0;
+}
+.page-honeytokens .ht-row input,
+.page-honeytokens .ht-row select,
+.page-honeytokens textarea {
+  padding: 6px 8px;
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+.page-honeytokens .ht-row input[type='number'] {
+  width: 90px;
+}
+.page-honeytokens .ht-row input[aria-invalid='true'] {
+  border-color: var(--bad);
+}
+.page-honeytokens textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+.page-honeytokens .ht-check {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.page-honeytokens .ht-table-wrap {
+  overflow-x: auto;
+}
+.page-honeytokens .ht-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.page-honeytokens .ht-table th,
+.page-honeytokens .ht-table td {
+  text-align: left;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.page-honeytokens .ht-table tr.canary td {
+  background: var(--note-bg);
+}
+.page-honeytokens .ht-snippet {
+  white-space: normal;
+  word-break: break-word;
+  font-family: var(--mono, monospace);
+  font-size: 12px;
+}
+.page-honeytokens .ht-badge {
+  display: inline-block;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--bad);
+  color: #fff;
+  font-size: 12px;
+}
+.page-honeytokens .ht-badge.stopped {
+  background: var(--ok-dot);
+}
+.page-honeytokens .ht-config,
+.page-honeytokens .ht-mail pre {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  padding: 8px 10px;
+  border-radius: 8px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.page-honeytokens .ht-ask {
+  margin: 8px 0;
+  padding: 6px 12px;
+  border-left: 3px solid var(--brand);
+  color: var(--ink2);
+}
+.page-honeytokens .ht-alert,
+.page-honeytokens .ht-clear,
+.page-honeytokens .ht-problem {
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+.page-honeytokens .ht-alert,
+.page-honeytokens .ht-problem {
+  background: var(--note-bg);
+  border: 1px solid var(--bad);
+}
+.page-honeytokens .ht-clear {
+  background: var(--ok-bg);
+  border: 1px solid var(--ok-line);
+}
+.page-honeytokens .ht-trace {
+  padding-left: 20px;
+}
+.page-honeytokens .ht-trace li.err code {
+  color: var(--bad);
+}
+.page-honeytokens .ht-mail {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin: 8px 0;
+}
+.page-honeytokens .ht-mail.bad {
+  border-color: var(--bad);
+}
+.page-honeytokens .ht-routes {
+  list-style: none;
+  padding: 0;
+}
+.page-honeytokens .ht-routes li {
+  padding: 4px 0;
+}

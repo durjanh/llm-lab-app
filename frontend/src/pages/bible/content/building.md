@@ -1014,3 +1014,22 @@
   **A:** Constrain the output to a form designed to inform, check the wording in code, and show nothing rather than something unsafe. The notices and the urgent message are written by code, not the model. Nothing uploaded is stored.
 
 **What I built:** file checks, the form as structured output (Opus by default), the wording check with one retry, and code-written notices.
+
+## 20 AI Engineering Concepts (`/ai-engineering`)
+**In one line:** the ideas that separate a demo from a system that holds up, each played as a small animated diagram with the trap to watch for, following Shirin Khosravi Jam's article of that name.
+
+**Key terms**
+- **Inference**: tokenisation, mixture of experts, the KV cache, speculative decoding and continuous batching.
+- **Search**: semantic chunking, BM25, hybrid search, query rewriting and reranking.
+- **Applications and agents**: structured outputs, MCP, model routing, the ReAct loop and checkpointing.
+- **Reliability and security**: circuit breakers, recall@k, LLM as a judge, prompt injection and distributed tracing.
+
+**Questions they could ask**
+- **Q:** Retrieval returns the right chunk but the answer is still wrong. How do you tell where it failed?
+  **A:** Measure the two halves apart. Recall@k says whether the needed passage was in the top k at all; if it was, the failure is in generation. A trace shows which step ran, with what, and how long it took.
+- **Q:** What does a reranker fix, and what can it not?
+  **A:** It reorders the candidates a fast search found, reading the query and each candidate together. It cannot recover a document the first stage missed, so recall at the first stage still matters.
+- **Q:** When do you need a circuit breaker rather than retries?
+  **A:** Retries suit brief blips. When a service is down for a while, retries pile up waiting; a breaker stops calling it after a threshold, fails fast or falls back, and tests it again after a cool-down.
+
+**What I built:** a static page: twenty diagrams written as data (boxes, arrows and steps), checked by a test that every box fits the frame without overlapping, every step lights real boxes, and every link points to a lab page. It plays on its own, and with reduced motion nothing moves.

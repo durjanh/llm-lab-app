@@ -84,7 +84,7 @@
 **What I built:** static sections with sources and a check date, and five paid tools on the backend: a prompt template per task type, one answer rewritten for two or three audiences, a source checker, and a "good use?" verdict.
 
 ## AI Tech Stack Map (`/ai-stack`)
-**In one line:** all 89 tools from a widely shared AI tech stack chart, each marked as on a lab page, running as an example, waiting for an account, or explained, with the result of its run.
+**In one line:** all 89 tools from a widely shared AI tech stack chart, and 31 open-source engineering libraries from a second chart, each marked as on a lab page, running as an example, waiting for an account, or explained, with the result of its run.
 
 **Key terms**
 - **Area**: models, agent frameworks, RAG, embeddings, MCP servers, AI security, observability, memory, agent SDKs, automation and vector databases.
@@ -97,7 +97,25 @@
 - **Q:** Why does each example have its own environment?
   **A:** The SDKs pin conflicting packages. One environment each, with a runner that writes `RESULTS.md`, keeps them independent and repeatable.
 
-**What I built:** `examples/stack/` (one folder per tool, `CONVENTIONS.md` as the contract, `run_all.py`) and the static page that maps the chart to it.
+- **Q:** Can an agent really operate engineering software?
+  **A:** Most of it, because the libraries are Python. In `examples/stack/engineering/`, each of 31 libraries (CadQuery, Gmsh, OpenMDAO, PySpice, python-can, cocotb, Doorstop and more) runs once with a check against a value worked out another way, then Claude gets the same call as a tool and must produce the number from the tool's output. 28 pass; PyMAPDL, PyAEDT and nidaqmx need Ansys or NI's driver on Windows or Linux.
+
+**What I built:** `examples/stack/` (one folder per tool, `CONVENTIONS.md` as the contract, `run_all.py`), its engineering area, and the static page that maps both charts to it.
+
+## AI Courses (`/courses`)
+**In one line:** courses on AI and machine learning from companies, universities and the community (including GitHub learning repositories and YouTube lecture series), grouped by provider, with a search and links to the lab pages that cover the same ground.
+
+**Key terms**
+- **Provider groups**: companies, universities, community (individuals such as Karpathy) and this lab.
+- **Where**: each link is marked YouTube, GitHub, provider site or this lab, and the page filters on it, so every lecture video can be found in one place.
+- **Free to learn**: free outright or free to audit; a fee that is not public, or a site that mixes free and paid, does not count.
+- **Checked**: each title and link was read from the provider's own page, GitHub's API or YouTube's own details, and the date is shown.
+
+**Questions they could ask**
+- **Q:** How did you keep the list honest?
+  **A:** Nothing went in from memory. Every link was fetched and its title read; archived repositories, pages with only a generic title and courses found only on third-party sites were left out, and the page says when it was checked.
+
+**What I built:** a static page with the data in `courses.ts`, a test that every lab link exists and every outside link is HTTPS, and a filter that keeps a chosen provider visible when a search leaves it nothing.
 
 ## AB-100 Exam Map (`/ab-100`)
 **In one line:** Microsoft's Agentic AI Business Solutions Architect exam: all 74 skills in the study guide, each linked to the labs or marked as practised in Copilot Studio, Microsoft 365 Copilot, Dynamics 365 or Power Platform.

@@ -1,9 +1,10 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
+import { Footer } from './Footer';
 import { Nav } from './Nav';
 import type { PageDef } from '@/pages/registry';
 
-/** The nav, then the current page. Also makes plain links behave like router links. */
+/** The nav, the current page, then the footer. Also makes plain links behave like router links. */
 export function Layout() {
   const navigate = useNavigate();
   const { pathname, hash } = useLocation();
@@ -48,6 +49,7 @@ export function Layout() {
     <>
       <Nav />
       <Outlet />
+      <Footer />
     </>
   );
 }

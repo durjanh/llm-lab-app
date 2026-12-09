@@ -13,6 +13,22 @@ export type Section = 'Foundations' | 'Building' | 'Quality and safety' | 'Cost 
 export const CARDS: Record<Section, LabCard[]> = {
   Foundations: [
     {
+      path: '/courses',
+      num: 'Courses',
+      title: 'AI courses',
+      text: 'Courses on AI and machine learning from companies and universities, by provider, with a search and links to the lab pages that cover the same ground.',
+      decides: 'which course to take next, and whether it is free.',
+      needs: 'Nothing: a directory',
+    },
+    {
+      path: '/llm-maths',
+      num: 'Path',
+      title: 'The mathematics of LLMs',
+      text: 'A reading path in the order of the book of that name: foundations, architectures, attention, generative models, scaling and alignment, and abstention, each topic linked to the lab pages that teach it.',
+      decides: 'which maths to learn, and where to see it work.',
+      needs: 'Nothing: a map',
+    },
+    {
       path: '/roadmap',
       num: 'Roadmap',
       title: 'GenAI roadmap',
@@ -94,6 +110,14 @@ export const CARDS: Record<Section, LabCard[]> = {
     },
   ],
   Building: [
+    {
+      path: '/ai-engineering',
+      num: 'Concepts',
+      title: '20 AI engineering concepts, animated',
+      text: 'From tokenisation and the KV cache to hybrid search, circuit breakers, recall@k and prompt injection: each concept plays as a small diagram, step by step, with the trap to watch for.',
+      decides: 'which ideas to learn first, and which lab page goes deeper.',
+      needs: 'Nothing: animations in the page',
+    },
     {
       path: '/architecture',
       num: 'Lab 71',
@@ -392,6 +416,22 @@ export const CARDS: Record<Section, LabCard[]> = {
     },
   ],
   'Quality and safety': [
+    {
+      path: '/honeytokens',
+      num: 'Lab 119',
+      title: 'Honeytokens',
+      text: 'Fake customers with a few canaries hidden among them, made on this machine. Tempt an agent to email the list out and see each canary caught, or stopped by a guard.',
+      decides: 'where to plant canaries, and whether to stop outgoing data that carries one.',
+      needs: 'Needs the backend; the leak test needs a model',
+    },
+    {
+      path: '/abstention',
+      num: 'Lab 120',
+      title: 'Abstention',
+      text: 'A model answers 24 questions with a confidence, eight of which have no answer, once allowed to abstain and once not. See accuracy rise as it answers less, and whether its confidence is honest.',
+      decides: 'when a model should decline, and how much a wrong answer should cost.',
+      needs: 'Needs the backend and a model (two calls)',
+    },
     {
       path: '/pentest',
       num: 'Lab 113',

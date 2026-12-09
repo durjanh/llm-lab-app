@@ -1,0 +1,172 @@
+/* The course directory: providers down the left, a search and the matching courses on the right. On a narrow
+   screen the provider list sits above the results. */
+
+.page-courses .co-layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 24px;
+  margin-top: 16px;
+}
+.page-courses .co-side {
+  position: sticky;
+  top: 72px;
+  align-self: start;
+  max-height: calc(100vh - 90px);
+  overflow-y: auto;
+  border-right: 1px solid var(--line);
+  padding-right: 12px;
+}
+.page-courses .co-side h2 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin: 16px 0 4px;
+}
+.page-courses .co-pick {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.page-courses .co-pick:hover {
+  background: var(--soft);
+}
+.page-courses .co-pick.on {
+  background: var(--brand);
+  color: #fff;
+}
+.page-courses .co-n {
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+.page-courses .co-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.page-courses .co-search {
+  flex: 1 1 260px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.page-courses .co-tools select {
+  padding: 7px 8px;
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.page-courses .co-free {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.page-courses .co-list {
+  list-style: none;
+  margin: 8px 0 28px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.page-courses .co-card {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 14px;
+  background: var(--surface);
+}
+.page-courses .co-card p {
+  margin: 4px 0 8px;
+}
+.page-courses .co-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  align-items: baseline;
+}
+.page-courses .co-head a {
+  font-weight: 600;
+}
+.page-courses .co-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.page-courses .co-tag,
+.page-courses .co-topic {
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--ink2);
+  font: inherit;
+}
+.page-courses .co-topic {
+  cursor: pointer;
+}
+.page-courses .co-topic:hover {
+  border-color: var(--brand);
+}
+.page-courses .co-tag.cost {
+  background: var(--ok-bg);
+  border-color: var(--ok-line);
+}
+.page-courses .co-tag.cost.paid {
+  background: var(--soft);
+  border-color: var(--line);
+}
+.page-courses .co-lab {
+  margin-top: 8px;
+}
+.page-courses .co-empty {
+  margin: 16px 0;
+}
+
+@media (max-width: 760px) {
+  .page-courses .co-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .page-courses .co-side {
+    position: static;
+    max-height: none;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 0 0 10px;
+  }
+  .page-courses .co-side section {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .page-courses .co-side section h2 {
+    width: 100%;
+  }
+  .page-courses .co-side .co-pick {
+    width: auto;
+  }
+}
+.page-courses .co-tag.where {
+  font-weight: 600;
+}
+.page-courses .co-tag.w-youtube {
+  border-color: #c4302b;
+}
+.page-courses .co-tag.w-github {
+  border-color: var(--ink2);
+}
