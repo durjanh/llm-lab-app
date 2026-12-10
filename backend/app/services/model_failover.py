@@ -40,13 +40,13 @@ import os
 import re
 import threading
 import time
-import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 from ..core.errors import ApiError, describe
+from ..core.files import write_atomic
 from ..gateways.claude import ClaudeGateway
 from .conversation_store import USER, Conflict, ConversationStore, NotFound, Step, key_order
 from .history import assistant_blocks, no_reply
@@ -54,7 +54,7 @@ from .model_catalog import ModelCatalog
 from .model_router import ModelRouter, Pool, PoolWentDown
 from .runs import Run, RunStreamer
 from .spend import SpendTracker
-from ..shared import PRICES, cost_usd
+from ..shared import PRICES, cost_usd, text_of
 from data import HANDBOOK_SECTIONS  # noqa: E402  (python/data.py, on the path through shared)
 from local_model import without_fallback  # noqa: E402
 
@@ -182,10 +182,7 @@ class TicketDesk:
             ticket = {"ticket": f"NW-{max(numbers, default=1000) + 1}", "subject": subject, "status": "open"}
             self.tickets[key] = ticket
             if self.path:  # write a temporary file and rename it: a crash leaves the old file or the new, never half
-                self.path.parent.mkdir(parents=True, exist_ok=True)
-                tmp = self.path.with_suffix(self.path.suffix + ".tmp")
-                tmp.write_text(json.dumps(self.tickets), encoding="utf-8")
-                os.replace(tmp, self.path)
+                write_atomic(self.path, json.dumps(self.tickets), mode=0o644)
             return ticket, False
 
 
@@ -584,7 +581,7 @@ class ModelFailoverService:
 
         routed = self.router.call(send, self._compact_primary(t.cfg.model), t.on_router)
         resp, ms = routed.result
-        reply = "".join(b.text for b in resp.content if getattr(b, "type", None) == "text").strip()
+        reply = text_of(resp).strip()
         if resp.stop_reason in ("refusal", "max_tokens") or not reply:
             raise CompactionFailed(f"{routed.pool.model} gave no usable summary (stop_reason {resp.stop_reason}"
                                    f"{', empty' if not reply else ''}).")

@@ -321,6 +321,8 @@ def test_every_change_is_audited_and_keys_are_kept_only_as_hashes(tmp_path: Path
     stored = (tmp_path / "control-layer" / "keys.json").read_text()
     assert key not in stored and c._hash(key) in stored
     assert stat.S_IMODE(os.stat(tmp_path / "control-layer" / "keys.json").st_mode) == 0o600
+    # Only the keys are private: the other files stay readable, as they were before they were written atomically.
+    assert stat.S_IMODE(os.stat(tmp_path / "control-layer" / "policies.json").st_mode) == 0o644
     assert key not in (tmp_path / "control-layer" / "audit.jsonl").read_text()
     assert all("hash" not in k and "key" not in k for k in c.keys())
 
@@ -455,6 +457,19 @@ def test_the_proxy_checks_the_request(tmp_path: Path) -> None:
     assert client.post("/control/v1/messages/count_tokens", json=ask(), headers=key).json() == {"input_tokens": 42}
     models = client.get("/control/v1/models", headers=key).json()
     assert HAIKU in [m["id"] for m in models["data"]]
+
+
+def test_a_failed_count_is_the_messages_api_error_for_ours_and_for_an_upstream_one(tmp_path: Path) -> None:
+    client, _, fake = lab(tmp_path)
+    key = {"x-api-key": new_key(client)["key"]}
+    upstream = type("Upstream", (Exception,), {"status_code": 529, "body": {"error": {"message": "Overloaded"}}})()
+    for exc, status, text in [(upstream, 529, "Overloaded"), (RuntimeError(REAL_KEY), 502, "RuntimeError"),
+                              (ApiError(400, "invalid_request", "Too long."), 400, "Too long.")]:
+        def count_tokens(**_p: Any) -> Any:
+            raise exc
+        fake.messages.count_tokens = count_tokens
+        r = client.post("/control/v1/messages/count_tokens", json=ask(), headers=key)
+        assert r.status_code == status and text in r.json()["error"]["message"] and REAL_KEY not in r.text
 
 
 def test_the_proxy_respects_the_labs_spending_cap(tmp_path: Path) -> None:

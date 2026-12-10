@@ -10,9 +10,9 @@ from pydantic import BaseModel, Field
 
 from ..services.software_factory import SoftwareFactoryService
 from .deps import require_budget, require_lab_page, software_factory
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)])
-NDJSON = {"media_type": "application/x-ndjson", "headers": {"Cache-Control": "no-store"}}
 
 
 class NewTicket(BaseModel):
@@ -66,7 +66,7 @@ def change(change_id: str, service: SoftwareFactoryService = Depends(software_fa
 @router.post("/software-factory/changes", dependencies=[Depends(require_budget)])
 def start(body: StartChange, service: SoftwareFactoryService = Depends(software_factory)) -> StreamingResponse:
     """Runs one ticket through the factory, streaming every step; waits for a person where the tier calls for one."""
-    return StreamingResponse(service.start(body.ticket_id, body.model, body.effort), **NDJSON)
+    return ndjson(service.start(body.ticket_id, body.model, body.effort))
 
 
 @router.post("/software-factory/decide", status_code=204)

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { isLocalModel, startingModel } from '@/lib/models';
+import { modelOption, startingModel } from '@/lib/models';
 import { statusService } from '@/services/statusService';
 import {
   teammateService,
@@ -14,11 +14,10 @@ import {
   type Thread,
 } from '@/services/teammateService';
 import './digital-teammate.css';
+import { errorText, usd } from '@/lib/format';
 
-const usd = (v: number) => `$${v < 0.1 ? v.toFixed(4) : v.toFixed(2)}`;
 const gbp = (v: number) => `£${v.toLocaleString('en-GB')}`;
 const time = (at: string) => at.slice(11, 16);
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 const initials = (name: string) =>
   name
     .split(' ')
@@ -590,8 +589,7 @@ export default function DigitalTeammatePage() {
           <select value={model} onChange={(e) => setModel(e.target.value)} disabled={working !== null}>
             {models.map((m) => (
               <option key={m} value={m}>
-                {m}
-                {m.startsWith('gpt-') ? ' (Azure OpenAI)' : isLocalModel(m) ? ' (local, free)' : ''}
+                {modelOption(m)}
               </option>
             ))}
           </select>

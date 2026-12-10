@@ -11,9 +11,8 @@ import {
   type VectorSearchResult,
 } from '@/services/vectorDbService';
 import './vector-db.css';
+import { errorText, usd } from '@/lib/format';
 
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
-const usd = (v: number) => `$${v < 0.1 ? v.toFixed(4) : v.toFixed(2)}`;
 const kb = (bytes: number) => `${Math.round(bytes / 1024).toLocaleString('en-GB')} KB`;
 const NAME = /^[\w .,()'&-]{1,80}$/;
 const TRUSTED = 'The server (sees everything)';

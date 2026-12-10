@@ -27,6 +27,12 @@ export function modelLabel(model: string): string {
   return model;
 }
 
+/** A model id for a picker, marked where it is not Claude: "gpt-5.4 (Azure OpenAI)", "ai/qwen3.5 (local, free)". */
+export function modelOption(model: string): string {
+  if (model.startsWith('gpt-')) return `${model} (Azure OpenAI)`;
+  return isLocalModel(model) ? `${model} (local, free)` : model;
+}
+
 /** The same, for the start of a sentence. */
 export function modelNameStart(model: string | undefined): string {
   const name = modelName(model);

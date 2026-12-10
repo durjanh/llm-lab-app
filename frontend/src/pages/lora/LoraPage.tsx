@@ -14,8 +14,8 @@ import {
 } from '@/services/loraService';
 import PublishAdapter from './PublishAdapter';
 import './lora.css';
+import { errorText } from '@/lib/format';
 
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const count = (v: number) => v.toLocaleString('en-GB');
 const mb = (bytes: number) => `${(bytes / 1e6).toLocaleString('en-GB', { maximumFractionDigits: 1 })} MB`;

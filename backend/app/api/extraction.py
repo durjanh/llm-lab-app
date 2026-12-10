@@ -10,11 +10,13 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 
 from ..core.errors import ApiError
+from ..schemas import HexId, require_model
 from ..services.extraction import ExtractionService, FIRST_PASS_TOKENS
 from ..services.extraction_docs import BY_ID
 from ..settings import CLAUDE_MODELS
 from ..shared import CLAUDE_MODEL
 from .deps import extraction, require_budget, require_lab_page
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)])
 
@@ -28,9 +30,7 @@ class ClaudeChoice(BaseModel):
     @field_validator("model")
     @classmethod
     def claude_only(cls, value: str) -> str:
-        if value not in CLAUDE_MODELS:
-            raise ValueError(f"Model must be one of: {', '.join(CLAUDE_MODELS)}")
-        return value
+        return require_model(value, CLAUDE_MODELS)
 
 
 class DocDemo(ClaudeChoice):
@@ -68,15 +68,15 @@ class BatchSubmit(DocSelection):
 
 
 class ConfidenceBody(BaseModel):
-    run_id: str = Field(pattern=r"^[0-9a-f]{12}$")
+    run_id: HexId
     target: float = Field(default=0.95, ge=0.5, le=1.0)
     seed: int = Field(default=7, ge=0, le=1_000_000)
     per_stratum: int = Field(default=2, ge=1, le=10)
 
 
 class CompareBody(BaseModel):
-    run_a: str = Field(pattern=r"^[0-9a-f]{12}$")
-    run_b: str = Field(pattern=r"^[0-9a-f]{12}$")
+    run_a: HexId
+    run_b: HexId
 
 
 BATCH_ID = r"^msgbatch_[A-Za-z0-9_]{1,64}$"
@@ -114,8 +114,7 @@ def validate(body: ValidateDemo, service: ExtractionService = Depends(extraction
 @router.post("/extraction/run", dependencies=[Depends(require_budget)])
 def run(body: RunBody, service: ExtractionService = Depends(extraction)) -> StreamingResponse:
     """Extracts every document in the set (or a chosen few), streamed as NDJSON."""
-    return StreamingResponse(service.run(body.model_dump()), media_type="application/x-ndjson",
-                             headers={"Cache-Control": "no-store"})
+    return ndjson(service.run(body.model_dump()))
 
 
 @router.post("/extraction/confidence")

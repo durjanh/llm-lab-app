@@ -12,8 +12,8 @@ import type {
 } from '@/services/atWorkService';
 import { statusService } from '@/services/statusService';
 import { AUDIENCE_PRESETS, CHECK_SAMPLES, REWRITE_SOURCE, USE_SAMPLES } from './content';
+import { errorText } from '@/lib/format';
 
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 const cost = (c: number) => `$${c.toFixed(4)}`;
 
 /** Runs a paid call, tracking busy, error and result so each tool stays short. */

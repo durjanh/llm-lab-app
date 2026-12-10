@@ -7,7 +7,8 @@ import {
   type UnderstandingInfo,
   type VisionResult,
 } from '@/services';
-import { Panel, Problem, useCall, usd } from '@/pages/ai103/shared';
+import { Panel, Problem, useCall } from '@/pages/ai103/shared';
+import { usd } from '@/lib/format';
 
 const TASK_LABEL: Record<string, string> = {
   concise: 'Concise caption',

@@ -23,6 +23,7 @@ import {
   type Group,
   type Point,
 } from './model';
+import { escapeHtml } from '@/lib/format';
 
 /* The interpretability page's interactive parts. Every number comes from model.ts, so the tests cover it. */
 
@@ -30,7 +31,6 @@ const pct = (x: number, d = 0) => `${(x * 100).toFixed(d)}%`;
 const fmt = (f: Feature, v: number) =>
   f === 'debt' ? v.toFixed(2) : f === 'income' ? `£${v.toFixed(0)}k` : f === 'missed' ? v.toFixed(0) : v.toFixed(1);
 const signed = (x: number, d = 3) => `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(d)}`;
-const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** The model's four weights, read as what one unit more does to the odds of repaying. */
 export function Coefficients() {
@@ -593,7 +593,7 @@ export function DocForm() {
         </div>
         <div>
           <p className="small muted">The Markdown, ready to keep next to the model or the data:</p>
-          <CodeBlock html={escape(md)} className="in-md" />
+          <CodeBlock html={escapeHtml(md)} className="in-md" />
         </div>
       </div>
     </div>

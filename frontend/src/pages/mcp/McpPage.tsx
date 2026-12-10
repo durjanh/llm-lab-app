@@ -4,6 +4,7 @@ import { CodeBlock } from '@/components/CodeBlock';
 import { modelName, modelNameStart } from '@/lib/models';
 import { mcpLabService, statusService, type LiveStatus, type McpExchange, type McpStep } from '@/services';
 import './mcp.css';
+import { escapeHtml } from '@/lib/format';
 
 // Ready-made requests for the live server. Each is a real MCP JSON-RPC method with its params.
 const REQUESTS: { id: string; label: string; method: string; params: unknown }[] = [
@@ -102,7 +103,6 @@ client.beta.messages.create(
     messages=[{"role": "user", "content": "Summarise the active engagements."}],
 )`;
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const pretty = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v, null, 2));
 
 export default function McpPage() {
@@ -198,7 +198,7 @@ export default function McpPage() {
             server is refused.
           </li>
         </ol>
-        <CodeBlock html={esc(SERVER_CODE)} />
+        <CodeBlock html={escapeHtml(SERVER_CODE)} />
       </section>
 
       <section>
@@ -234,8 +234,8 @@ export default function McpPage() {
           </table>
         </div>
         <div className="grid2">
-          <CodeBlock html={esc(CLAUDE_CODE)} />
-          <CodeBlock html={esc(CONNECTOR_CODE)} />
+          <CodeBlock html={escapeHtml(CLAUDE_CODE)} />
+          <CodeBlock html={escapeHtml(CONNECTOR_CODE)} />
         </div>
       </section>
 

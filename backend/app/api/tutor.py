@@ -9,6 +9,7 @@ from fastapi.responses import StreamingResponse
 from ..schemas import TutorTurnRequest
 from ..services.tutor import TutorService
 from .deps import require_budget, require_lab_page, tutor_service
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)])
 
@@ -35,4 +36,4 @@ def tutor_turn(body: TutorTurnRequest, service: TutorService = Depends(tutor_ser
         pronunciation=body.pronunciation.model_dump() if body.pronunciation else None,
         images=[i.model_dump() for i in body.images], model=body.model, name=body.tutor_name, coaching=body.coaching,
         interview_brief=body.interview_brief)
-    return StreamingResponse(lines, media_type="application/x-ndjson", headers={"Cache-Control": "no-store"})
+    return ndjson(lines)

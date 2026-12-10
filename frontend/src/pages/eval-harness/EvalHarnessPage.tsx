@@ -14,7 +14,7 @@ import {
   type RunOutcome,
   type Variant,
 } from '@/services/evalHarnessService';
-import { pct } from '@/lib/format';
+import { errorText, pct } from '@/lib/format';
 import {
   CHECK_TYPES,
   FIELDS,
@@ -28,8 +28,6 @@ import {
   span,
 } from './logic';
 import './eval-harness.css';
-
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 export default function EvalHarnessPage() {
   const [info, setInfo] = useState<EvalInfo | null>(null);

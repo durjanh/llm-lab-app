@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from typing import Callable
 
 import anthropic
 from dotenv import load_dotenv
@@ -49,22 +50,35 @@ def print_steps(steps: list[dict]) -> None:
               f"{json.dumps(s['result'], ensure_ascii=False)[:160]}")
 
 
-def chat(args, client: anthropic.Anthropic) -> None:
+def chat_loop(patient: str, setup: Callable[[ward.Call], tuple[Callable[[str], tuple[str, list[dict]]], Callable[[], str]]],
+              banner: Callable[[ward.Call], str], **call_args) -> None:
+    """Runs one live follow-up call at the terminal; both engines share it.
+
+    `setup(call)` returns the engine's turn function and a function giving its usage text for the last line."""
     if not DATABASE.exists():
         ward.create_database(DATABASE)
-    call = ward.Call(DATABASE, args.patient)
-    usage = Usage()
-    turn = lambda text: ward.claude_turn(client.messages.create, call, args.model, text, on_response=usage.add)
+    call = ward.Call(DATABASE, patient, **call_args)
+    turn, usage = setup(call)
+    print(banner(call))
     reply, steps = turn(call.opening_note())
-    print(f"Aftercare follow-up, wave {call.wave}, for {call.patient['name']} by {call.patient['channel']}. "
-          "Empty line to stop.\n")
     print_steps(steps)
     print(f"Agent: {call.agent_output(reply)}\n")
     while not call.done and (text := input("You: ").strip()):
         reply, steps = turn(call.patient_input(text))
         print_steps(steps)
         print(f"\nAgent: {call.agent_output(reply)}\n")
-    print(f"Record: {ward.record(DATABASE, args.patient)['outreach'][0]['status']}. {usage}.")
+    print(f"Record: {ward.record(DATABASE, patient)['outreach'][0]['status']}. {usage()}.")
+
+
+def chat(args, client: anthropic.Anthropic) -> None:
+    usage = Usage()
+
+    def setup(call: ward.Call):
+        return (lambda text: ward.claude_turn(client.messages.create, call, args.model, text, on_response=usage.add),
+                lambda: str(usage))
+
+    chat_loop(args.patient, setup, lambda call: f"Aftercare follow-up, wave {call.wave}, for {call.patient['name']} "
+                                                f"by {call.patient['channel']}. Empty line to stop.\n")
 
 
 def test(args, client: anthropic.Anthropic) -> None:

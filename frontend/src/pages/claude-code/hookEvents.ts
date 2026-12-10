@@ -3,6 +3,7 @@
    Facts are from the hooks reference (code.claude.com/docs/en/hooks), checked on 13 November 2026. The layout follows
    the reference's lifecycle diagram. */
 import './hook-lifecycle.css';
+import { escapeHtml } from '@/lib/format';
 
 export type HookEvent = {
   name: string;
@@ -399,7 +400,6 @@ const SIDE: Side[] = [
 const H = 42; // main box height
 const SX = 10,
   SW = 132; // side column
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const mid = (y: number) => y + H / 2;
 
 let drawn = 0;
@@ -411,12 +411,12 @@ export function lifecycleSvg(on: string[] = [], opts: { title?: string } = {}): 
   const cls = (events: string[]) => (events.some((e) => lit.has(e)) ? ' on' : lit.size ? ' dim' : '');
   const node = (events: string[]) =>
     events.length
-      ? ` data-ev="${events.join(' ')}" tabindex="0" role="button" aria-label="${esc(events.join(' and '))}: show details"`
+      ? ` data-ev="${events.join(' ')}" tabindex="0" role="button" aria-label="${escapeHtml(events.join(' and '))}: show details"`
       : '';
   const arrow = (x1: number, y1: number, x2: number, y2: number, c = 'hl-flow') =>
     `<line class="${c}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" marker-end="url(#${id}-a)"/>`;
   let s = `<svg class="hl-svg" viewBox="0 0 600 1280" xmlns="http://www.w3.org/2000/svg" role="group" aria-labelledby="${id}-t">
-<title id="${id}-t">${esc(opts.title || 'The Claude Code hook lifecycle: 33 events')}</title>
+<title id="${id}-t">${escapeHtml(opts.title || 'The Claude Code hook lifecycle: 33 events')}</title>
 <defs>
   <marker id="${id}-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="hl-head"/></marker>
   <marker id="${id}-al" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="hl-head-loop"/></marker>
@@ -442,14 +442,14 @@ export function lifecycleSvg(on: string[] = [], opts: { title?: string } = {}): 
   s += arrow(CX - 90, mid(266), SX + SW + 2, 262 + 22, 'hl-side-flow');
   s += arrow(SX + SW, 366, CX - 92, mid(336), 'hl-side-flow');
   for (const [label, events, y, w, g] of MAIN) {
-    s += `<g class="hl-node hl-${g}${cls(events)}"${node(events)}><rect x="${CX - w / 2}" y="${y}" width="${w}" height="${H}" rx="7"/><text x="${CX}" y="${mid(y) + 5}" text-anchor="middle">${esc(label)}</text></g>`;
+    s += `<g class="hl-node hl-${g}${cls(events)}"${node(events)}><rect x="${CX - w / 2}" y="${y}" width="${w}" height="${H}" rx="7"/><text x="${CX}" y="${mid(y) + 5}" text-anchor="middle">${escapeHtml(label)}</text></g>`;
   }
   for (const [lines, note, events, y, solid] of SIDE) {
     const h = 20 + lines.length * 14;
     const text = lines
-      .map((l, i) => `<text x="${SX + SW / 2}" y="${y + 16 + i * 14}" text-anchor="middle">${esc(l)}</text>`)
+      .map((l, i) => `<text x="${SX + SW / 2}" y="${y + 16 + i * 14}" text-anchor="middle">${escapeHtml(l)}</text>`)
       .join('');
-    s += `<g class="hl-node hl-side${solid ? ' hl-solid' : ''}${cls(events)}"${node(events)}><rect x="${SX}" y="${y}" width="${SW}" height="${h}" rx="6"/>${text}<text class="hl-sub" x="${SX + SW / 2}" y="${y + h - 6}" text-anchor="middle">(${esc(note)})</text></g>`;
+    s += `<g class="hl-node hl-side${solid ? ' hl-solid' : ''}${cls(events)}"${node(events)}><rect x="${SX}" y="${y}" width="${SW}" height="${h}" rx="6"/>${text}<text class="hl-sub" x="${SX + SW / 2}" y="${y + h - 6}" text-anchor="middle">(${escapeHtml(note)})</text></g>`;
   }
   return s + '</svg>';
 }
@@ -458,6 +458,6 @@ export function lifecycleSvg(on: string[] = [], opts: { title?: string } = {}): 
 export function eventHtml(name: string): string {
   const e = EVENT_BY_NAME[name];
   if (!e) return '';
-  const row = (k: string, v: string) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`;
-  return `<h4><code>${esc(e.name)}</code></h4><p>${esc(e.when)}</p><table class="hl-facts"><tbody>${row('Matcher', e.matcher)}${row('Input', e.input)}${row('Exit code 2', e.exit2)}${row('JSON output', e.json)}${row('Typical use', e.use)}</tbody></table>`;
+  const row = (k: string, v: string) => `<tr><th>${k}</th><td>${escapeHtml(v)}</td></tr>`;
+  return `<h4><code>${escapeHtml(e.name)}</code></h4><p>${escapeHtml(e.when)}</p><table class="hl-facts"><tbody>${row('Matcher', e.matcher)}${row('Input', e.input)}${row('Exit code 2', e.exit2)}${row('JSON output', e.json)}${row('Typical use', e.use)}</tbody></table>`;
 }

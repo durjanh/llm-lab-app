@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { VoiceComposer } from '@/components/voice/VoiceComposer';
-import { isLocalModel, startingModel } from '@/lib/models';
+import { isLocalModel, modelOption, startingModel } from '@/lib/models';
 import {
   codeGraphService,
   type CodeGraph,
@@ -16,9 +16,8 @@ import {
 import { statusService } from '@/services/statusService';
 import { EDGE_COLOUR, GraphCanvas, KIND_COLOUR, type GraphCanvasHandle } from './GraphCanvas';
 import './code-graph.css';
+import { errorText, usd } from '@/lib/format';
 
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
-const usd = (v: number) => `$${v < 0.1 ? v.toFixed(4) : v.toFixed(2)}`;
 const KINDS: NodeKind[] = ['folder', 'file', 'class', 'interface', 'function', 'method'];
 const EDGES: EdgeKind[] = ['contains', 'imports', 'calls', 'extends'];
 const DEPTHS: { label: string; value: number | null }[] = [
@@ -411,8 +410,7 @@ export default function CodeGraphPage() {
             <select value={model} onChange={(e) => setModel(e.target.value)}>
               {models.map((m) => (
                 <option key={m} value={m}>
-                  {m}
-                  {m.startsWith('gpt-') ? ' (Azure OpenAI)' : isLocalModel(m) ? ' (local, free)' : ''}
+                  {modelOption(m)}
                 </option>
               ))}
             </select>

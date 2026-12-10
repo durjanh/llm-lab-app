@@ -9,6 +9,7 @@ import type {
   StopReason,
   Turn,
 } from '@/services/assistantService';
+import { dollars } from './helpers';
 
 export interface Lane {
   agent: string;
@@ -293,7 +294,6 @@ export interface Row {
   tone: 'normal' | 'network' | 'error' | 'meta' | 'good' | 'route';
 }
 
-const dollars = (n: number) => `$${n < 0.01 ? n.toFixed(4) : n.toFixed(3)}`;
 const clip = (s: string, n = 90) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const json = (v: unknown) => {
   try {

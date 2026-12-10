@@ -16,8 +16,8 @@ import {
 } from '@/services/extractionService';
 import { statusService } from '@/services/statusService';
 import './extraction.css';
+import { errorText } from '@/lib/format';
 
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 const usd = (v: number | null | undefined) =>
   v === null || v === undefined ? '–' : `$${v < 0.1 ? v.toFixed(4) : v.toFixed(2)}`;
 const pct = (v: number | null | undefined) => (v === null || v === undefined ? '–' : `${Math.round(v * 100)}%`);

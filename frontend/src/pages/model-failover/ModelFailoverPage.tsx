@@ -16,8 +16,8 @@ import {
   type LabFailover,
 } from '@/services/modelFailoverService';
 import './model-failover.css';
+import { errorText } from '@/lib/format';
 
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 const short = (v: unknown, n = 220) => {
   const s = typeof v === 'string' ? v : JSON.stringify(v);
   return s.length > n ? `${s.slice(0, n)}…` : s;

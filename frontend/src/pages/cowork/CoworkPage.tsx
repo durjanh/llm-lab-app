@@ -15,8 +15,7 @@ import {
 } from '@/services/coworkService';
 import { statusService } from '@/services/statusService';
 import './cowork.css';
-
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
+import { errorText } from '@/lib/format';
 
 export const TEMPLATES = [
   'Organise this folder: group the files into sensible subfolders and give unclear names clear ones.',

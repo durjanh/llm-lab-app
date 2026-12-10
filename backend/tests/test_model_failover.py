@@ -753,6 +753,13 @@ def test_the_routes_run_a_conversation_and_show_the_model_of_each_step(tmp_path:
     assert api.get(f"/api/model-failover/conversations/{conv}", headers=LAB).status_code == 404
 
 
+def test_resuming_an_empty_conversation_is_refused_and_a_bad_id_is_not_routed(tmp_path: Path) -> None:
+    api, _ = lab(tmp_path, {})
+    conv = api.post("/api/model-failover/conversations", headers=LAB).json()["id"]
+    assert api.post(f"/api/model-failover/conversations/{conv}/resume", headers=LAB, json={}).status_code == 400
+    assert api.post("/api/model-failover/conversations/NOT-AN-ID/resume", headers=LAB, json={}).status_code == 400
+
+
 def test_the_routes_validate_input_and_both_guards_apply(tmp_path: Path) -> None:
     api, fake = lab(tmp_path, {})
     conv = api.post("/api/model-failover/conversations", headers=LAB).json()["id"]

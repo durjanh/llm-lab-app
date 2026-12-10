@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router';
 import { BackendNote } from './BackendNote';
 import { Footer } from './Footer';
 import { Nav } from './Nav';
+import { isBackendPath } from '@/lib/backendPaths';
 import { applyPageMeta, markNotFound, pageDescription } from '@/lib/seo';
 import { PAGES, type PageDef } from '@/pages/registry';
 
@@ -19,7 +20,7 @@ export function Layout() {
       if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       if ((a.target && a.target !== '_self') || a.hasAttribute('download')) return;
       const url = new URL(a.href, location.href);
-      if (url.origin !== location.origin || /^\/(api|models|sites|site-versions)\//.test(url.pathname)) return;
+      if (url.origin !== location.origin || isBackendPath(url.pathname)) return;
       if (url.pathname === location.pathname && url.search === location.search) return; // same page: let the browser jump
       e.preventDefault();
       navigate(url.pathname + url.search + url.hash);

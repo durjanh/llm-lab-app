@@ -33,7 +33,7 @@ from pathlib import Path, PurePosixPath
 from types import SimpleNamespace
 from typing import Any
 
-from ..shared import CLAUDE_CONTEXT_TOKENS, PRICES, is_local
+from ..shared import CLAUDE_CONTEXT_TOKENS, PRICES, is_local, text_of
 from ..shared import sandbox_skills as S
 from .assistant_store import (IMAGE_TYPES, MAX_OUTPUT_FILE_BYTES, SKILLS, ChatStore, TooLarge, file_hash, inside,
                               now_iso, public_file, snapshot, stamp)
@@ -932,7 +932,7 @@ def summary_of(service: Any, turn: Turn | None, conv_steps: list[Step], model: s
     params = {"model": model, "max_tokens": SUMMARY_MAX_TOKENS, "system": SUMMARY_SYSTEM,
               "messages": [{"role": "user", "content": transcript(prior, vis)}]}
     message = service.claude.create(**params)
-    text = "".join(getattr(b, "text", "") for b in message.content if getattr(b, "type", "") == "text").strip()
+    text = text_of(message).strip()
     return text, message
 
 

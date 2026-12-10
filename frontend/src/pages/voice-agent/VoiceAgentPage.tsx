@@ -5,8 +5,8 @@ import { voiceAgentService, type LatencyRow, type NormaliseReport, type VoiceInf
 import { base64ToBuffer } from './audio';
 import { useVoiceAgent } from './useVoiceAgent';
 import './voice-agent.css';
+import { errorText } from '@/lib/format';
 
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 const ms = (v: number | null | undefined) => (v === null || v === undefined ? '–' : `${Math.round(v)} ms`);
 const SAMPLE =
   'Your card 4111 1111 1111 1111 expires 03/27. Call 020 7946 0958 or 07700 900123 by 15/03/2025 at 14:30. ' +

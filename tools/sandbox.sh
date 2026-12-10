@@ -11,17 +11,20 @@
 # The skills' scripts are not in the image (they travel with each command), so changing a skill needs no rebuild.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. tools/lib.sh
 
 IMAGE="${IMAGE:-coding-sandbox:local}"
 NAME="llm-lab-sandbox"
 PORT="${PORT:-8099}"
 
 case "${1:-}" in
-  --stop) docker rm -f "$NAME" >/dev/null 2>&1 && echo "Stopped $NAME."; exit 0 ;;
+  -h|--help) usage; exit 0 ;;
+  --stop) need_docker; docker rm -f "$NAME" >/dev/null 2>&1 && echo "Stopped $NAME."; exit 0 ;;
   --rebuild) REBUILD=1 ;;
   "") REBUILD= ;;
-  *) sed -n '2,12p' "$0"; exit 1 ;;
+  *) usage; exit 1 ;;
 esac
+need_docker
 
 if [ -n "$REBUILD" ] || ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
   echo "Building $IMAGE (the first build takes several minutes: LibreOffice and Chromium are large)..."

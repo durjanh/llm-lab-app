@@ -11,6 +11,7 @@ from pydantic import Field
 from ..schemas import ModelChoice
 from ..services.graphrag import GraphRagService
 from .deps import graphrag, require_budget, require_lab_page
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)])
 
@@ -47,8 +48,7 @@ def graph(collection: str, service: GraphRagService = Depends(graphrag)) -> dict
 @router.post("/graphrag/build", dependencies=[Depends(require_budget)])
 def build(body: GraphBuild, service: GraphRagService = Depends(graphrag)) -> StreamingResponse:
     """Builds the collection's graph, streamed as newline-delimited JSON."""
-    return StreamingResponse(service.build(body.collection, body.model), media_type="application/x-ndjson",
-                             headers={"Cache-Control": "no-store"})
+    return ndjson(service.build(body.collection, body.model))
 
 
 @router.post("/graphrag/ask", dependencies=[Depends(require_budget)])

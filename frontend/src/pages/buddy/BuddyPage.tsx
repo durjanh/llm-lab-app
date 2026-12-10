@@ -8,8 +8,7 @@ import { YouTile } from './YouTile';
 import { PICTURE, choicesFor, useBackdrops } from './backdrops';
 import { useCall } from './useCall';
 import './buddy.css';
-
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
+import { errorText } from '@/lib/format';
 
 /** One thing that happened while Buddy worked: a hand-over, a search or code run, or a specialist's answer. */
 export interface WorkItem {

@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from ..services.tabular import MAX_UPLOAD_BYTES, TabularService
 from .deps import require_budget, require_lab_page, tabular
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)])
 
@@ -51,5 +52,4 @@ def suggest(body: TabularSuggest, service: TabularService = Depends(tabular)) ->
 @router.post("/tabular/run", dependencies=[Depends(require_budget)])
 def run(body: TabularRun, service: TabularService = Depends(tabular)) -> StreamingResponse:
     """Both models on the table, then the explanation, streamed as NDJSON."""
-    return StreamingResponse(service.run(body.table_id, body.target, body.task, body.model, body.test_size, body.seed),
-                             media_type="application/x-ndjson", headers={"Cache-Control": "no-store"})
+    return ndjson(service.run(body.table_id, body.target, body.task, body.model, body.test_size, body.seed))

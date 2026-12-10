@@ -10,7 +10,8 @@ import {
   type Span,
   type TraceReport,
 } from '@/services';
-import { Panel, Problem, useCall, usd } from '@/pages/ai103/shared';
+import { Panel, Problem, useCall } from '@/pages/ai103/shared';
+import { usd } from '@/lib/format';
 
 const num = (n: number) => n.toLocaleString('en-GB', { maximumFractionDigits: 1 });
 

@@ -20,6 +20,7 @@ import {
 import { STAGES } from './stages';
 import * as S from './snippets';
 import './llmops.css';
+import { n0 } from '@/lib/format';
 
 /* LLMOps: how an AI change gets from a pull request to production and stays healthy. Everything here runs in the
    browser on invented figures; nothing calls a model. */
@@ -307,8 +308,6 @@ function DayChart({
   );
 }
 
-const fmt = (n: number) => Math.round(n).toLocaleString('en-GB');
-
 function AutoscaleSim() {
   const [p, setP] = useState<ScaleParams>(SCALE_DEFAULTS);
   const day = useMemo(() => simulateDay(p), [p]);
@@ -394,15 +393,15 @@ function AutoscaleSim() {
 
       <div className="stats" aria-live="polite">
         <div className="stat">
-          <div className={`v${day.minutesOverSlo > 30 ? ' lo-bad' : ''}`}>{fmt(day.minutesOverSlo)}</div>
+          <div className={`v${day.minutesOverSlo > 30 ? ' lo-bad' : ''}`}>{n0(day.minutesOverSlo)}</div>
           <div className="k">minutes over the {SLO_P95} s p95 objective</div>
         </div>
         <div className="stat">
-          <div className={`v${day.timedOut > 0 ? ' lo-bad' : ''}`}>{fmt(day.timedOut)}</div>
+          <div className={`v${day.timedOut > 0 ? ' lo-bad' : ''}`}>{n0(day.timedOut)}</div>
           <div className="k">requests timed out in the queue</div>
         </div>
         <div className="stat">
-          <div className={`v${day.rateLimited > 0 ? ' lo-warn' : ''}`}>{fmt(day.rateLimited)}</div>
+          <div className={`v${day.rateLimited > 0 ? ' lo-warn' : ''}`}>{n0(day.rateLimited)}</div>
           <div className="k">requests refused by the model (429)</div>
         </div>
         <div className="stat">
@@ -500,7 +499,7 @@ function SampleSizeCalc() {
       </div>
       <div className="stats" aria-live="polite">
         <div className="stat">
-          <div className="v">{n ? fmt(n) : '—'}</div>
+          <div className="v">{n ? n0(n) : '—'}</div>
           <div className="k">users in each arm</div>
         </div>
         <div className="stat">

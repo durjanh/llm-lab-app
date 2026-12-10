@@ -1,6 +1,7 @@
 import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, runnerImport, type Plugin } from 'vite';
+import { BACKEND_PROXY } from './src/lib/backendPaths';
 
 // In development, Vite serves the pages and forwards API calls and local model files to the
 // FastAPI backend on port 8000 (set LLM_LAB_API to use another). `npm run build` writes dist/,
@@ -15,16 +16,20 @@ const medassist = process.env.LLM_LAB_MEDASSIST_API;
  * robots.txt and llms.txt written beside the pages, all from the page registry, so a new page is listed by itself.
  */
 function seo(): Plugin {
-  const files = ['./src/lib/seo.ts', './src/pages/registry.ts', './src/pages/index/cards.ts'];
+  const [seoFile, registryFile, cardsFile] = [
+    './src/lib/seo.ts',
+    './src/pages/registry.ts',
+    './src/pages/index/cards.ts',
+  ];
   let loaded: ReturnType<typeof load> | null = null; // loaded once, and again only when one of the files changes
   let serving = false;
   async function load() {
     const alias = { '@': fileURLToPath(new URL('./src', import.meta.url)) };
     const get = async <T>(file: string) => (await runnerImport<T>(file, { resolve: { alias } })).module;
     const [lib, { PAGES }, { CARDS }] = await Promise.all([
-      get<typeof import('./src/lib/seo')>(files[0]),
-      get<typeof import('./src/pages/registry')>(files[1]),
-      get<typeof import('./src/pages/index/cards')>(files[2]),
+      get<typeof import('./src/lib/seo')>(seoFile),
+      get<typeof import('./src/pages/registry')>(registryFile),
+      get<typeof import('./src/pages/index/cards')>(cardsFile),
     ]);
     return { lib, PAGES, CARDS };
   }
@@ -35,7 +40,7 @@ function seo(): Plugin {
       serving = config.command === 'serve';
     },
     configureServer(server) {
-      const watched = files.map((f) => fileURLToPath(new URL(f, import.meta.url)));
+      const watched = [seoFile, registryFile, cardsFile].map((f) => fileURLToPath(new URL(f, import.meta.url)));
       server.watcher.on('change', (file) => {
         if (watched.includes(file)) loaded = null;
       });
@@ -77,10 +82,7 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       ...(medassist ? { '/api/medassist': medassist } : {}), // listed first, so it wins over /api
-      '/api': api,
-      '/models': api,
-      '/sites/': api, // /sites/<id>/ serves the site builder's sites
-      '/site-versions/': api, // /site-versions/<id>/<n>/ serves an earlier version of one
+      [BACKEND_PROXY]: api, // the backend's addresses, bare or with a path (src/lib/backendPaths.ts)
     },
   },
   build: { chunkSizeWarningLimit: 800 },

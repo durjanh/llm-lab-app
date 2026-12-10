@@ -25,10 +25,7 @@ for arg in "$@"; do
   esac
 done
 
-if ! docker info >/dev/null 2>&1; then
-  echo "Docker is not running. Open Docker Desktop, wait until it says it is running, then run this again." >&2
-  exit 1
-fi
+need_docker
 need_venv
 [ -d frontend/node_modules ] || echo "Note: frontend/node_modules is missing; run npm install in frontend/ before the dev server."
 

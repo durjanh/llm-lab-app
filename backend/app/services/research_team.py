@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import Any
 
 from ..core.errors import ApiError, describe, to_api_error
+from ..core.files import write_atomic
 from ..core.parallel import run_parallel
 from ..gateways.claude import ClaudeGateway
 from ..shared import DEFAULT_MODEL, shown_path, text_of
@@ -554,9 +555,7 @@ class Manifest:
 
     def save(self) -> None:
         with self._lock:
-            tmp = self.folder / "manifest.json.tmp"
-            tmp.write_text(json.dumps(self.data, indent=2, ensure_ascii=False), encoding="utf-8")
-            tmp.replace(self.folder / "manifest.json")
+            write_atomic(self.folder / "manifest.json", json.dumps(self.data, indent=2, ensure_ascii=False), mode=0o644)
 
     def step(self, step_id: str) -> dict[str, Any] | None:
         return next((s for s in self.data["steps"] if s["id"] == step_id), None)

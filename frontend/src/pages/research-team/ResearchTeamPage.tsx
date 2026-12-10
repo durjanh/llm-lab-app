@@ -13,11 +13,10 @@ import {
   type TeamRunSummary,
 } from '@/services/researchTeamService';
 import './research-team.css';
+import { errorText, usd } from '@/lib/format';
 
 type Ev<T extends TeamEvent['type']> = Extract<TeamEvent, { type: T }>;
 
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
-const usd = (v: number) => `$${v < 0.1 ? v.toFixed(4) : v.toFixed(2)}`;
 const short = (v: unknown, n = 160) => {
   const s = JSON.stringify(v) ?? '';
   return s.length > n ? `${s.slice(0, n)}…` : s;

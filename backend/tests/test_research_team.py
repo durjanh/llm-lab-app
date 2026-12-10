@@ -445,6 +445,7 @@ def test_the_routes_stream_a_run_and_list_it(tmp_path: Path) -> None:
     assert api.get("/api/research-team/runs", headers=LAB).json()["runs"][0]["unfinished"] == 0
     assert api.post("/api/research-team/run", json={"question": "x y z"}).status_code in (400, 403)
     assert api.post("/api/research-team/resume", headers=LAB, json={"run_id": "zz"}).status_code == 400
+    assert api.post("/api/research-team/resume", headers=LAB, json={"run_id": "0" * 12}).status_code in (404, 400)
 
 
 # ---------- found by code review: resuming safely ----------

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { isLocalModel } from '@/lib/models';
+import { modelOption } from '@/lib/models';
 import {
   dealsService,
   type DealContact,
@@ -12,10 +12,9 @@ import {
 } from '@/services/dealsService';
 import { statusService } from '@/services/statusService';
 import './deal-close.css';
+import { errorText, usd } from '@/lib/format';
 
-const usd = (v: number) => `$${v < 0.1 ? v.toFixed(4) : v.toFixed(2)}`;
 const gbp = (v: number) => `£${v.toLocaleString('en-GB')}`;
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 interface StepView {
   status: StepStatus;
@@ -392,8 +391,7 @@ export default function DealClosePage() {
           <select value={model} onChange={(e) => setModel(e.target.value)} disabled={busy}>
             {models.map((m) => (
               <option key={m} value={m}>
-                {m}
-                {m.startsWith('gpt-') ? ' (Azure OpenAI)' : isLocalModel(m) ? ' (local, free)' : ''}
+                {modelOption(m)}
               </option>
             ))}
           </select>

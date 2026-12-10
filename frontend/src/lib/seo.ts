@@ -3,6 +3,7 @@
    llms.txt). Everything is worked out from the page registry and the home page cards, so a new page is described
    without editing anything here. */
 import { AUTHOR, COPYRIGHT, REPO } from './author';
+import { escapeHtml } from './format';
 
 /** The one address search engines should list, whichever of the site's addresses a visitor used. */
 export const SITE_URL = 'https://llm-lab.app';
@@ -136,11 +137,9 @@ export function headTags(pages: number): { tag: string; attrs?: Record<string, s
   ];
 }
 
-const xml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
 /** Every page's address, for search engines. */
 export function sitemap(pages: SeoPage[]): string {
-  const urls = pages.map((p) => `  <url><loc>${xml(url(p.path))}</loc></url>`).join('\n');
+  const urls = pages.map((p) => `  <url><loc>${escapeHtml(url(p.path))}</loc></url>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 

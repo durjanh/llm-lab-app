@@ -10,8 +10,8 @@ import {
   type MemoryVersion,
 } from '@/services/memoryStoresService';
 import './memory-stores.css';
+import { errorText } from '@/lib/format';
 
-const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const when = (t: number) => {
   const s = (Date.now() / 1000 - t) | 0;
   if (s < 60) return 'just now';
@@ -97,12 +97,12 @@ export default function MemoryStoresPage() {
       <div className="kicker">Agents · Memory stores</div>
       <h1>Memory stores: what a coding agent learns, kept between sessions</h1>
       <p className="lede">
-        A store is a folder of small text files. Mount it in a <Link to="/coding-agent">coding agent</Link> session and the
-        agent reads it before it starts and writes what it learned before it finishes: one file per topic, each lesson
-        as condition, action and why, and a note for the session. Every change is kept as a version saying which session
-        made it, so you can see the history, restore an old version or redact one that should never have been written.
-        The same design as Claude Managed Agents' memory stores, kept on this machine, and it works with every model the
-        lab runs.
+        A store is a folder of small text files. Mount it in a <Link to="/coding-agent">coding agent</Link> session and
+        the agent reads it before it starts and writes what it learned before it finishes: one file per topic, each
+        lesson as condition, action and why, and a note for the session. Every change is kept as a version saying which
+        session made it, so you can see the history, restore an old version or redact one that should never have been
+        written. The same design as Claude Managed Agents' memory stores, kept on this machine, and it works with every
+        model the lab runs.
       </p>
       {error && <p className="ms-error">{error}</p>}
 
@@ -425,9 +425,9 @@ export default function MemoryStoresPage() {
         <h2>How it works</h2>
         <ol>
           <li>
-            <b>Mount.</b> On the <Link to="/coding-agent">coding agent</Link> page, tick stores under Memory before the first
-            request. Each is copied into the project as <code>.memory/&lt;store&gt;/</code>, read-write or read-only,
-            and the agent's instructions name each one with its description.
+            <b>Mount.</b> On the <Link to="/coding-agent">coding agent</Link> page, tick stores under Memory before the
+            first request. Each is copied into the project as <code>.memory/&lt;store&gt;/</code>, read-write or
+            read-only, and the agent's instructions name each one with its description.
           </li>
           <li>
             <b>Use.</b> The agent reads the files with its ordinary tools. In a read-write store it writes lessons

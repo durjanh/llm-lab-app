@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AUTHOR, COPYRIGHT, REPO } from '@/lib/author';
@@ -35,6 +35,17 @@ describe('the designer credit', () => {
     expect(credit.getAttribute('rel')).toBe('noreferrer');
     expect(within(nav).getByRole('link', { name: 'LLM Lab' }).getAttribute('href')).toBe('/');
     expect(within(nav).getByRole('link', { name: 'GitHub' }).getAttribute('href')).toBe(REPO);
+  });
+
+  it('keeps search and the theme button apart, so a phone can lay them out in two rows', () => {
+    page();
+    const nav = screen.getByRole('navigation', { name: 'Lab pages' });
+    const search = within(nav).getByRole('search');
+    expect(search.parentElement).toBe(nav); // its own grid cell, not inside the tools
+    const theme = within(nav).getByRole('button', { name: /^Colour theme:/ });
+    expect(theme.querySelector('.theme-name')?.textContent?.trim()).toMatch(/^(Auto|Light|Dark)$/); // hidden on a phone
+    fireEvent.click(theme);
+    expect(theme.querySelector('.theme-name')?.textContent?.trim()).toMatch(/^(Auto|Light|Dark)$/);
   });
 
   it('closes every page with a footer that links to the profile', () => {

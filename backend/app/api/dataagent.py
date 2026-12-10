@@ -13,9 +13,9 @@ from ..schemas import DataAsk, DataQuery, DataSql
 from ..services.data_model import Viewer
 from ..services.dataagent import DataAgentService
 from .deps import data_viewer, dataagent, require_budget, require_lab_page
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)])
-NDJSON = {"media_type": "application/x-ndjson", "headers": {"Cache-Control": "no-store"}}
 
 
 @router.get("/dataagent/viewers")
@@ -34,7 +34,7 @@ def model(service: DataAgentService = Depends(dataagent), viewer: Viewer = Depen
 def ask(body: DataAsk, service: DataAgentService = Depends(dataagent),
         viewer: Viewer = Depends(data_viewer)) -> StreamingResponse:
     """The agent works on the question; each step, query, chart and tile is streamed as it happens."""
-    return StreamingResponse(service.ask(body.question.strip(), body.session_id, body.model, viewer), **NDJSON)
+    return ndjson(service.ask(body.question.strip(), body.session_id, body.model, viewer))
 
 
 @router.post("/dataagent/query")

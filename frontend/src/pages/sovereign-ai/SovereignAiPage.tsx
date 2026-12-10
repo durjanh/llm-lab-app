@@ -7,8 +7,7 @@ import {
   type SovereignResult,
 } from '@/services/sovereignAiService';
 import './sovereign-ai.css';
-
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
+import { errorText } from '@/lib/format';
 
 /** The answer to "is this sovereign?" in a few words, from the two facts that decide it. */
 export function verdict(w: ModelPlace): { label: string; tone: 'good' | 'mid' | 'bad' } {
@@ -168,8 +167,7 @@ export default function SovereignAiPage() {
                       <p className="sv-error">Cut off at the token limit: this is only the start of the answer.</p>
                     )}
                     <p className="small muted">
-                      {(r.ms / 1000).toFixed(1)} s
-                      {/* a refused reply was still paid for, so its cost shows too */}
+                      {(r.ms / 1000).toFixed(1)} s{/* a refused reply was still paid for, so its cost shows too */}
                       {r.cost_usd === undefined
                         ? ''
                         : ` · ${r.input_tokens} in, ${r.output_tokens} out · $${r.cost_usd.toFixed(4)}`}

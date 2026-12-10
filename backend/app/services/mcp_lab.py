@@ -20,7 +20,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 
 from ..core.errors import ApiError, to_api_error
 from ..gateways.claude import ClaudeGateway
-from ..shared import ROOT, cost_usd
+from ..shared import ROOT, cost_usd, text_of
 from .spend import SpendTracker
 
 SERVER_FILE = ROOT / "examples" / "mcp" / "server.py"
@@ -90,7 +90,7 @@ class McpLab:
                 cost += cost_usd(response.usage, model) or 0
                 messages.append({"role": "assistant", "content": response.content})
                 calls = [b for b in response.content if b.type == "tool_use"]
-                text = "".join(b.text for b in response.content if b.type == "text").strip()
+                text = text_of(response).strip()
                 if response.stop_reason == "refusal":
                     raise ApiError(422, "refused", "Claude declined this request.")
                 if not calls:

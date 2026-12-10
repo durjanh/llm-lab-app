@@ -102,6 +102,23 @@ def test_medical_pulls_medgemma_and_checks_it_answers(fake_bin):
     assert "--medical" in run_script("local-model.sh", "--nope", bin_dir=bin_dir).stdout
 
 
+def deploy_scaffold(tmp_path: Path, scripts: dict[str, str], args: tuple[str, ...] = ()) -> subprocess.CompletedProcess:
+    """Copies deploy-frontend.sh into tmp_path with a built dist, writes the stand-in commands (name -> script body)
+    into a bin folder and runs the script there with only that bin on the PATH."""
+    (tmp_path / "tools").mkdir(exist_ok=True)
+    for name in ("deploy-frontend.sh", "lib.sh"):
+        shutil.copy(TOOLS / name, tmp_path / "tools" / name)
+    (tmp_path / "frontend" / "dist").mkdir(parents=True)
+    (tmp_path / "frontend" / "dist" / "index.html").write_text("<!doctype html>")
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    for name, body in scripts.items():
+        (bin_dir / name).write_text(body)
+        (bin_dir / name).chmod(0o755)
+    return subprocess.run(["bash", str(tmp_path / "tools" / "deploy-frontend.sh"), *args], capture_output=True,
+                          text=True, env={"PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(tmp_path)}, timeout=60)
+
+
 @pytest.mark.parametrize("args, domain, live, shown", [
     ((), "llm-lab.app", "TODAY.2", "https://llm-lab.app (vTODAY.3)"),  # the third deploy today
     ((), "llm-lab.app", "20200101.4", "https://llm-lab.app (vTODAY.1)"),  # the first today
@@ -115,14 +132,10 @@ def test_deploy_frontend_versions_the_build_and_names_the_live_address(tmp_path,
 
     today = time.strftime("%Y%m%d", time.gmtime())
     live, shown = live.replace("TODAY", today), shown.replace("TODAY", today)
-    for name in ("deploy-frontend.sh", "lib.sh"):
-        (tmp_path / "tools").mkdir(exist_ok=True)
-        shutil.copy(TOOLS / name, tmp_path / "tools" / name)
-    (tmp_path / "frontend" / "dist").mkdir(parents=True)
-    (tmp_path / "frontend" / "dist" / "index.html").write_text("<!doctype html>")
     bin_dir, log = tmp_path / "bin", tmp_path / "calls.log"
-    bin_dir.mkdir()
-    (bin_dir / "az").write_text(f"""#!/bin/sh
+    reply = f'{{"version": "v{live}"}}' if live else ""
+    r = deploy_scaffold(tmp_path, {
+        "az": f"""#!/bin/sh
 echo "az $*" >> "{log}"
 case "$*" in
   *"secrets list"*) echo secret-token ;;
@@ -130,17 +143,13 @@ case "$*" in
   *"hostname list"*) echo "{domain}" ;;
   *"staticwebapp show"*) echo green-island.example.net ;;
 esac
-""")
-    reply = f'{{"version": "v{live}"}}' if live else ""
-    (bin_dir / "curl").write_text(f"#!/bin/sh\necho \"curl $*\" >> \"{log}\"\n[ -n '{reply}' ] && echo '{reply}' || exit 22\n")
-    (bin_dir / "npm").write_text(f'#!/bin/sh\necho "npm $* VITE_LAB_VERSION=$VITE_LAB_VERSION" >> "{log}"\n'
-                                 'mkdir -p dist && echo "<!doctype html>" > dist/index.html\n')
-    (bin_dir / "npx").write_text(f'#!/bin/sh\necho "npx $* token=$SWA_CLI_DEPLOYMENT_TOKEN" >> "{log}"\n'
-                                 'echo "Using token $SWA_CLI_DEPLOYMENT_TOKEN"\necho "Deployed"\n')
-    for f in bin_dir.iterdir():
-        f.chmod(0o755)
-    r = subprocess.run(["bash", str(tmp_path / "tools" / "deploy-frontend.sh"), *args], capture_output=True,
-                       text=True, env={"PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(tmp_path)}, timeout=60)
+""",
+        "curl": f"#!/bin/sh\necho \"curl $*\" >> \"{log}\"\n[ -n '{reply}' ] && echo '{reply}' || exit 22\n",
+        "npm": f'#!/bin/sh\necho "npm $* VITE_LAB_VERSION=$VITE_LAB_VERSION" >> "{log}"\n'
+               'mkdir -p dist && echo "<!doctype html>" > dist/index.html\n',
+        "npx": f'#!/bin/sh\necho "npx $* token=$SWA_CLI_DEPLOYMENT_TOKEN" >> "{log}"\n'
+               'echo "Using token $SWA_CLI_DEPLOYMENT_TOKEN"\necho "Deployed"\n',
+    }, args)
     assert r.returncode == 0, r.stderr
     assert r.stdout.strip().endswith(f"Live: {shown}") and "secret-token" not in r.stdout
     assert "Using token ***" in r.stdout  # the CLI's line about the token shows, its value does not
@@ -157,18 +166,48 @@ esac
 
 
 def test_deploy_frontend_says_when_the_deploy_fails(tmp_path):
-    for name in ("deploy-frontend.sh", "lib.sh"):
-        (tmp_path / "tools").mkdir(exist_ok=True)
-        shutil.copy(TOOLS / name, tmp_path / "tools" / name)
-    (tmp_path / "frontend" / "dist").mkdir(parents=True)
-    (tmp_path / "frontend" / "dist" / "index.html").write_text("<!doctype html>")
-    bin_dir = tmp_path / "bin"
-    bin_dir.mkdir()
-    (bin_dir / "az").write_text('#!/bin/sh\ncase "$*" in *"secrets list"*) echo tok-123 ;; *show*) echo site.example ;; esac\n')
-    (bin_dir / "npx").write_text('#!/bin/sh\necho "The deployment token tok-123 has expired"\nexit 1\n')
-    for f in bin_dir.iterdir():
-        f.chmod(0o755)
-    r = subprocess.run(["bash", str(tmp_path / "tools" / "deploy-frontend.sh"), "--no-build"], capture_output=True,
-                       text=True, env={"PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(tmp_path)}, timeout=60)
+    r = deploy_scaffold(tmp_path, {
+        "az": '#!/bin/sh\ncase "$*" in *"secrets list"*) echo tok-123 ;; *show*) echo site.example ;; esac\n',
+        "npx": '#!/bin/sh\necho "The deployment token tok-123 has expired"\nexit 1\n',
+    }, ("--no-build",))
     assert r.returncode == 1 and "The deploy failed" in r.stderr
     assert "The deployment token *** has expired" in r.stdout and "tok-123" not in r.stdout + r.stderr
+
+
+def lib_value(tmp_path: Path, name: str, default: str = "", env: dict[str, str] | None = None) -> str:
+    """Runs lib.sh's env_value in tmp_path, whose .env the test writes first."""
+    (tmp_path / "tools").mkdir(exist_ok=True)
+    shutil.copy(TOOLS / "lib.sh", tmp_path / "tools" / "lib.sh")
+    r = subprocess.run(["bash", "-c", f'. tools/lib.sh; env_value {name} {default}'], capture_output=True, text=True,
+                       env={"PATH": "/usr/bin:/bin", **(env or {})}, timeout=60, cwd=tmp_path)
+    assert r.returncode == 0, r.stderr
+    return r.stdout
+
+
+def test_env_value_prefers_the_process_then_the_last_env_line_then_the_default(tmp_path):
+    assert lib_value(tmp_path, "SOME_SETTING", "fallback") == "fallback"  # no .env at all
+    (tmp_path / ".env").write_text("SOME_SETTING=first\nOTHER=x\nSOME_SETTING=last\n")
+    assert lib_value(tmp_path, "SOME_SETTING", "fallback") == "last"
+    assert lib_value(tmp_path, "SOME_SETTING", "fallback", {"SOME_SETTING": "process"}) == "process"
+    assert lib_value(tmp_path, "MISSING", "fallback") == "fallback"
+    assert lib_value(tmp_path, "MISSING") == ""
+
+
+def test_the_scripts_say_when_docker_is_off(fake_bin):
+    bin_dir, _ = fake_bin
+    (bin_dir / "docker").write_text("#!/bin/sh\nexit 1\n")  # Docker Desktop is not running
+    for script, args in (("vector-db.sh", ()), ("sandbox.sh", ()), ("sandbox.sh", ("--stop",)),
+                         ("local-model.sh", ("--core",)), ("local-model.sh", ("--stop",))):
+        r = run_script(script, *args, bin_dir=bin_dir)
+        assert r.returncode == 1 and "Open Docker Desktop" in r.stderr, (script, args)
+
+
+def test_help_prints_the_whole_header_of_the_docker_scripts(fake_bin):
+    bin_dir, _ = fake_bin
+    for script, first, last in (("vector-db.sh", "Runs PostgreSQL", "holds only what you put"),
+                                ("sandbox.sh", "Runs the sandbox image", "needs no rebuild"),
+                                ("local-model.sh", "Runs an open model", "same namespace")):
+        r = run_script(script, "--help", bin_dir=bin_dir)
+        assert r.returncode == 0 and first in r.stdout and last in r.stdout, script
+        r = run_script(script, "--nope", bin_dir=bin_dir)
+        assert r.returncode == 1 and last in r.stdout, script

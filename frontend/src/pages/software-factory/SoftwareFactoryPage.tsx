@@ -14,8 +14,7 @@ import {
 import { board, COLUMNS, diffLines, dollars, duration, EMPTY_LIVE, reduce, STATUS_LABEL, type Live } from './model';
 import RoiStats from './RoiStats';
 import './software-factory.css';
-
-const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
+import { errorText } from '@/lib/format';
 
 function TierBadge({ tier, title }: { tier: Tier | null | undefined; title?: string }) {
   if (!tier) return null;
@@ -49,7 +48,7 @@ function DecisionCard({
     try {
       await onDecide(d, note, p.kind === 'plan' ? plan : undefined);
     } catch (err) {
-      setProblem(message(err));
+      setProblem(errorText(err));
       setBusy(false);
     }
   };
@@ -258,7 +257,7 @@ export default function SoftwareFactoryPage() {
     try {
       setState(await svc.state());
     } catch (err) {
-      setProblem(message(err));
+      setProblem(errorText(err));
     }
   }, []);
 
@@ -272,7 +271,7 @@ export default function SoftwareFactoryPage() {
         const allowed = i.efforts[i.default_model] ?? [];
         setEffort(allowed.includes('low') ? 'low' : (allowed[0] ?? ''));
       })
-      .catch((err) => setProblem(message(err)));
+      .catch((err) => setProblem(errorText(err)));
     void refresh();
     return () => abort.current?.abort();
   }, [refresh]);
@@ -281,7 +280,7 @@ export default function SoftwareFactoryPage() {
     try {
       setSelected(await svc.change(id));
     } catch (err) {
-      setProblem(message(err));
+      setProblem(errorText(err));
     }
   };
 
@@ -302,7 +301,7 @@ export default function SoftwareFactoryPage() {
         controller.signal,
       );
     } catch (err) {
-      if (!controller.signal.aborted) setProblem(message(err));
+      if (!controller.signal.aborted) setProblem(errorText(err));
     } finally {
       setLive((l) => ({ ...l, done: true, pending: null }));
       void refresh();
@@ -330,7 +329,7 @@ export default function SoftwareFactoryPage() {
       setSelected(await svc.revert(c.id, 'Flagged on the page as an escaped defect.'));
       await refresh();
     } catch (err) {
-      setProblem(message(err));
+      setProblem(errorText(err));
     } finally {
       setBusy(false);
     }
@@ -343,7 +342,7 @@ export default function SoftwareFactoryPage() {
       setDraft({ ...draft, title: '', description: '' });
       await refresh();
     } catch (err) {
-      setProblem(message(err));
+      setProblem(errorText(err));
     }
   };
 
@@ -355,7 +354,7 @@ export default function SoftwareFactoryPage() {
       setLive(EMPTY_LIVE);
       await refresh();
     } catch (err) {
-      setProblem(message(err));
+      setProblem(errorText(err));
     }
   };
 

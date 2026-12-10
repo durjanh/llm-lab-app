@@ -9,9 +9,9 @@ from fastapi.responses import StreamingResponse
 from ..schemas import CaseDecision
 from ..services.casework import CaseworkService
 from .deps import casework, require_budget, require_lab_page
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)])
-NDJSON = {"media_type": "application/x-ndjson", "headers": {"Cache-Control": "no-store"}}
 
 
 @router.get("/casework/info")
@@ -23,7 +23,7 @@ def info(service: CaseworkService = Depends(casework)) -> dict[str, Any]:
 def run(case_id: str, service: CaseworkService = Depends(casework)) -> StreamingResponse:
     """The agents work the case; each step is streamed as it finishes, ending with a draft awaiting approval."""
     service.model()  # fail fast, before streaming, when Azure is not set up
-    return StreamingResponse(service.stream(case_id), **NDJSON)
+    return ndjson(service.stream(case_id))
 
 
 @router.post("/casework/runs/{run_id}/decision")
@@ -39,4 +39,4 @@ def audit(case_id: str | None = None, service: CaseworkService = Depends(casewor
 @router.post("/casework/evaluate", dependencies=[Depends(require_budget)])
 def evaluate(service: CaseworkService = Depends(casework)) -> StreamingResponse:
     service.model()
-    return StreamingResponse(service.evaluate(), **NDJSON)
+    return ndjson(service.evaluate())

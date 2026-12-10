@@ -249,11 +249,7 @@ class TutorPeopleService:
             return []
 
     def _save(self, people: list[dict[str, Any]]) -> None:
-        self.folder.mkdir(parents=True, exist_ok=True)
-        path = self.folder / "people.json"
-        tmp = path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(people, indent=2))
-        tmp.replace(path)
+        write_atomic(self.folder / "people.json", json.dumps(people, indent=2), mode=0o644)
 
     def _find(self, people: list[dict[str, Any]], person_id: str) -> dict[str, Any]:
         for p in people:

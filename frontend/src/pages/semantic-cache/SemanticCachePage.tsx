@@ -8,8 +8,8 @@ import {
   type CacheStatus,
 } from '@/services/semanticCacheService';
 import './semantic-cache.css';
+import { errorText } from '@/lib/format';
 
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 const usd = (v: number) => `$${v < 0.1 ? v.toFixed(5) : v.toFixed(2)}`;
 const ms = (v: number) => (v >= 1000 ? `${(v / 1000).toFixed(1)} s` : `${Math.round(v)} ms`);
 

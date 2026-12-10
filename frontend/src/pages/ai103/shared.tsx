@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react';
 import './ai103.css';
 
 /** Dollars: four places under 10 cents, so a fraction of a cent still shows. */
-export const usd = (v: number) => `$${v < 0.1 ? v.toFixed(4) : v.toFixed(2)}`;
 
 /** One call at a time for a panel: its result, whether it is running, and the error to show. */
 export function useCall<T>() {

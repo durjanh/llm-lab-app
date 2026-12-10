@@ -10,12 +10,12 @@ import {
 import { statusService } from '@/services/statusService';
 import { best, breakEven, calibration, sweep, tally, type Point } from './maths';
 import './abstention.css';
+import { errorText } from '@/lib/format';
 
 /* Abstention: a model answers 24 questions with a confidence, once allowed to say "I don't know" and once not. Some
    questions have no answer. The page shows the trade between answering more and being right more, and the threshold
    that wins when a wrong answer costs more than a right one earns. */
 
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 const pct = (x: number | null) => (x === null ? '–' : `${Math.round(x * 100)}%`);
 const MODE_LABEL: Record<Mode, string> = { may_abstain: 'May abstain', must_answer: 'Must answer' };
 const GROUP_LABEL = { common: 'Common', hard: 'Harder', 'no answer': 'No answer' } as const;

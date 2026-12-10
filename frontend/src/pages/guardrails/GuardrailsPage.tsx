@@ -11,7 +11,8 @@ import {
   type PipelineResult,
   type Shield,
 } from '@/services';
-import { Chips, Marked, Panel, Problem, readFile, useCall, usd } from '@/pages/ai103/shared';
+import { Chips, Marked, Panel, Problem, readFile, useCall } from '@/pages/ai103/shared';
+import { usd } from '@/lib/format';
 import UseCases from './UseCases';
 
 const KIND = {

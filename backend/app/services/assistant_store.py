@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Any
 
 from ..core.errors import ApiError
+from ..core.files import write_atomic
 from ..shared import sandbox_skills as S
 from .conversation_store import ConversationStore, FileStore
 
@@ -132,9 +133,7 @@ class ChatStore:
 
     def _write(self, meta: dict[str, Any]) -> None:
         path = self._meta_path(meta["id"])
-        tmp = path.with_name(f"chat.{uuid.uuid4().hex[:6]}.tmp")
-        tmp.write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
-        tmp.replace(path)  # a reader never sees half a file
+        write_atomic(path, json.dumps(meta, ensure_ascii=False, indent=1), mode=0o644)
 
     def update(self, chat_id: str, change: Any) -> dict[str, Any]:
         """Reads chat.json, lets `change` edit it in place, and writes it back, all under the lock."""
@@ -241,13 +240,17 @@ class ChatStore:
         Copied from `source` by streaming, or written from `data` (an upload, already in memory)."""
         target = self.chat_dir(chat_id) / "versions" / f"{file_id}{Path(name).suffix.lower()[:12]}"
         if not target.exists():
-            target.parent.mkdir(parents=True, exist_ok=True)
-            tmp = target.with_name(target.name + ".tmp")
             if source is not None:
-                shutil.copyfile(source, tmp)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                tmp = target.with_name(f"{target.name}.{uuid.uuid4().hex[:6]}.tmp")
+                try:
+                    shutil.copyfile(source, tmp)
+                    tmp.replace(target)
+                except BaseException:
+                    tmp.unlink(missing_ok=True)  # each try has its own name, so a failed one must not stay behind
+                    raise
             else:
-                tmp.write_bytes(data or b"")
-            tmp.replace(target)
+                write_atomic(target, data or b"", mode=0o644)
         return target.relative_to(self.chat_dir(chat_id)).as_posix()
 
     def upload_bytes(self, chat_id: str) -> int:

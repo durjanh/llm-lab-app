@@ -11,6 +11,7 @@ import {
   type VoiceSettings,
 } from '@/services/voiceAgentService';
 import { base64ToBuffer, Listener, Player } from './audio';
+import { errorText } from '@/lib/format';
 
 export interface TurnLine {
   id: number;
@@ -47,8 +48,6 @@ export interface BargeIn {
 export type Mode = 'always' | 'hold';
 export type Phase = 'off' | 'starting' | 'listening' | 'hearing' | 'thinking' | 'speaking';
 
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
-
 /**
  * Everything the page does: a conversation on the server, the microphone and recogniser, the event stream back and
  * playback. Input to the server goes through one promise chain, so events arrive in the order they happened.
@@ -83,7 +82,7 @@ export function useVoiceAgent(info: VoiceInfo | null) {
   const send = useCallback((event: VoiceInput) => {
     const id = conv.current;
     if (!id) return;
-    chain.current = chain.current.then(() => voiceAgentService.input(id, event)).catch((e) => setError(message(e)));
+    chain.current = chain.current.then(() => voiceAgentService.input(id, event)).catch((e) => setError(errorText(e)));
   }, []);
 
   const refreshHistory = useCallback(async () => {
@@ -245,7 +244,7 @@ export function useVoiceAgent(info: VoiceInfo | null) {
       setSettings(created.settings);
       abort.current = new AbortController();
       void voiceAgentService.events(created.id, onEvent, abort.current.signal).catch((e) => {
-        if ((e as Error).name !== 'AbortError') setError(message(e));
+        if ((e as Error).name !== 'AbortError') setError(errorText(e));
       });
       return created.id;
     })();
@@ -292,7 +291,7 @@ export function useVoiceAgent(info: VoiceInfo | null) {
       await l.start();
       setPhase('listening');
     } catch (e) {
-      setError(message(e));
+      setError(errorText(e));
       listener.current?.stop();
       listener.current = null;
       setPhase('off');
@@ -327,7 +326,7 @@ export function useVoiceAgent(info: VoiceInfo | null) {
         const id = await open();
         await voiceAgentService.text(id, text);
       } catch (e) {
-        setError(message(e));
+        setError(errorText(e));
       }
     },
     [open, send],
@@ -358,7 +357,7 @@ export function useVoiceAgent(info: VoiceInfo | null) {
       try {
         setSettings(await voiceAgentService.settings(conv.current, patch));
       } catch (e) {
-        setError(message(e));
+        setError(errorText(e));
       }
     }
   }, []);

@@ -17,6 +17,7 @@ import {
 import { ReplyPlayer } from '@/lib/replyPlayer';
 import { Speech } from '@/pages/tutor/speech';
 import './aftercare.css';
+import { usd } from '@/lib/format';
 
 const CLAUDE_MODELS = ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'];
 const MAX_AUTO_TURNS = 16;
@@ -58,7 +59,6 @@ interface EvalSummary {
   cost: number;
 }
 
-const usd = (v: number) => `$${v < 0.1 ? v.toFixed(4) : v.toFixed(2)}`;
 const tick = (ok: boolean) => (ok ? '✓' : '✗');
 const said = (s: string) => s.replace(/_/g, ' ');
 

@@ -12,9 +12,7 @@ import {
 } from '@/services/graphragService';
 import { communityColour, GraphView, type GraphHighlight } from './GraphView';
 import './graphrag.css';
-
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
-const usd = (v: number) => `$${v < 0.1 ? v.toFixed(4) : v.toFixed(2)}`;
+import { errorText, usd } from '@/lib/format';
 
 const MODES: { mode: GraphMode; title: string; how: string }[] = [
   {

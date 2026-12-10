@@ -26,9 +26,9 @@ from ..services.shop import ShopService
 from ..services.shop_import import MAX_FILE_BYTES
 from ..services.site_uploads import MAX_FILES, MAX_IMAGE_BYTES
 from .deps import require_budget, require_lab_page, shop
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)], route_class=LimitedRoute)
-NDJSON = {"media_type": "application/x-ndjson", "headers": {"Cache-Control": "no-store"}}
 Token = Header(default=None, alias="X-Shop-Session", max_length=200)
 
 
@@ -277,7 +277,7 @@ async def shop_uploads(files: list[UploadFile] = File(...), caller: str | None =
 
 @router.post("/shop/chat", dependencies=[Depends(require_budget)])
 def shop_chat(body: Chat, token: str | None = Token, service: ShopService = Depends(shop)) -> StreamingResponse:
-    return StreamingResponse(service.chat(token, body.model_dump()), **NDJSON)
+    return ndjson(service.chat(token, body.model_dump()))
 
 
 # ----- the data behind the shop -----

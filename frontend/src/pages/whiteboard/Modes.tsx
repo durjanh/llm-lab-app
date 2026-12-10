@@ -7,11 +7,11 @@ import {
   type WhiteboardInfo,
 } from '@/services/whiteboardService';
 import type { BoardHandle } from './Board';
+import { errorText } from '@/lib/format';
 
 /* The whiteboard's three playful modes: a drawing game, a sketch that comes to life, and a sketch redrawn as a
    picture. In each, the model reads the drawing; code decides (the winning guess, whether a scene can run). */
 
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 export const ROUND_SECONDS = 40;
 const GUESS_EVERY_MS = 3000;
 const MAX_CALLS = 12; // per round, so a long scribble cannot run up the bill

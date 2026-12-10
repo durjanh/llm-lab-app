@@ -11,8 +11,8 @@ import {
 } from '@/services/reviewPassesService';
 import { statusService } from '@/services/statusService';
 import './review-passes.css';
+import { errorText } from '@/lib/format';
 
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 const usd = (v: number) => `$${v.toFixed(4)}`;
 const pct = (v: number | null) => (v === null ? 'n/a' : `${Math.round(v * 100)}%`);
 

@@ -28,8 +28,8 @@ import { answeredTool, endWithError, fromStored, reduceTurn, startTurn, type Lan
 import { checkUploads } from './upload';
 import { FilesView, Welcome } from './Welcome';
 import './assistant.css';
+import { errorText } from '@/lib/format';
 
-const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 const aborted = (err: unknown) =>
   (err instanceof DOMException && err.name === 'AbortError') ||
   (err instanceof Error && /abort|cancel/i.test(err.name + err.message));
@@ -109,7 +109,7 @@ export default function AssistantPage() {
     try {
       setChats(await svc.chats());
     } catch (err) {
-      setProblem(message(err));
+      setProblem(errorText(err));
     }
   }, []);
 
@@ -122,7 +122,7 @@ export default function AssistantPage() {
       setRecentProblem(
         err instanceof ApiError && err.status === 404
           ? 'Recent files are not available on this backend.'
-          : message(err),
+          : errorText(err),
       );
     }
   }, []);
@@ -137,7 +137,7 @@ export default function AssistantPage() {
         if (err instanceof ApiError && err.status === 404) {
           setProblem('That chat no longer exists.');
           setParams({});
-        } else setProblem(message(err));
+        } else setProblem(errorText(err));
         return null;
       }
     },
@@ -145,7 +145,7 @@ export default function AssistantPage() {
   );
 
   useEffect(() => {
-    svc.info().then(setInfo, (err) => setProblem(message(err)));
+    svc.info().then(setInfo, (err) => setProblem(errorText(err)));
     void refreshChats();
     void refreshRecent();
     svc.mcpServers().then(
@@ -157,7 +157,7 @@ export default function AssistantPage() {
         setMcpProblem(
           err instanceof ApiError && err.status === 404
             ? 'MCP servers are not available on this backend.'
-            : `MCP servers could not be loaded: ${message(err)}`,
+            : `MCP servers could not be loaded: ${errorText(err)}`,
         ),
     );
     const aborting = aborts.current;
@@ -226,7 +226,7 @@ export default function AssistantPage() {
     try {
       id = await ensureChat();
     } catch (err) {
-      setProblems([message(err)]);
+      setProblems([errorText(err)]);
       return;
     }
     const names = checked.ok.map((f) => f.name);
@@ -237,7 +237,7 @@ export default function AssistantPage() {
       );
       setPending((m) => ({ ...m, [id]: [...(m[id] ?? []), ...made] }));
     } catch (err) {
-      setProblems((p) => [...p, message(err)]);
+      setProblems((p) => [...p, errorText(err)]);
     } finally {
       setUploading((u) => u.filter((x) => !names.includes(x.name)));
     }
@@ -254,7 +254,7 @@ export default function AssistantPage() {
     try {
       id = await ensureChat();
     } catch (err) {
-      setProblems([message(err)]);
+      setProblems([errorText(err)]);
       return false;
     }
     // A second click, or Enter pressed twice, while the first send is starting does nothing.
@@ -313,7 +313,7 @@ export default function AssistantPage() {
                       cost_usd: m[id].costUsd,
                       text: m[id].text,
                     })
-                  : endWithError(m[id], message(err)),
+                  : endWithError(m[id], errorText(err)),
               }
             : m,
         );
@@ -353,7 +353,7 @@ export default function AssistantPage() {
       await svc.approve({ run_id: t.runId, approval_id: t.approval.approvalId, decision, steps, note: noteText });
       setLive((m) => (m[currentId] ? { ...m, [currentId]: { ...m[currentId], approval: null } } : m));
     } catch (err) {
-      setProblems([message(err)]);
+      setProblems([errorText(err)]);
     }
   };
 
@@ -365,7 +365,7 @@ export default function AssistantPage() {
       await svc.approve({ run_id: t.runId, approval_id: approvalId, decision });
       setLive((m) => (m[currentId] ? { ...m, [currentId]: answeredTool(m[currentId], approvalId) } : m));
     } catch (err) {
-      setProblems([message(err)]);
+      setProblems([errorText(err)]);
     }
   };
 
@@ -381,7 +381,7 @@ export default function AssistantPage() {
       );
       await loadChat(currentId);
     } catch (err) {
-      setNote(message(err));
+      setNote(errorText(err));
     }
   };
 
@@ -391,7 +391,7 @@ export default function AssistantPage() {
       setChats((list) => list.map((x) => (x.id === id ? c : x)));
       setCache((m) => (m[id] ? { ...m, [id]: { ...m[id], title: c.title } } : m));
     } catch (err) {
-      setProblem(message(err));
+      setProblem(errorText(err));
     }
   };
 
@@ -403,7 +403,7 @@ export default function AssistantPage() {
       setRecent((list) => list.filter((r) => r.chat_id !== id));
       if (id === currentId) open(null);
     } catch (err) {
-      setProblem(message(err));
+      setProblem(errorText(err));
     }
   };
 
@@ -446,7 +446,7 @@ export default function AssistantPage() {
       svc.log(currentId, turnKey).then(
         (events) =>
           setLogs((m) => ({ ...m, [key]: { lanes: fromStored(stored, events).lanes, loading: false, error: null } })),
-        (err) => setLogs((m) => ({ ...m, [key]: { lanes: [], loading: false, error: message(err) } })),
+        (err) => setLogs((m) => ({ ...m, [key]: { lanes: [], loading: false, error: errorText(err) } })),
       );
     },
     [currentId, chat, logs],

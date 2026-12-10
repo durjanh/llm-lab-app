@@ -6,9 +6,8 @@ import { isLocalModel, startingModel } from '@/lib/models';
 import { scanService, type ConcernLevel, type ScanInfo, type ScanMark, type ScanResult } from '@/services/scanService';
 import { statusService } from '@/services/statusService';
 import './scans.css';
+import { errorText, usd } from '@/lib/format';
 
-const usd = (v: number) => `$${v < 0.1 ? v.toFixed(4) : v.toFixed(2)}`;
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 const MAX_EDGE = 2000; // larger pictures are made smaller in the browser before they are sent
 const TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 

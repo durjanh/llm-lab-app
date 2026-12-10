@@ -5,18 +5,19 @@ import asyncio
 import json
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Path, Request, UploadFile
+from fastapi import APIRouter, Depends, Request, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from ..core.errors import ApiError
 from ..core.body_limit import FORM_OVERHEAD, LimitedRoute, limit
+from ..schemas import HexIdPath
 from ..services.voice_agent import (MAX_AUDIO_BYTES, MAX_PLAYED_MS, MAX_SPEAK, MAX_TEXT, VoiceAgentService,
                                     normalise_report)
 from .deps import require_budget, require_lab_page, voice_agent
 
 router = APIRouter(dependencies=[Depends(require_lab_page)], route_class=LimitedRoute)
-Cid = Annotated[str, Path(pattern=r"^[0-9a-f]{12}$")]
+Cid = HexIdPath
 NDJSON = {"Cache-Control": "no-store", "X-Accel-Buffering": "no"}
 
 

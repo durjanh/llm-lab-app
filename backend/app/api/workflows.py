@@ -10,14 +10,14 @@ from fastapi.responses import StreamingResponse
 from ..schemas import ApproveRequest, WorkflowRequest
 from ..services.workflows import WorkflowService
 from .deps import require_budget, require_lab_page, workflows
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)])
 
 
 @router.post("/workflows/run", dependencies=[Depends(require_budget)])
 def workflow_run(body: WorkflowRequest, service: WorkflowService = Depends(workflows)) -> StreamingResponse:
-    return StreamingResponse(service.run(body.pattern, body.task), media_type="application/x-ndjson",
-                             headers={"Cache-Control": "no-store"})
+    return ndjson(service.run(body.pattern, body.task))
 
 
 @router.post("/workflows/approve")

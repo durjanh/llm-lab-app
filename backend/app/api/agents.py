@@ -11,15 +11,15 @@ from ..schemas import ApproveRequest, HarnessRequest, SkillsRequest
 from ..services.harness import HarnessService
 from ..services.skills import SkillsService
 from .deps import harness_service, require_budget, require_lab_page, skills_service
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)])
-NDJSON = {"media_type": "application/x-ndjson", "headers": {"Cache-Control": "no-store"}}
 
 
 @router.post("/harness/run", dependencies=[Depends(require_budget)])
 def harness_run(body: HarnessRequest, service: HarnessService = Depends(harness_service)) -> StreamingResponse:
-    return StreamingResponse(service.run(body.scenario, body.number, body.task, body.model, body.effort,
-                                         body.worker_model), **NDJSON)
+    return ndjson(service.run(body.scenario, body.number, body.task, body.model, body.effort,
+                                         body.worker_model))
 
 
 @router.post("/harness/approve")
@@ -31,7 +31,7 @@ def harness_approve(body: ApproveRequest, service: HarnessService = Depends(harn
 
 @router.post("/skills/run", dependencies=[Depends(require_budget)])
 def skills_run(body: SkillsRequest, service: SkillsService = Depends(skills_service)) -> StreamingResponse:
-    return StreamingResponse(service.run(body.skill, body.upto, body.model), **NDJSON)
+    return ndjson(service.run(body.skill, body.upto, body.model))
 
 
 @router.get("/skills/files/{file_id}")

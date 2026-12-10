@@ -7,8 +7,7 @@ import { BRIEFS } from './briefs';
 import { List, Section, Table } from './parts';
 import { AdoptionSection, BuildBuySection, CoeSection, PromptLibrarySection, RoiSection } from './strategy';
 import './delivery.css';
-
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
+import { errorText } from '@/lib/format';
 
 const SECTIONS: [string, string][] = [
   ['brief', 'From brief to design'],

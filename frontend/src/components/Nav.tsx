@@ -5,7 +5,10 @@ import { AUTHOR, REPO } from '@/lib/author';
 import { SiteSearch } from './SiteSearch';
 import { getTheme, setTheme, THEME_ORDER, type ThemeMode } from '@/lib/theme';
 
-/** The bar at the top of every page: grouped menus on wide screens, a drop-down list on phones. */
+/**
+ * The bar at the top of every page: grouped menus on wide screens, a drop-down list on smaller ones. On a phone it is
+ * two rows, the brand and icon buttons above, the page list and search side by side below (styles/common.css).
+ */
 export function Nav() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -123,8 +126,8 @@ export function Nav() {
           </optgroup>
         ))}
       </select>
+      <SiteSearch />
       <div className="site-tools">
-        <SiteSearch />
         <a className="site-repo" href={REPO} target="_blank" rel="noreferrer" title="The lab's source code on GitHub">
           GitHub
         </a>
@@ -135,7 +138,8 @@ export function Nav() {
           title={`Colour theme: ${theme}. Click to change.`}
           aria-label={`Colour theme: ${theme}`}
         >
-          ◐ {theme[0].toUpperCase() + theme.slice(1)}
+          <span aria-hidden="true">◐</span>
+          <span className="theme-name"> {theme[0].toUpperCase() + theme.slice(1)}</span>
         </button>
       </div>
     </nav>

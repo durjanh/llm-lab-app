@@ -7,9 +7,10 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 from pydantic import Field
 
-from ..schemas import ModelChoice
+from ..schemas import HexId, ModelChoice
 from ..services.research_team import ResearchTeamService
 from .deps import require_budget, require_lab_page, research_team
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)])
 
@@ -21,7 +22,7 @@ class TeamRun(ModelChoice):
 
 
 class TeamResume(ModelChoice):
-    run_id: str = Field(pattern=r"^[0-9a-f]{12}$")
+    run_id: HexId
     budget_usd: float = Field(default=0.25, ge=0.02, le=1.0)
 
 
@@ -40,12 +41,10 @@ def runs(service: ResearchTeamService = Depends(research_team)) -> dict[str, Any
 @router.post("/research-team/run", dependencies=[Depends(require_budget)])
 def run(body: TeamRun, service: ResearchTeamService = Depends(research_team)) -> StreamingResponse:
     """One question through the whole team, every agent turn and tool call streamed as it happens."""
-    return StreamingResponse(service.run(body.question, body.model, body.budget_usd, body.stop_after),
-                             media_type="application/x-ndjson", headers={"Cache-Control": "no-store"})
+    return ndjson(service.run(body.question, body.model, body.budget_usd, body.stop_after))
 
 
 @router.post("/research-team/resume", dependencies=[Depends(require_budget)])
 def resume(body: TeamResume, service: ResearchTeamService = Depends(research_team)) -> StreamingResponse:
     """Loads a run's manifest and continues only the unfinished work."""
-    return StreamingResponse(service.run("", body.model, body.budget_usd, None, body.run_id),
-                             media_type="application/x-ndjson", headers={"Cache-Control": "no-store"})
+    return ndjson(service.run("", body.model, body.budget_usd, None, body.run_id))

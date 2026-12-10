@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from ..core.errors import ApiError
+from ..core.files import write_atomic
 from ..shared import memory_script
 
 MAX_STORES = 30
@@ -125,10 +126,7 @@ class MemoryStores:
 
     @staticmethod
     def _write(path: Path, data: Any) -> None:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        part = path.with_suffix(path.suffix + ".part")
-        part.write_text(json.dumps(data, indent=1))
-        part.replace(path)
+        write_atomic(path, json.dumps(data, indent=1), mode=0o644)
 
     def _memories(self, folder: Path) -> dict[str, dict[str, Any]]:
         f = folder / "memories.json"

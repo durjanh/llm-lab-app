@@ -6,12 +6,12 @@ the semantic ranker.
 """
 from __future__ import annotations
 
-import time
 from typing import Any
 
 import httpx
 
 from ..core.errors import ApiError
+from .entra import EntraTokens
 
 API_VERSION = "2024-07-01"
 
@@ -19,17 +19,11 @@ API_VERSION = "2024-07-01"
 class AzureSearch:
     def __init__(self, endpoint: str):
         self.endpoint = endpoint.rstrip("/")
-        self._token: tuple[str, float] | None = None
-        self._credential: Any = None
+        self._tokens = EntraTokens()
 
     def _headers(self) -> dict[str, str]:
-        if self._token is None or self._token[1] < time.time() + 120:
-            from azure.identity import DefaultAzureCredential
-
-            self._credential = self._credential or DefaultAzureCredential()
-            t = self._credential.get_token("https://search.azure.com/.default")
-            self._token = (t.token, t.expires_on)
-        return {"Authorization": f"Bearer {self._token[0]}", "Content-Type": "application/json"}
+        token = self._tokens.bearer("https://search.azure.com/.default")
+        return {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 
     def _call(self, method: str, path: str, body: Any = None) -> Any:
         r = httpx.request(method, f"{self.endpoint}{path}", params={"api-version": API_VERSION},

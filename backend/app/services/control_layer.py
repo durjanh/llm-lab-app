@@ -28,7 +28,6 @@ import copy
 import hashlib
 import hmac
 import json
-import os
 import re
 import secrets
 import threading
@@ -40,6 +39,7 @@ from pathlib import Path
 from typing import Any
 
 from ..core.errors import ApiError
+from ..core.files import write_atomic
 from ..core.telemetry import current_area
 from ..shared import PRICES, cost_usd
 from .sovereignty import RESIDENCY, Locator, meets
@@ -193,12 +193,8 @@ class ControlLayer:
 
     def _write(self, name: str, data: Any, private: bool = False) -> None:
         try:
-            self.folder.mkdir(parents=True, exist_ok=True)
-            tmp = self.folder / f".{name}.tmp"
-            tmp.write_text(json.dumps(data, indent=1))
-            if private:
-                os.chmod(tmp, 0o600)
-            tmp.replace(self.folder / name)
+            # Private to this user when it holds keys (keys.json); readable like any other file otherwise.
+            write_atomic(self.folder / name, json.dumps(data, indent=1), mode=None if private else 0o644)
         except OSError:
             pass  # the rules still apply in memory; a full disk must not stop every model call
 

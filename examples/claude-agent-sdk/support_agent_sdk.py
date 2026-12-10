@@ -22,10 +22,8 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-import os
 import re
 import shutil
-import sys
 import tempfile
 import warnings
 from datetime import datetime, timezone
@@ -35,8 +33,8 @@ from typing import Any
 from claude_agent_sdk import (AssistantMessage, ClaudeAgentOptions, ClaudeSDKClient, HookMatcher, PermissionResultAllow,
                               PermissionResultDeny, ResultMessage, SystemMessage, TextBlock, ToolPermissionContext,
                               ToolResultBlock, ToolUseBlock, UserMessage, create_sdk_mcp_server, tool)
+from _common import api_key
 
-ROOT = Path(__file__).resolve().parents[2]
 REFUND_LIMIT_USD = 500
 TOOLS = ["get_customer", "lookup_order", "process_refund", "escalate_to_human"]
 ALLOW = [f"mcp__support__{name}" for name in TOOLS]  # an SDK tool is named mcp__<server>__<tool>
@@ -188,17 +186,6 @@ def emit(event: dict) -> None:
         print(f"→ {event['name']} {json.dumps(event['input'])[:160]}", flush=True)
     elif event["type"] == "result":
         print(f"  {'✗' if event['is_error'] else '←'} {event['content'][:200]}", flush=True)
-
-
-def api_key() -> str:
-    """ANTHROPIC_API_KEY from the environment, or from the lab's .env file."""
-    if os.environ.get("ANTHROPIC_API_KEY"):
-        return os.environ["ANTHROPIC_API_KEY"]
-    env = ROOT / ".env"
-    for line in env.read_text().splitlines() if env.exists() else []:
-        if line.strip().startswith("ANTHROPIC_API_KEY="):
-            return line.split("=", 1)[1].strip().strip("'\"")
-    sys.exit("Set ANTHROPIC_API_KEY, or put it in the lab's .env file.")
 
 
 async def main() -> None:

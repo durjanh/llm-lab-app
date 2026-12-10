@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { imagegenService as svc, type GenerateResult, type ImageGenInfo, type PolicyCheck } from '@/services';
-import { Chips, Panel, Problem, useCall, usd } from '@/pages/ai103/shared';
+import { Chips, Panel, Problem, useCall } from '@/pages/ai103/shared';
+import { usd } from '@/lib/format';
 
 type Stroke = { x: number; y: number; r: number }[];
 

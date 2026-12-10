@@ -14,7 +14,6 @@ import json
 import platform
 import re
 import shutil
-import subprocess
 import sys
 import threading
 import time
@@ -22,8 +21,9 @@ import uuid
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
-from ..core.child_env import HF, child_env
+from ..core.child_env import HF, child_env, run_json_lines
 from ..core.errors import ApiError
+from ..core.files import write_atomic
 from ..shared import ROOT
 from .runs import Run, RunStreamer
 
@@ -56,35 +56,9 @@ Runner = Callable[[list[str], str, Callable[[dict], None], threading.Event, floa
 def subprocess_runner(argv: list[str], job: str, on_line: Callable[[dict], None], cancelled: threading.Event,
                       timeout_s: float) -> int:
     """Runs the script with the job on stdin and passes each JSON line on. Cancelling or the time limit kills it."""
-    proc = subprocess.Popen(argv, cwd=FOLDER, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                            text=True, bufsize=1, env=child_env(*HF))  # third-party packages: none of our keys
-    deadline = time.monotonic() + timeout_s
-    timed_out = threading.Event()
-
-    def watch() -> None:
-        while proc.poll() is None:
-            if cancelled.wait(0.5) or time.monotonic() > deadline:
-                if not cancelled.is_set():
-                    timed_out.set()
-                proc.kill()
-                return
-
-    threading.Thread(target=watch, daemon=True).start()
-    assert proc.stdin and proc.stdout
-    try:
-        proc.stdin.write(job)
-        proc.stdin.close()
-    except BrokenPipeError:  # already gone: cancelled at once, or it failed on start; the exit code says which
-        pass
-    for line in proc.stdout:
-        try:
-            event = json.loads(line)
-        except json.JSONDecodeError:
-            continue  # progress bars and warnings from the libraries
-        if isinstance(event, dict):
-            on_line(event)
-    code = proc.wait()
-    if timed_out.is_set():  # otherwise a slow run reads like a crash
+    code, timed_out = run_json_lines(argv, job, on_line, cancelled, timeout_s, FOLDER,
+                                     child_env(*HF))  # third-party packages: none of our keys
+    if timed_out:  # otherwise a slow run reads like a crash
         on_line({"type": "error", "message": f"Stopped at the {timeout_s / 60:.0f}-minute time limit. Try fewer steps "
                                             "or fewer Gaussians."})
     return code
@@ -211,9 +185,7 @@ class ImageTo3DService:
                     meta = {"settings": settings, "source": source.name,
                             **{k: got[k] for k in ("device", "load_s", "generate_s", "total_s", "ply_bytes", "camera")
                                if k in got}}
-                    partial = out_dir / "result.json.part"
-                    partial.write_text(json.dumps(meta))
-                    partial.replace(out_dir / "result.json")  # whole or absent: results() never reads half of it
+                    write_atomic(out_dir / "result.json", json.dumps(meta), mode=0o644)  # whole or absent: results() never reads half
                     saved = True
                     run.publish({"type": "done", "result": {"id": result_id, "created": time.time(), **meta}})
             finally:

@@ -20,31 +20,19 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import os
 import shutil
-import sys
 import tempfile
 from pathlib import Path
 
 from claude_agent_sdk import AssistantMessage, ClaudeAgentOptions, ClaudeSDKClient, ResultMessage, TextBlock
 
-ROOT = Path(__file__).resolve().parents[2]
+from _common import api_key
+
 SAMPLE = '''def find_customer(db, customer_ref):
     sql = f"SELECT * FROM customers WHERE ref = '{customer_ref}'"
     return db.execute(sql).fetchall()
 '''
 READ_ONLY = ["Read", "Glob", "Grep"]
-
-
-def api_key() -> str:
-    """ANTHROPIC_API_KEY from the environment, or from the lab's .env file."""
-    if os.environ.get("ANTHROPIC_API_KEY"):
-        return os.environ["ANTHROPIC_API_KEY"]
-    env = ROOT / ".env"
-    for line in env.read_text().splitlines() if env.exists() else []:
-        if line.strip().startswith("ANTHROPIC_API_KEY="):
-            return line.split("=", 1)[1].strip().strip("'\"")
-    sys.exit("Set ANTHROPIC_API_KEY, or put it in the lab's .env file.")
 
 
 def make_options(folder: Path, config: Path, model: str, **session: object) -> ClaudeAgentOptions:

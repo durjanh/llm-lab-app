@@ -10,6 +10,7 @@ from ..schemas import MessagesRequest, TokenBreakdownRequest
 from ..services.messages import MessagesService
 from ..settings import MAX_TOKENS_NON_STREAMING, MAX_TOKENS_STREAMING
 from .deps import messages_service, require_budget, require_lab_page
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)])
 
@@ -34,4 +35,4 @@ def messages(body: MessagesRequest, service: MessagesService = Depends(messages_
 def stream(body: MessagesRequest, service: MessagesService = Depends(messages_service)) -> StreamingResponse:
     """Newline-delimited JSON: {"type": "text"} lines, then one {"type": "done"} or {"type": "error"} line."""
     lines = (json.dumps(event) + "\n" for event in service.stream(body.params(MAX_TOKENS_STREAMING)))
-    return StreamingResponse(lines, media_type="application/x-ndjson", headers={"Cache-Control": "no-store"})
+    return ndjson(lines)

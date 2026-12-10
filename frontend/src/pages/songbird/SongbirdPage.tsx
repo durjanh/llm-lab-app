@@ -7,8 +7,7 @@ import { Spectrogram, type SpectrogramHandle } from './Spectrogram';
 import { SONGS, SYNTH_PALETTE, songLength, type Song } from './songs';
 import { DEFAULT_CONTROLS, SPLIT_HZ, SyrinxSynth, tubeResonances, type Controls, type PlayMode } from './synth';
 import './songbird.css';
-
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
+import { errorText } from '@/lib/format';
 
 // The keyboard: white keys on the home row, black keys above, like a piano laid on the letters.
 const KEYS = ['a', 'w', 's', 'e', 'd', 'f', 't', 'g', 'y', 'h', 'u', 'j', 'k', 'o', 'l', 'p', ';'];

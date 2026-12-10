@@ -5,18 +5,18 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, Header, Path, Query
+from fastapi import APIRouter, Depends, Header, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..core.errors import ApiError
+from ..schemas import HexIdPath
 from ..services.lab_failover import FailoverGateway
 from ..services.model_failover import MAX_MESSAGE, ModelFailoverService
 from .deps import lab_failover, model_failover, require_budget, require_lab_page
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)])
-CONV = r"^[0-9a-f]{12}$"
-NDJSON = {"Cache-Control": "no-store"}
 
 
 class Message(BaseModel):
@@ -131,46 +131,42 @@ def create_conversation(service: ModelFailoverService = Depends(model_failover))
     return service.create_conversation()
 
 
-Conv = Path(pattern=CONV)
-
-
 @router.get("/model-failover/conversations/{conv_id}")
-def get_conversation(conv_id: str = Conv, primary: str | None = Query(default=None, max_length=80),
+def get_conversation(conv_id: HexIdPath, primary: str | None = Query(default=None, max_length=80),
                      service: ModelFailoverService = Depends(model_failover)) -> dict[str, Any]:
     """The steps in order, each with the model that produced it, the memory panel and where the data is stored."""
     return service.get_conversation(conv_id, primary)
 
 
 @router.delete("/model-failover/conversations/{conv_id}")
-def delete_conversation(conv_id: str = Conv, service: ModelFailoverService = Depends(model_failover)) -> dict[str, Any]:
+def delete_conversation(conv_id: HexIdPath, service: ModelFailoverService = Depends(model_failover)) -> dict[str, Any]:
     service.delete_conversation(conv_id)
     return {"deleted": conv_id}
 
 
 @router.put("/model-failover/conversations/{conv_id}/settings")
-def set_settings(body: Overrides, conv_id: str = Conv,
+def set_settings(body: Overrides, conv_id: HexIdPath,
                  service: ModelFailoverService = Depends(model_failover)) -> dict[str, Any]:
     """This conversation's compaction settings. Out of range is a 400."""
     return service.set_overrides(conv_id, body.model_dump())
 
 
 @router.post("/model-failover/conversations/{conv_id}/messages", dependencies=[Depends(require_budget)])
-def send_message(body: Message, conv_id: str = Conv,
+def send_message(body: Message, conv_id: HexIdPath,
                  service: ModelFailoverService = Depends(model_failover)) -> StreamingResponse:
     """One message through the agent, streamed as NDJSON: steps, retries, switches, compactions and the answer."""
-    return StreamingResponse(service.send(conv_id, body.message, body.primary), media_type="application/x-ndjson",
-                             headers=NDJSON)
+    return ndjson(service.send(conv_id, body.message, body.primary))
 
 
 @router.post("/model-failover/conversations/{conv_id}/resume", dependencies=[Depends(require_budget)])
-def resume(body: Resume, conv_id: str = Conv,
+def resume(body: Resume, conv_id: HexIdPath,
            service: ModelFailoverService = Depends(model_failover)) -> StreamingResponse:
     """Finishes a turn that stopped part way (an error, a crash), from the last whole step."""
-    return StreamingResponse(service.resume(conv_id, body.primary), media_type="application/x-ndjson", headers=NDJSON)
+    return ndjson(service.resume(conv_id, body.primary))
 
 
 @router.post("/model-failover/conversations/{conv_id}/compact", dependencies=[Depends(require_budget)])
-def compact(body: Resume, conv_id: str = Conv,
+def compact(body: Resume, conv_id: HexIdPath,
             service: ModelFailoverService = Depends(model_failover)) -> dict[str, Any]:
     """Compacts now, whatever the threshold (the lab's button). The summary is a paid call."""
     return service.compact_now(conv_id, body.primary)

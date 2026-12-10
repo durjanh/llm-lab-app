@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { isLocalModel, startingModel } from '@/lib/models';
+import { modelOption, startingModel } from '@/lib/models';
 import { statusService } from '@/services/statusService';
 import {
   tabularService,
@@ -10,9 +10,7 @@ import {
   type TabularTask,
 } from '@/services/tabularService';
 import './tabular.css';
-
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
-const usd = (v: number) => `$${v < 0.1 ? v.toFixed(4) : v.toFixed(2)}`;
+import { errorText, usd } from '@/lib/format';
 
 const METRICS: Record<TabularTask, { key: string; label: string; better: 'high' | 'low'; help: string }[]> = {
   classification: [
@@ -330,8 +328,7 @@ export default function TabularPage() {
               <select value={model} onChange={(e) => setModel(e.target.value)} disabled={!!busy}>
                 {models.map((m) => (
                   <option key={m} value={m}>
-                    {m}
-                    {m.startsWith('gpt-') ? ' (Azure OpenAI)' : isLocalModel(m) ? ' (local, free)' : ''}
+                    {modelOption(m)}
                   </option>
                 ))}
               </select>

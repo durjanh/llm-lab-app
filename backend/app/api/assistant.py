@@ -13,10 +13,10 @@ from ..core.body_limit import FORM_OVERHEAD, LimitedRoute, limit
 from ..services.assistant import AssistantService
 from ..services.assistant_store import MAX_FILE_BYTES, MAX_FILES
 from .deps import assistant, require_budget, require_lab_page
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)], route_class=LimitedRoute)
 media = APIRouter()  # <img>, <iframe> and download links cannot send the lab header; the chat id (128 bits) is the key
-NDJSON = {"media_type": "application/x-ndjson", "headers": {"Cache-Control": "no-store"}}
 
 
 class Rename(BaseModel):
@@ -113,9 +113,9 @@ async def upload(chat_id: str, files: list[UploadFile] = File(...),
 @router.post("/assistant/chats/{chat_id}/send", dependencies=[Depends(require_budget)])
 def send(chat_id: str, body: Send, service: AssistantService = Depends(assistant)) -> StreamingResponse:
     """One message: the agent plans, works in the sandbox and answers; every step is streamed as it happens."""
-    return StreamingResponse(service.send(chat_id, body.text, body.attachments, body.model, body.effort,
+    return ndjson(service.send(chat_id, body.text, body.attachments, body.model, body.effort,
                                           body.run_budget_usd, body.approve_plans, body.mcp_servers,
-                                          body.deck_brand, body.auto), **NDJSON)
+                                          body.deck_brand, body.auto))
 
 
 @router.post("/assistant/approve")

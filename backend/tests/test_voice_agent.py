@@ -702,10 +702,11 @@ def test_audio_upload_is_checked_then_transcribed_and_answered(tmp_path: Path) -
 def test_the_event_stream_has_one_listener_and_ends_when_the_conversation_closes(tmp_path: Path) -> None:
     client, svc = make_app(tmp_path)
     cid = svc.create()["id"]
-    threading.Timer(0.4, svc.close, args=(cid,)).start()
     lines = []
     with client.stream("POST", f"/api/voice-agent/conversations/{cid}/events", headers=LAB) as r:
         assert r.status_code == 200
+        # Closed once the stream is open: a fixed timer from before the request raced a slow start and got a 404.
+        threading.Timer(0.2, svc.close, args=(cid,)).start()
         lines = [json.loads(line) for line in r.iter_lines() if line.strip()]
     assert [e["type"] for e in lines] == ["ready", "closed"]
 

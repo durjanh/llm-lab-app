@@ -6,8 +6,8 @@ import {
   type TutorPersonDto,
 } from '@/services/tutorPeopleService';
 import { Recorder } from './recorder';
+import { errorText } from '@/lib/format';
 
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 const FACES: Record<string, string> = {
   sonia: 'Sonia’s face',
   ava: 'Ava’s face',

@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from ..services.cowork import CoworkService
 from .deps import cowork, require_budget, require_lab_page
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)])
 
@@ -72,8 +73,7 @@ def start(body: Folder, service: CoworkService = Depends(cowork)) -> dict[str, A
 @router.post("/cowork/sessions/{chat_id}/tasks", dependencies=[Depends(require_budget)])
 def task(chat_id: str, body: Task, service: CoworkService = Depends(cowork)) -> StreamingResponse:
     """The task on a copy of the folder, streamed; the last line lists the changes waiting for review."""
-    return StreamingResponse(service.send(chat_id, body.text, body.model, body.effort, body.run_budget_usd),
-                             media_type="application/x-ndjson", headers={"Cache-Control": "no-store"})
+    return ndjson(service.send(chat_id, body.text, body.model, body.effort, body.run_budget_usd))
 
 
 @router.get("/cowork/sessions/{chat_id}/changes")

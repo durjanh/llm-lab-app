@@ -10,3 +10,12 @@ export const n0 = (x: number) => Math.round(x).toLocaleString('en-GB');
 
 /** A share from 0 to 1 as a whole percentage, or a dash when there is none yet. */
 export const pct = (x: number | null | undefined): string => (x == null ? '—' : `${Math.round(x * 100)}%`);
+
+/** Dollars: four decimal places under ten cents, where single calls land, two above. */
+export const usd = (v: number) => `$${v < 0.1 ? v.toFixed(4) : v.toFixed(2)}`;
+
+/** Text made safe to put inside HTML or XML: the three characters that would start or break markup are escaped. */
+export const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** The text to show for a caught error, whatever was thrown. */
+export const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { tokenCounterService, type CounterModel, type CountResult, type Segment } from '@/services/tokenCounterService';
 import { Breakdown } from './Breakdown';
 import './token-counter.css';
+import { errorText } from '@/lib/format';
 
 const WAIT_MS = 600; // count once typing pauses, not on every key
 const COMPARE_WAIT_MS = 1500;
@@ -43,7 +44,6 @@ const SAMPLES: { label: string; system: string; prompt: string }[] = [
 
 const words = (s: string) => (s.trim() ? s.trim().split(/\s+/).length : 0);
 const usd = (n: number) => (n === 0 ? 'free' : n < 0.01 ? `$${n.toFixed(6)}` : `$${n.toFixed(4)}`);
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 /** The text coloured token by token, as the model's tokenizer cut it. */
 function Pieces({ segments }: { segments: Segment[] }) {

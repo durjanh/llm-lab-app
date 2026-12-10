@@ -66,6 +66,15 @@ def _fail(status: int, message: str) -> JSONResponse:
     return JSONResponse(anthropic_error(status, message), status_code=status)
 
 
+def _failure(exc: Exception) -> JSONResponse:
+    """The Messages API error for a failed call: ours as it is, an upstream one mapped to its status."""
+    if isinstance(exc, ApiError):
+        return _fail(exc.status, exc.message)
+    from ..services.control_layer_service import upstream_status
+    status, message = upstream_status(exc)
+    return _fail(status, message)
+
+
 def _caller(request: Request, c: Container) -> dict[str, Any] | JSONResponse:
     """The virtual key behind a request, or the error to send. The lab header is not enough: a key is required."""
     if request.headers.get("host") not in c.settings.allowed_hosts:
@@ -103,12 +112,8 @@ async def messages(request: Request, c: Container = Depends(container)) -> Any:
             return StreamingResponse(lines, media_type="text/event-stream",
                                      headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
         return JSONResponse(await run_in_threadpool(c.control_layer.create, consumer, params, beta))
-    except ApiError as exc:
-        return _fail(exc.status, exc.message)
     except Exception as exc:  # noqa: BLE001 - an upstream failure, in the Messages API's error shape
-        from ..services.control_layer_service import upstream_status
-        status, message = upstream_status(exc)
-        return _fail(status, message)
+        return _failure(exc)
 
 
 @proxy.post("/messages/count_tokens", openapi_extra=limit(32 * MB))
@@ -118,12 +123,8 @@ async def count_tokens(request: Request, c: Container = Depends(container)) -> A
         return caller
     try:
         return JSONResponse(await run_in_threadpool(c.control_layer.count_tokens, await _body(request)))
-    except ApiError as exc:
-        return _fail(exc.status, exc.message)
-    except Exception as exc:  # noqa: BLE001
-        from ..services.control_layer_service import upstream_status
-        status, message = upstream_status(exc)
-        return _fail(status, message)
+    except Exception as exc:  # noqa: BLE001 - an upstream failure, in the Messages API's error shape
+        return _failure(exc)
 
 
 @proxy.get("/models")

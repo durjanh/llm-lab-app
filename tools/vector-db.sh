@@ -11,6 +11,8 @@
 # The page connects with LLM_LAB_PGVECTOR_URL, whose default matches what this script starts. The password is a fixed
 # local one: the server is only reachable from this machine and holds only what you put in it on the page.
 set -euo pipefail
+cd "$(dirname "$0")/.."
+. tools/lib.sh
 
 NAME=llm-lab-pgvector
 IMAGE=pgvector/pgvector:pg17
@@ -18,13 +20,15 @@ VOLUME=llm-lab-pgvector-data
 PORT="${PORT:-5433}"  # not 5432, so it does not clash with a PostgreSQL already installed on this machine
 
 case "${1:-}" in
-  --stop) docker stop "$NAME" >/dev/null && echo "Stopped. The data is kept in the $VOLUME volume."; exit 0 ;;
-  --remove) docker rm -f "$NAME" >/dev/null 2>&1 || true; docker volume rm "$VOLUME" >/dev/null 2>&1 || true
+  -h|--help) usage; exit 0 ;;
+  --stop) need_docker; docker stop "$NAME" >/dev/null && echo "Stopped. The data is kept in the $VOLUME volume."; exit 0 ;;
+  --remove) need_docker; docker rm -f "$NAME" >/dev/null 2>&1 || true; docker volume rm "$VOLUME" >/dev/null 2>&1 || true
             echo "Removed the container and its data."; exit 0 ;;
-  --psql) exec docker exec -it "$NAME" psql -U lab -d vectors ;;
+  --psql) need_docker; exec docker exec -it "$NAME" psql -U lab -d vectors ;;
   "") ;;
-  *) sed -n '2,13p' "$0"; exit 1 ;;
+  *) usage; exit 1 ;;
 esac
+need_docker
 
 if docker ps --format '{{.Names}}' | grep -qx "$NAME"; then
   echo "Already running on 127.0.0.1:$PORT."

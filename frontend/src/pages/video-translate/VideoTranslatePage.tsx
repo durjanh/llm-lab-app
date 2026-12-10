@@ -8,9 +8,8 @@ import {
 } from '@/services/videoTranslateService';
 import { SpeechTrack, toVtt } from './speech';
 import './video-translate.css';
+import { errorText, usd } from '@/lib/format';
 
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
-const usd = (v: number) => `$${v < 0.1 ? v.toFixed(4) : v.toFixed(2)}`;
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 type Sound = 'original' | 'translated' | 'both';

@@ -11,12 +11,10 @@ import {
   type MemoryFile,
 } from '@/services/dietService';
 import { statusService } from '@/services/statusService';
-import { isLocalModel } from '@/lib/models';
+import { isLocalModel, modelOption } from '@/lib/models';
 import { VoiceComposer } from '@/components/voice/VoiceComposer';
 import './diet.css';
-
-const usd = (v: number) => `$${v < 0.1 ? v.toFixed(4) : v.toFixed(2)}`;
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
+import { errorText, usd } from '@/lib/format';
 
 /** What the status line says while each tool is in use. */
 const ACTIVITY: Record<string, string> = {
@@ -317,8 +315,7 @@ export default function DietPage() {
               <select value={model} onChange={(e) => setModel(e.target.value)} disabled={!!chatId}>
                 {models.map((m) => (
                   <option key={m} value={m}>
-                    {m}
-                    {m.startsWith('gpt-') ? ' (Azure OpenAI)' : isLocalModel(m) ? ' (local, free)' : ''}
+                    {modelOption(m)}
                   </option>
                 ))}
               </select>

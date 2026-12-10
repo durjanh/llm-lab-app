@@ -9,7 +9,7 @@ import {
   type ReadResult,
   type WhiteboardInfo,
 } from '@/services/whiteboardService';
-import { isLocalModel, startingModel } from '@/lib/models';
+import { modelOption, startingModel } from '@/lib/models';
 import { Board, type BoardHandle, type Stroke } from './Board';
 import { Graph } from './Graph';
 import { GuessGame, LifePanel, PicturePanel, type GuessRecord, type PictureRecord, type SceneRecord } from './Modes';
@@ -17,9 +17,7 @@ import { Physics } from './Physics';
 import { reach, section as cut, sectionName, type Vec } from './geometry';
 import { Solid3D } from './Solid3D';
 import './whiteboard.css';
-
-const usd = (v: number) => `$${v < 0.1 ? v.toFixed(4) : v.toFixed(2)}`;
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
+import { errorText, usd } from '@/lib/format';
 
 const SAMPLES = [
   'Plot y = x^2 − 3',
@@ -327,8 +325,7 @@ export default function WhiteboardPage() {
           <select value={model} onChange={(e) => setModel(e.target.value)}>
             {models.map((m) => (
               <option key={m} value={m}>
-                {m}
-                {m.startsWith('gpt-') ? ' (Azure OpenAI)' : isLocalModel(m) ? ' (local, free)' : ''}
+                {modelOption(m)}
               </option>
             ))}
           </select>

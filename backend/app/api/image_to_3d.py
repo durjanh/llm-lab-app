@@ -4,15 +4,17 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Form, Path, UploadFile
+from fastapi import APIRouter, Depends, Form, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 
 from ..core.body_limit import FORM_OVERHEAD, LimitedRoute, limit
+from ..schemas import HexIdPath
 from ..services.image_to_3d import MAX_IMAGE_BYTES, ImageTo3DService
 from .deps import image_to_3d, require_lab_page
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)], route_class=LimitedRoute)
-ResultId = Annotated[str, Path(pattern=r"^[0-9a-f]{12}$")]
+ResultId = HexIdPath
 
 
 @router.get("/image-to-3d/info")
@@ -28,7 +30,7 @@ async def generate(file: UploadFile, mode: Annotated[Literal["real", "synthetic"
     """The photo and its settings in; progress, then the result, streamed as NDJSON."""
     image = await file.read(MAX_IMAGE_BYTES + 1)
     lines = service.generate(image, {"mode": mode, "seed": seed, "steps": steps, "num_gaussians": num_gaussians})
-    return StreamingResponse(lines, media_type="application/x-ndjson", headers={"Cache-Control": "no-store"})
+    return ndjson(lines)
 
 
 @router.post("/image-to-3d/cancel")

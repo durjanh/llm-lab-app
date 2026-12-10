@@ -9,7 +9,8 @@ import {
   type TranslateInfo,
   type TranslatorResult,
 } from '@/services';
-import { Chips, Panel, Problem, useCall, usd } from '@/pages/ai103/shared';
+import { Chips, Panel, Problem, useCall } from '@/pages/ai103/shared';
+import { usd } from '@/lib/format';
 
 const NAMES: Record<string, string> = {
   es: 'Spanish',

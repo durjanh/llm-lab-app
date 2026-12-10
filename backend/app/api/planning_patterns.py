@@ -10,6 +10,7 @@ from pydantic import Field
 from ..schemas import ModelChoice
 from ..services.planning_patterns import PlanningPatternsService
 from .deps import planning_patterns, require_budget, require_lab_page
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)])
 
@@ -29,5 +30,4 @@ def info(service: PlanningPatternsService = Depends(planning_patterns)) -> dict[
 @router.post("/planning-patterns/run", dependencies=[Depends(require_budget)])
 def run(body: PatternRun, service: PlanningPatternsService = Depends(planning_patterns)) -> StreamingResponse:
     """Each chosen pattern on the task, in parallel; every step streamed as it happens."""
-    return StreamingResponse(service.run(body.task, body.patterns, body.model, body.budget_usd),
-                             media_type="application/x-ndjson", headers={"Cache-Control": "no-store"})
+    return ndjson(service.run(body.task, body.patterns, body.model, body.budget_usd))

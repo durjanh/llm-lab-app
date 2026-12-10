@@ -82,22 +82,17 @@ class Turns:
 
 
 def chat(args) -> None:
-    if not aftercare.DATABASE.exists():
-        ward.create_database(aftercare.DATABASE)
-    call = ward.Call(aftercare.DATABASE, args.patient, engine="agent-framework")
     loop = asyncio.new_event_loop()
-    turn = Turns(call, loop)
-    print(f"Aftercare on Agent Framework ({os.environ['FOUNDRY_MODEL']}), wave {call.wave}, for "
-          f"{call.patient['name']}. Empty line to stop.\n")
-    reply, steps = turn(call.opening_note())
-    aftercare.print_steps(steps)
-    print(f"Agent: {call.agent_output(reply)}\n")
-    while not call.done and (text := input("You: ").strip()):
-        reply, steps = turn(call.patient_input(text))
-        aftercare.print_steps(steps)
-        print(f"\nAgent: {call.agent_output(reply)}\n")
-    print(f"Record: {ward.record(aftercare.DATABASE, args.patient)['outreach'][0]['status']}. "
-          f"{turn.tokens[0]:,} input and {turn.tokens[1]:,} output tokens.")
+
+    def setup(call: ward.Call):
+        turn = Turns(call, loop)
+        return turn, lambda: f"{turn.tokens[0]:,} input and {turn.tokens[1]:,} output tokens"
+
+    aftercare.chat_loop(
+        args.patient, setup,
+        lambda call: f"Aftercare on Agent Framework ({os.environ['FOUNDRY_MODEL']}), wave {call.wave}, for "
+                     f"{call.patient['name']}. Empty line to stop.\n",
+        engine="agent-framework")
 
 
 def test(args) -> None:

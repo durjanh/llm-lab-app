@@ -9,6 +9,7 @@ from fastapi.responses import StreamingResponse
 from ..schemas import DietMessage, DietStart
 from ..services.diet import DietService
 from .deps import diet, require_budget, require_lab_page
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)])
 
@@ -32,8 +33,7 @@ def message(chat_id: str, body: DietMessage, service: DietService = Depends(diet
 @router.post("/diet/chats/{chat_id}/stream", dependencies=[Depends(require_budget)])
 def stream(chat_id: str, body: DietMessage, service: DietService = Depends(diet)) -> StreamingResponse:
     """The same turn, streamed as NDJSON so the page shows the planner working."""
-    return StreamingResponse(service.stream_message(chat_id, body.message.strip()), media_type="application/x-ndjson",
-                             headers={"Cache-Control": "no-store"})
+    return ndjson(service.stream_message(chat_id, body.message.strip()))
 
 
 @router.get("/diet/chats/{chat_id}/files/{kind}")

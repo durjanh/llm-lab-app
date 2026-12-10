@@ -167,7 +167,7 @@ def test_the_child_gets_no_lab_keys(monkeypatch, tmp_path: Path) -> None:
 
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-not-for-idol")
     monkeypatch.setenv("HF_TOKEN", "hf_for_idol")
-    monkeypatch.setattr(i3.subprocess, "Popen", lambda *a, **k: seen.update(k) or Proc())
+    monkeypatch.setattr("subprocess.Popen", lambda *a, **k: seen.update(k) or Proc())
     i3.subprocess_runner(["python", "run_idol.py"], "{}", lambda e: None, threading.Event(), 5)
     assert seen["env"]["HF_TOKEN"] == "hf_for_idol" and "ANTHROPIC_API_KEY" not in seen["env"]
 

@@ -15,15 +15,13 @@ import json
 import platform
 import re
 import shutil
-import subprocess
 import sys
 import threading
-import time
 import uuid
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
-from ..core.child_env import HF, child_env
+from ..core.child_env import HF, child_env, run_json_lines
 from ..core.errors import ApiError
 from ..shared import ROOT
 from .runs import Run, RunStreamer
@@ -63,29 +61,9 @@ data = _load_data()
 def subprocess_runner(argv: list[str], job: str, on_line: Callable[[dict], None], cancelled: threading.Event,
                       timeout_s: float, extra_env: tuple[str, ...] = ()) -> int:
     """Runs the script, feeding it the job and passing each JSON line on. Cancelling or the time limit kills it."""
-    proc = subprocess.Popen(argv, cwd=FOLDER, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                            stderr=subprocess.DEVNULL, text=True, bufsize=1,
-                            env=child_env(*extra_env))  # third-party packages: none of our keys
-    deadline = time.monotonic() + timeout_s
-
-    def watch() -> None:
-        while proc.poll() is None:
-            if cancelled.wait(0.5) or time.monotonic() > deadline:
-                proc.kill()
-                return
-
-    threading.Thread(target=watch, daemon=True).start()
-    assert proc.stdin and proc.stdout
-    proc.stdin.write(job)
-    proc.stdin.close()
-    for line in proc.stdout:
-        try:
-            event = json.loads(line)
-        except json.JSONDecodeError:
-            continue  # progress bars and warnings from the libraries
-        if isinstance(event, dict):
-            on_line(event)
-    return proc.wait()
+    code, _ = run_json_lines(argv, job, on_line, cancelled, timeout_s, FOLDER,
+                             child_env(*extra_env))  # third-party packages: none of our keys
+    return code
 
 
 # Publishing is the only job that needs the person's Hugging Face login; training and trying download public models.

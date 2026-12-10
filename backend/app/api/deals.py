@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from ..schemas import ModelChoice
 from ..services.deals import DealsService
 from .deps import deals, require_budget, require_lab_page
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)])
 
@@ -42,8 +43,7 @@ def reset(service: DealsService = Depends(deals)) -> dict[str, Any]:
 @router.post("/deals/{deal_id}/close", dependencies=[Depends(require_budget)])
 def close(deal_id: str, body: ModelChoice, service: DealsService = Depends(deals)) -> StreamingResponse:
     """Marks the deal closed-won and streams the steps as NDJSON, ending with drafts awaiting approval."""
-    return StreamingResponse(service.close(deal_id, body.model), media_type="application/x-ndjson",
-                             headers={"Cache-Control": "no-store"})
+    return ndjson(service.close(deal_id, body.model))
 
 
 @router.post("/deals/outreach/{outreach_id}/decision")

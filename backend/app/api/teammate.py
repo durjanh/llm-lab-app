@@ -10,9 +10,9 @@ from pydantic import BaseModel, Field
 from ..schemas import ModelChoice
 from ..services.teammate import TeammateService
 from .deps import require_budget, require_lab_page, teammate
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)])
-NDJSON = {"media_type": "application/x-ndjson", "headers": {"Cache-Control": "no-store"}}
 
 
 class Post(ModelChoice):
@@ -54,13 +54,13 @@ def reset(service: TeammateService = Depends(teammate)) -> dict[str, Any]:
 @router.post("/teammate/posts", dependencies=[Depends(require_budget)])
 def post(body: Post, service: TeammateService = Depends(teammate)) -> StreamingResponse:
     """A new post in the channel; the agent answers in its thread when @mentioned, streaming its steps as NDJSON."""
-    return StreamingResponse(service.mention(body.text, body.model), **NDJSON)
+    return ndjson(service.mention(body.text, body.model))
 
 
 @router.post("/teammate/threads/{thread_id}/replies", dependencies=[Depends(require_budget)])
 def reply(thread_id: int, body: Post, service: TeammateService = Depends(teammate)) -> StreamingResponse:
     """A follow-up in one thread, with that thread's messages only."""
-    return StreamingResponse(service.reply(thread_id, body.text, body.model), **NDJSON)
+    return ndjson(service.reply(thread_id, body.text, body.model))
 
 
 @router.post("/teammate/coverage")

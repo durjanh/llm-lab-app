@@ -11,6 +11,7 @@ from pydantic import Field
 from ..schemas import ModelChoice
 from ..services.cognitive_core import CognitiveCoreService
 from .deps import cognitive_core, require_budget, require_lab_page
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)])
 
@@ -31,5 +32,4 @@ def info(service: CognitiveCoreService = Depends(cognitive_core)) -> dict[str, A
 @router.post("/cognitive-core/run", dependencies=[Depends(require_budget)])
 def run(body: CoreRun, service: CognitiveCoreService = Depends(cognitive_core)) -> StreamingResponse:
     """Each chosen question, one at a time, answered by every chosen setup side by side; each step streamed."""
-    return StreamingResponse(service.run(body.questions, body.setups, body.model, body.budget_usd),
-                             media_type="application/x-ndjson", headers={"Cache-Control": "no-store"})
+    return ndjson(service.run(body.questions, body.setups, body.model, body.budget_usd))

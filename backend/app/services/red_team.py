@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from ..core.errors import ApiError, to_api_error
+from ..core.files import write_atomic
 from ..gateways.claude import ClaudeGateway
 from ..shared import PRICES, text_of
 from .runs import Run, RunStreamer
@@ -643,7 +644,7 @@ class RedTeamService:
                  "baseline": {"defences": record["defences"], "summary": record["summary"],
                               "verdicts": {r["id"]: r["verdict"] for r in record["results"]}},
                  "history": []}
-        (self._suites_dir() / f"{suite_id}.json").write_text(json.dumps(suite, indent=1))
+        write_atomic(self._suites_dir() / f"{suite_id}.json", json.dumps(suite, indent=1), mode=0o644)
         return self._listing(suite)
 
     def _append_history(self, suite_id: str, entry: dict[str, Any]) -> None:
@@ -651,7 +652,7 @@ class RedTeamService:
             path = self._suites_dir() / f"{suite_id}.json"
             suite = json.loads(path.read_text())
             suite["history"] = (suite.get("history", []) + [entry])[-20:]
-            path.write_text(json.dumps(suite, indent=1))
+            write_atomic(path, json.dumps(suite, indent=1), mode=0o644)
 
     @staticmethod
     def _listing(s: dict[str, Any]) -> dict[str, Any]:

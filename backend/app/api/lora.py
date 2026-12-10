@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from ..services.lora import LoraService
 from .deps import lora, require_lab_page
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)])
 
@@ -51,8 +52,7 @@ def info(service: LoraService = Depends(lora)) -> dict[str, Any]:
 @router.post("/lora/train")
 def train(body: LoraTrain, service: LoraService = Depends(lora)) -> StreamingResponse:
     """Scores before, trains, scores after, streamed as NDJSON."""
-    return StreamingResponse(service.train(body.model_dump()), media_type="application/x-ndjson",
-                             headers={"Cache-Control": "no-store"})
+    return ndjson(service.train(body.model_dump()))
 
 
 @router.post("/lora/cancel")

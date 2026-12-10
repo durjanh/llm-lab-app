@@ -52,6 +52,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Protocol
 
+from ..core.files import write_atomic
 from ..shared import shown_path
 
 USER = "lab"  # the lab has no sign-in: one user. A product reads it from the verified session.
@@ -369,10 +370,7 @@ class FileStore(_LayeredStore):
         return path
 
     def _write(self, path: Path, data: str) -> None:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_name(path.name + f".{uuid.uuid4().hex[:6]}.tmp")
-        tmp.write_text(data, encoding="utf-8")
-        tmp.replace(path)  # a reader never sees half a file
+        write_atomic(path, data, mode=0o644)
 
     def _blob_put(self, path: str, data: str) -> None:
         self._write(self._safe(path), data)

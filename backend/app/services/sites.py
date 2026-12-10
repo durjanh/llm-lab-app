@@ -26,6 +26,7 @@ from typing import Any
 from jiter import from_json
 
 from ..core.errors import ApiError
+from ..core.files import write_atomic
 from ..gateways.browser import DESKTOP, PHONE, Screenshotter
 from ..gateways.claude import ClaudeGateway
 from ..shared import DEFAULT_MODEL, NoVision, cost_usd, describe_usage, text_of
@@ -318,9 +319,7 @@ class SiteStore:
                 "history": site.history, "versions": site.versions, "next_version": site.next_version,
                 "notice": site.notice, "thumb": site.thumb, "settings": site.settings}
         with self._save_lock:
-            tmp = site.dir / "chat.json.tmp"
-            tmp.write_text(json.dumps(data), encoding="utf-8")
-            tmp.replace(site.dir / "chat.json")  # a crash mid-write never leaves half a file
+            write_atomic(site.dir / "chat.json", json.dumps(data), mode=0o644)
 
     def list(self) -> list[dict]:
         if not self.root.is_dir():

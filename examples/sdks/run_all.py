@@ -39,7 +39,10 @@ def run(sdk: Path, task: str) -> tuple[str, float]:
 
 def main() -> None:
     wanted = sys.argv[1:] or [d.name for d in sorted(HERE.iterdir()) if (d / ".venv").exists()]
-    sdks = sorted(wanted, key=lambda n: ORDER.index(n) if n in ORDER else 99)
+    def position(name: str) -> int:
+        return ORDER.index(name) if name in ORDER else 99
+
+    sdks = sorted(wanted, key=position)
     results = HERE / "RESULTS.md"
     old = {}  # rows of SDKs not run this time stay as they were
     if results.exists():
@@ -47,7 +50,6 @@ def main() -> None:
             cells = [c.strip() for c in line.strip("|").split("|")]
             if line.startswith("| ") and len(cells) == len(TASKS) + 1 and cells[0] != "SDK":
                 old[cells[0]] = line
-    rows = []
     for name in sdks:
         cells = []
         for task in TASKS:
@@ -55,7 +57,7 @@ def main() -> None:
             cells.append(f"{result} {secs:.0f}s" if result not in ("—",) else result)
             print(f"{name:16} {task:15} {result:7} {secs:5.1f}s", flush=True)
         old[name] = f"| {name} | " + " | ".join(cells) + " |"
-    rows = [old[n] for n in sorted(old, key=lambda n: ORDER.index(n) if n in ORDER else 99)]
+    rows = [old[n] for n in sorted(old, key=position)]
     table = "| SDK | " + " | ".join(TASKS) + " |\n|---|" + "---|" * len(TASKS) + "\n" + "\n".join(rows)
     (HERE / "RESULTS.md").write_text(f"# Results\n\nLast run on {date.today().isoformat()} with `run_all.py` (task 4 with `--auto-approve`). It replaces only the rows it ran, so older rows keep their earlier dates (the first nine SDKs 2026-10-30, `strands` and `pydantic-ai` 2026-11-13). SKIP means the SDK needs an account this machine lacks.\n\n{table}\n")
     print(f"\nWrote {HERE / 'RESULTS.md'}")

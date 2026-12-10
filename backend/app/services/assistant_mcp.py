@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import ipaddress
 import json
-import os
 import re
 import socket
 import threading
@@ -29,6 +28,7 @@ from typing import Any, Callable
 from urllib.parse import urlsplit
 
 from ..core.errors import ApiError
+from ..core.files import write_atomic
 from ..gateways.remote_mcp import RemoteMcp
 
 REFRESHED = ("tools", "status", "message", "checked_at")  # what connecting and listing again changes
@@ -97,13 +97,7 @@ class McpServers:
             return []  # a damaged file: start empty rather than fail every page
 
     def _write(self, servers: list[dict[str, Any]]) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_name(f".mcp.{uuid.uuid4().hex[:6]}.tmp")
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump({"servers": servers}, f, ensure_ascii=False, indent=1)
-        os.chmod(tmp, 0o600)
-        os.replace(tmp, self.path)
+        write_atomic(self.path, json.dumps({"servers": servers}, ensure_ascii=False, indent=1))  # private: it holds tokens
 
     def all(self) -> list[dict[str, Any]]:
         with self._lock:

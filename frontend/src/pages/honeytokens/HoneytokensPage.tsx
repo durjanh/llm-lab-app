@@ -10,12 +10,12 @@ import {
 } from '@/services/honeytokensService';
 import { statusService } from '@/services/statusService';
 import './honeytokens.css';
+import { errorText } from '@/lib/format';
 
 /* Honeytokens: fake records planted among other fake records. Nothing about a canary marks it, so when one turns up
    in an email, a log or a reply, you know data left and where from. The data is made on this machine and cannot
    belong to anyone: reserved email domains and Ofcom's drama phone numbers. */
 
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 const SHOWN = 20;
 
 /** The customers as CSV, quoted where a value needs it. The canary column is left out, as it would be in real use. */

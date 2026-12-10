@@ -31,6 +31,7 @@ from typing import Any
 
 from ..core.child_env import child_env
 from ..core.errors import ApiError
+from ..core.files import write_atomic
 from ..settings import MODELS, Settings
 from ..shared import coding_script as C
 from . import factory_policy as P
@@ -310,10 +311,7 @@ class SoftwareFactoryService:
             return default
 
     def _write(self, name: str, data: Any) -> None:
-        self.folder.mkdir(parents=True, exist_ok=True)
-        tmp = self.folder / f".{name}.tmp"
-        tmp.write_text(json.dumps(data, indent=1, default=str), encoding="utf-8")
-        tmp.replace(self.folder / name)
+        write_atomic(self.folder / name, json.dumps(data, indent=1, default=str), mode=0o644)
 
     def _state(self) -> dict[str, Any]:
         s = self._read("state.json", {})

@@ -25,7 +25,7 @@ from typing import Any
 
 from ..core.errors import ApiError
 from ..settings import MODELS, Settings
-from ..shared import ModelUnavailable, NeedsClaude, coding_script as C, is_local, local_status, sandbox_skills as S
+from ..shared import ModelUnavailable, NeedsClaude, coding_script as C, is_local, local_status, sandbox_skills as S, text_of
 from .assistant_agent import (Agent, Stopped, Turn, cheapest_claude, compaction_cut, efforts_for, make_previews,
                               new_turn_id, provider, summary_of, window_for)
 from . import assistant_store as store_rules
@@ -485,8 +485,7 @@ class AssistantService:
                     "role": "user", "content": "Write a title of at most six words for a chat that starts with this "
                                                f"message. Reply with the title only.\n\n{text[:2000]}"}])
                 cost = t.charge(message, model, routed=False)
-                made = " ".join("".join(getattr(b, "text", "") for b in message.content
-                                        if getattr(b, "type", "") == "text").split()).strip(" \"'.")
+                made = " ".join(text_of(message).split()).strip(" \"'.")
                 title = made[:MAX_TITLE] or title
             except Exception:  # noqa: BLE001  (no Claude key, a rate limit): the message's start will do
                 pass
@@ -728,8 +727,7 @@ class AssistantService:
         except Exception:  # noqa: BLE001  (rate limited, no key): routing still goes ahead
             return ("standard", "the classifier could not be asked, so the middle tier"), 0.0
         cost = t.charge(message, model)
-        answer = parse_classifier("".join(getattr(b, "text", "") for b in message.content
-                                          if getattr(b, "type", "") == "text"))
+        answer = parse_classifier(text_of(message))
         return (answer or ("standard", "the classifier's answer could not be read, so the middle tier")), cost
 
     def escalate(self, t: Turn, reason: str) -> bool:

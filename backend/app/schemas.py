@@ -2,12 +2,26 @@
 from __future__ import annotations
 
 import re
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Sequence
 
+from fastapi import Path
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from .settings import MODELS
 from .shared import DEFAULT_MODEL
+
+
+# The 12-hex-character ids the labs make for runs, suites, sites and conversations: as a field, and as a path part.
+HEX_ID = r"^[0-9a-f]{12}$"
+HexId = Annotated[str, Field(pattern=HEX_ID)]
+HexIdPath = Annotated[str, Path(pattern=HEX_ID)]
+
+
+def require_model(value: str, allowed: Sequence[str] = MODELS) -> str:
+    """Returns the model id if it is one of the allowed ones; otherwise the one "Model must be one of" error."""
+    if value not in allowed:
+        raise ValueError(f"Model must be one of: {', '.join(allowed)}")
+    return value
 
 
 class ModelChoice(BaseModel):
@@ -16,14 +30,12 @@ class ModelChoice(BaseModel):
     @field_validator("model")
     @classmethod
     def known_model(cls, value: str | None) -> str | None:
-        if value and value not in MODELS:
-            raise ValueError(f"Model must be one of: {', '.join(MODELS)}")
-        return value
+        return require_model(value) if value else value
 
 
 class SiteTurnRequest(ModelChoice):
     """One message to the site builder. Leave site_id out to start a new site."""
-    site_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{12}$")
+    site_id: HexId | None = None
     prompt: str = Field(min_length=1, max_length=4000)
     # Upload ids from POST /api/sites/uploads; checked against what the model can read when the message is sent.
     attachments: list[Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]] = Field(default_factory=list, max_length=6)

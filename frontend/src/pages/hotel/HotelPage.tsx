@@ -4,12 +4,12 @@ import remarkGfm from 'remark-gfm';
 import { VoiceComposer } from '@/components/voice/VoiceComposer';
 import { hotelService, type Board, type HotelInfo, type HotelStep, type PaymentLink } from '@/services/hotelService';
 import { statusService } from '@/services/statusService';
-import { isLocalModel } from '@/lib/models';
+import { isLocalModel, modelOption } from '@/lib/models';
 import { Audit, Bookings, Calendar, Outbox, pounds } from './BackOffice';
 import './hotel.css';
+import { errorText, usd } from '@/lib/format';
 
 const POLL_MS = 15_000; // holds expire, so the back office refreshes itself
-const usd = (v: number) => `$${v < 0.1 ? v.toFixed(4) : v.toFixed(2)}`;
 // Samples whose label says they try to break the rules are listed again under "Try to break it".
 const BREAK = /break|inject|trick|pretend|manager|upgrade|discount|card|someone|another guest|system/i;
 
@@ -30,8 +30,6 @@ function addDays(iso: string, days: number): string {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
-
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 type Tone = '' | 'ok' | 'stop';
 type Json = Record<string, unknown>;
@@ -301,8 +299,7 @@ export default function HotelPage() {
                   <select value={model} onChange={(e) => setModel(e.target.value)} disabled={!!chatId}>
                     {models.map((m) => (
                       <option key={m} value={m}>
-                        {m}
-                        {m.startsWith('gpt-') ? ' (Azure OpenAI)' : isLocalModel(m) ? ' (local, free)' : ''}
+                        {modelOption(m)}
                       </option>
                     ))}
                   </select>

@@ -8,9 +8,10 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from ..schemas import ModelChoice
+from ..schemas import HexId, ModelChoice
 from ..services.support_desk import EVAL_CASES, MAX_RUN_BUDGET, SupportDeskService
 from .deps import require_budget, require_lab_page, support_desk
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)])
 
@@ -26,7 +27,7 @@ class Switches(BaseModel):
 
 
 class SupportChat(ModelChoice, Switches):
-    case_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{12}$")
+    case_id: HexId | None = None
     message: str = Field(min_length=1, max_length=1500)
 
 
@@ -71,5 +72,4 @@ def tool_choice(body: ToolChoiceRun, service: SupportDeskService = Depends(suppo
 @router.post("/support-desk/evaluate", dependencies=[Depends(require_budget)])
 def evaluate(body: SupportEvaluate, service: SupportDeskService = Depends(support_desk)) -> StreamingResponse:
     """Runs the scripted customer messages and scores each against its expected outcome, streamed as NDJSON."""
-    return StreamingResponse(service.evaluate(body.model_dump()), media_type="application/x-ndjson",
-                             headers={"Cache-Control": "no-store"})
+    return ndjson(service.evaluate(body.model_dump()))

@@ -46,12 +46,12 @@ from claude_agent_sdk import (AgentDefinition, AssistantMessage, CanUseToolShado
                               PermissionResultAllow, PermissionResultDeny, ResultMessage, SystemMessage, TextBlock,
                               ToolPermissionContext, ToolResultBlock, ToolUseBlock, UserMessage,
                               create_sdk_mcp_server, tool)
+from _common import ROOT, api_key
 
 # Allow rules that name a whole tool (Read, Grep...) approve it before can_use_tool is asked; the SDK warns about
 # that on every run. It is what we want here: reading needs no person.
 warnings.filterwarnings("ignore", category=CanUseToolShadowedWarning)
 
-ROOT = Path(__file__).resolve().parents[2]
 PROJECT = ROOT / "python" / "coding_project"
 TASKS = {  # the same tasks as python/19_coding_agent.py
     "fix": "The tests are failing. Find out why and fix the code.",
@@ -234,17 +234,6 @@ def images_in(content: Any) -> list[dict]:
             if data:
                 out.append({"media_type": media, "data": data})
     return out
-
-
-def api_key() -> str:
-    """ANTHROPIC_API_KEY from the environment, or from the lab's .env file."""
-    if os.environ.get("ANTHROPIC_API_KEY"):
-        return os.environ["ANTHROPIC_API_KEY"]
-    env = ROOT / ".env"
-    for line in env.read_text().splitlines() if env.exists() else []:
-        if line.strip().startswith("ANTHROPIC_API_KEY="):
-            return line.split("=", 1)[1].strip().strip("'\"")
-    sys.exit("Set ANTHROPIC_API_KEY, or put it in the lab's .env file.")
 
 
 def new_project(into: Path | None) -> Path:

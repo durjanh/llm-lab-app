@@ -35,6 +35,10 @@ describe('the note when the backend is not there', () => {
     const note = await screen.findByRole('status');
     expect(note.textContent).toMatch(/runs without its backend, on purpose/);
     expect(note.textContent).toMatch(/expected, not broken/);
+    // A phone leaves out the longer sentences; the lead, the error line and the links stay.
+    const more = [...note.querySelectorAll('.backend-note-more')].map((el) => el.textContent).join('');
+    expect(more).toMatch(/Every page that works in your browser/);
+    expect(more).not.toMatch(/expected, not broken|How to run it/);
     expect(screen.getByRole('link', { name: 'How to run it' }).getAttribute('href')).toBe(`${REPO}#start`);
     expect(screen.getByRole('link', { name: 'The free local model' }).getAttribute('href')).toBe(
       `${REPO}#a-local-open-model-at-no-cost-per-token`,
@@ -84,7 +88,7 @@ describe('the note when the backend is not there', () => {
     at('llm-lab.app');
     vi.spyOn(statusService, 'status').mockResolvedValue({ available: false });
     render(<BackendNote />, { wrapper: MemoryRouter });
-    fireEvent.click(await screen.findByRole('button', { name: 'Fold this note' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Hide this note' }));
     expect(screen.getByRole('status').textContent).toBe('This public copy runs without its backend, on purpose.Show');
     cleanup();
     render(<BackendNote />, { wrapper: MemoryRouter }); // as after a refresh
@@ -107,7 +111,7 @@ describe('the note when the backend is not there', () => {
     });
     vi.spyOn(statusService, 'status').mockResolvedValue({ available: false });
     render(<BackendNote />, { wrapper: MemoryRouter });
-    fireEvent.click(await screen.findByRole('button', { name: 'Fold this note' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Hide this note' }));
     expect(save).toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Show the note' })).toBeTruthy();
   });

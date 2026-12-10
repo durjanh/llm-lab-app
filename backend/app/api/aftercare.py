@@ -10,13 +10,13 @@ from ..schemas import AftercareEvaluate, AftercareMessage, AftercareStart, After
 from ..services.aftercare import AftercareService
 from ..services.aftercare_phone import AftercarePhone
 from .deps import aftercare, aftercare_phone, require_budget, require_lab_page
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)])
 # Communication Services reports a real call's events here, from the internet through a tunnel, so it cannot send
 # the lab's header: each call's address carries a token made for that call instead.
 CALL_EVENTS = "/api/aftercare/phone/events/"
 phone_events = APIRouter()
-NDJSON = {"media_type": "application/x-ndjson", "headers": {"Cache-Control": "no-store"}}
 
 
 @router.get("/aftercare/info")
@@ -72,7 +72,7 @@ def reset(service: AftercareService = Depends(aftercare)) -> dict[str, Any]:
 @router.post("/aftercare/evaluate", dependencies=[Depends(require_budget)])
 def evaluate(body: AftercareEvaluate, service: AftercareService = Depends(aftercare)) -> StreamingResponse:
     """The scripted patients through whole calls on one engine, each checked on what it left in the record."""
-    return StreamingResponse(service.evaluate(body.engine, body.model, body.patients), **NDJSON)
+    return ndjson(service.evaluate(body.engine, body.model, body.patients))
 
 
 @router.get("/aftercare/phone")

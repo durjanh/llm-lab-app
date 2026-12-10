@@ -14,6 +14,7 @@ from typing import Any
 import httpx
 
 from ..core.errors import ApiError
+from .entra import EntraTokens
 
 SAFETY_API = "2024-09-01"
 GROUNDEDNESS_API = "2024-09-15-preview"
@@ -29,19 +30,11 @@ class FoundryTools:
         self.endpoint = endpoint.rstrip("/")
         self.media_endpoint = media_endpoint.rstrip("/")
         self.resource_id, self.media_resource_id = resource_id, media_resource_id
-        self._tokens: dict[str, tuple[str, float]] = {}
-        self._credential: Any = None
+        self._tokens = EntraTokens()
 
     # ----- plumbing -----
     def _auth(self, scope: str = COGNITIVE) -> dict[str, str]:
-        token = self._tokens.get(scope)
-        if token is None or token[1] < time.time() + 120:
-            from azure.identity import DefaultAzureCredential
-
-            self._credential = self._credential or DefaultAzureCredential()
-            t = self._credential.get_token(scope)
-            token = self._tokens[scope] = (t.token, t.expires_on)
-        return {"Authorization": f"Bearer {token[0]}"}
+        return {"Authorization": f"Bearer {self._tokens.bearer(scope)}"}
 
     def _send(self, what: str, method: str, url: str, *, scope: str = COGNITIVE, timeout: float = 90,
               **kwargs: Any) -> httpx.Response:

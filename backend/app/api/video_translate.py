@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from ..services.video_translate import VideoTranslateService
 from .deps import require_budget, require_lab_page, video_translate
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)])
 media = APIRouter()  # <video> and <audio> tags cannot send the lab header; these files are already made
@@ -34,8 +35,7 @@ def upload(file: UploadFile = File(...), service: VideoTranslateService = Depend
 def translate(vid: str, body: TranslateRequest,
               service: VideoTranslateService = Depends(video_translate)) -> StreamingResponse:
     """Transcribes (once), translates into the chosen language and, if asked, speaks it, streamed as NDJSON."""
-    return StreamingResponse(service.translate_stream(vid, body.language, body.voice),
-                             media_type="application/x-ndjson", headers={"Cache-Control": "no-store"})
+    return ndjson(service.translate_stream(vid, body.language, body.voice))
 
 
 @media.get("/video-translate/media/{vid}/source")

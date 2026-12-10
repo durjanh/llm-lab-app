@@ -12,3 +12,18 @@ need_venv() {
     exit 1
   }
 }
+
+# Stops with the next step when Docker is not running.
+need_docker() {
+  docker info >/dev/null 2>&1 || {
+    echo "Docker is not running. Open Docker Desktop, wait until it says it is running, then run this again." >&2
+    exit 1
+  }
+}
+
+# Prints a setting: the process environment first, else the last NAME= line in .env, else the default (second argument).
+env_value() {
+  local value="${!1:-}"
+  [ -n "$value" ] || value=$(sed -n "s/^$1=//p" .env 2>/dev/null | tail -1 || true)
+  printf '%s' "${value:-${2:-}}"
+}

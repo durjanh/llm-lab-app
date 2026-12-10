@@ -6,8 +6,7 @@ import {
   type LoraAdapter,
   type Published,
 } from '@/services/loraService';
-
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
+import { errorText } from '@/lib/format';
 
 /**
  * Publishes one adapter to Hugging Face: who is signed in, the repo, the model card (written from the adapter's own

@@ -10,6 +10,7 @@ from ..core.errors import ApiError
 from ..services.decks import MAX_FILE_BYTES, DeckService, Upload
 from ..settings import MODELS
 from .deps import deck_service, require_budget, require_lab_page
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)])
 
@@ -28,7 +29,7 @@ async def deck_turn(prompt: str = Form(...), chat_id: str | None = Form(None), m
         raise ApiError(400, "invalid_request", f"model: Model must be one of: {', '.join(MODELS)}")
     sources = [await read(f) for f in files]
     lines = service.turn(chat_id or None, prompt, model, sources, await read(template) if template else None)
-    return StreamingResponse(lines, media_type="application/x-ndjson", headers={"Cache-Control": "no-store"})
+    return ndjson(lines)
 
 
 @router.delete("/decks/{chat_id}")

@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { assistantService as svc, type McpServer, type McpServerPatch } from '@/services/assistantService';
 import { checkMcpForm, type McpForm } from './helpers';
 import { Icon } from './parts';
+import { errorText } from '@/lib/format';
 
 /* Managing the person's MCP servers: add one (the backend connects and lists its tools before keeping it), check it
    again, switch it on or off, ask before each call, edit it, or delete it. A token goes to the backend once and is
    never shown again; the page only learns whether one is set. */
 
-const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 const BLANK: McpForm = { name: '', url: '', token: '' };
 
 function ServerForm({
@@ -39,7 +39,7 @@ function ServerForm({
     try {
       await onSave(form, ask, clear);
     } catch (err) {
-      setError(message(err));
+      setError(errorText(err));
     } finally {
       setBusy(false);
     }
@@ -142,7 +142,7 @@ function ServerRow({
       const next = await work();
       if (next) onUpdate(next);
     } catch (err) {
-      setError(message(err));
+      setError(errorText(err));
     } finally {
       setBusy(null);
     }

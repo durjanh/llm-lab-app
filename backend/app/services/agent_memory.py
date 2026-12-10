@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import Any
 
 from ..core.errors import ApiError, to_api_error
+from ..core.files import write_atomic
 from ..gateways.claude import ClaudeGateway
 from ..settings import MODELS
 from ..shared import DEFAULT_MODEL, ensure_answered, memory_script, text_of
@@ -295,10 +296,7 @@ class AgentMemoryService:
 
     def _save(self, store: dict[str, Any]) -> None:
         path = self._path(store["user"])
-        path.parent.mkdir(parents=True, exist_ok=True)
-        part = path.with_suffix(".json.part")
-        part.write_text(json.dumps(store, indent=1))
-        part.replace(path)  # whole or not at all
+        write_atomic(path, json.dumps(store, indent=1), mode=0o644)
 
     def view(self, store: dict[str, Any]) -> dict[str, Any]:
         day = store["day"]

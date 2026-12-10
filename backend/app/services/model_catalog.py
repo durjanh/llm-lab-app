@@ -30,9 +30,7 @@ import hashlib
 import json
 import logging
 import math
-import os
 import re
-import tempfile
 import threading
 import time
 from collections.abc import Callable
@@ -42,6 +40,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from ..core.errors import ApiError
+from ..core.files import write_atomic
 from ..shared import PRICES, ROOT, is_local, shown_path
 from ..settings import CLAUDE_MODELS
 from ..settings import MODELS as LAB_MODELS
@@ -396,17 +395,7 @@ class JsonFileCatalog(_Cached):
                 # A file that is currently broken may be repaired by saving over the last good version.
                 if expected_version != on_disk and not (self._error and expected_version == good):
                     raise Conflict("The file changed since it was read.")
-                self.path.parent.mkdir(parents=True, exist_ok=True)
-                fd, tmp = tempfile.mkstemp(dir=self.path.parent, prefix=self.path.name + ".", suffix=".tmp")
-                try:
-                    with os.fdopen(fd, "w", encoding="utf-8") as handle:
-                        handle.write(text)
-                        handle.flush()
-                        os.fsync(handle.fileno())
-                    os.replace(tmp, self.path)
-                except BaseException:
-                    Path(tmp).unlink(missing_ok=True)
-                    raise
+                write_atomic(self.path, text)
                 self._invalidate()
                 return self.get()
 

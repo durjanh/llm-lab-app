@@ -11,10 +11,10 @@ from fastapi.responses import Response, StreamingResponse
 from ..schemas import ApproveRequest, CodingRun, CodingSdkRun, CodingSession
 from ..services.coding import MAX_UPLOAD_BYTES, CodingService
 from .deps import coding, require_budget, require_lab_page
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)])
 downloads = APIRouter()  # a download link cannot send the lab header; the session id, 128 random bits, is the key
-NDJSON = {"media_type": "application/x-ndjson", "headers": {"Cache-Control": "no-store"}}
 
 
 @router.get("/coding/info")
@@ -26,14 +26,14 @@ def info(service: CodingService = Depends(coding)) -> dict[str, Any]:
 @router.post("/coding/run", dependencies=[Depends(require_budget)])
 def run(body: CodingRun, service: CodingService = Depends(coding)) -> StreamingResponse:
     """One request to the agent; every call, diff, prompt and to-do list is streamed as it happens."""
-    return StreamingResponse(service.run(body.prompt.strip(), body.session_id, body.mode, body.model,
-                                         [m.model_dump() for m in body.memory], system=body.system.strip()), **NDJSON)
+    return ndjson(service.run(body.prompt.strip(), body.session_id, body.mode, body.model,
+                                         [m.model_dump() for m in body.memory], system=body.system.strip()))
 
 
 @router.post("/coding/sdk-run", dependencies=[Depends(require_budget)])
 def sdk_run(body: CodingSdkRun, service: CodingService = Depends(coding)) -> StreamingResponse:
     """The same request to the Agent SDK version, in a fresh copy of the project."""
-    return StreamingResponse(service.sdk_run(body.prompt.strip(), body.mode, body.model), **NDJSON)
+    return ndjson(service.sdk_run(body.prompt.strip(), body.mode, body.model))
 
 
 @router.post("/coding/approve")

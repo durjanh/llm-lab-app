@@ -319,8 +319,18 @@ def test_only_publishing_gets_the_hugging_face_login(monkeypatch) -> None:
 
     monkeypatch.setenv("HF_TOKEN", "hf_write_token")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-not-for-children")
-    monkeypatch.setattr(lora_module.subprocess, "Popen", lambda *a, **k: seen.append(k["env"]) or Proc())
+    monkeypatch.setattr("subprocess.Popen", lambda *a, **k: seen.append(k["env"]) or Proc())
     lora_module.subprocess_runner(["python", "run_lora.py"], "{}", lambda e: None, threading.Event(), 5)
     lora_module.hub_runner(["python", "publish_adapter.py"], "{}", lambda e: None, threading.Event(), 5)
     assert "HF_TOKEN" not in seen[0] and seen[1]["HF_TOKEN"] == "hf_write_token"
     assert not any("ANTHROPIC_API_KEY" in env for env in seen)
+
+
+def test_a_child_that_exits_before_reading_its_job_is_not_a_crash(tmp_path: Path) -> None:
+    """A broken pipe on the job is swallowed: the exit code says what happened."""
+    import sys
+    from backend.app.services import lora as lora_module
+
+    code = lora_module.subprocess_runner([sys.executable, "-c", "import sys; sys.exit(3)"], "x" * 5_000_000,
+                                         lambda e: None, threading.Event(), 30)
+    assert code == 3

@@ -6,13 +6,13 @@ documents per request, so a longer list is sent in several requests at once.
 """
 from __future__ import annotations
 
-import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Protocol
 
 import httpx
 
 from ..core.errors import ApiError
+from .entra import EntraTokens
 
 API_VERSION = "2024-11-01"
 # Documents per request, from Microsoft's service limits. More in one request is a 400.
@@ -26,17 +26,11 @@ class TextAnalyzer(Protocol):
 class AzureLanguage:
     def __init__(self, endpoint: str):
         self.endpoint = endpoint.rstrip("/")
-        self._token: tuple[str, float] | None = None
-        self._credential: Any = None
+        self._tokens = EntraTokens()
 
     def _headers(self) -> dict[str, str]:
-        if self._token is None or self._token[1] < time.time() + 120:
-            from azure.identity import DefaultAzureCredential
-
-            self._credential = self._credential or DefaultAzureCredential()
-            t = self._credential.get_token("https://cognitiveservices.azure.com/.default")
-            self._token = (t.token, t.expires_on)
-        return {"Authorization": f"Bearer {self._token[0]}", "Content-Type": "application/json"}
+        token = self._tokens.bearer("https://cognitiveservices.azure.com/.default")
+        return {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 
     def _request(self, kind: str, documents: list[dict], parameters: dict | None) -> dict:
         body: dict[str, Any] = {"kind": kind, "analysisInput": {"documents": documents}}

@@ -1896,3 +1896,25 @@ def test_the_service_checks_the_local_server_and_caches_the_answer(tmp_path: Pat
     monkeypatch.setattr(A, "local_status", lambda: calls.append(1) or {"running": False, "has_model": False})
     assert svc.local_up() is False and svc.local_up() is False
     assert len(calls) == 1  # checked once, then remembered for 30 seconds
+
+
+def test_a_failed_version_copy_leaves_no_temporary_file_behind(tmp_path: Path, monkeypatch) -> None:
+    """Each copy writes under its own temporary name, so a failed one must clean up or it stays for good."""
+    from backend.app.services import assistant_store
+
+    store = assistant_store.ChatStore(tmp_path / "chats")
+    source = tmp_path / "big.bin"
+    source.write_bytes(b"x" * 1000)
+
+    def broken_copy(src, dst):
+        Path(dst).write_bytes(b"half")  # part of the file was written when the disk filled
+        raise OSError("No space left on device")
+
+    monkeypatch.setattr(assistant_store.shutil, "copyfile", broken_copy)
+    with pytest.raises(OSError):
+        store._keep_version("a" * 32, "f1", "big.bin", source=source)
+    versions = store.chat_dir("a" * 32) / "versions"
+    assert list(versions.iterdir()) == []
+    monkeypatch.undo()
+    kept = store._keep_version("a" * 32, "f1", "big.bin", source=source)
+    assert (store.chat_dir("a" * 32) / kept).read_bytes() == b"x" * 1000

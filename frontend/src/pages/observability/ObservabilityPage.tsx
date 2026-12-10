@@ -8,9 +8,9 @@ import {
   type Trace,
 } from '@/services/observabilityService';
 import './observability.css';
+import { errorText } from '@/lib/format';
 
 const REFRESH_MS = 4000;
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 const usd = (v: number) =>
   v === 0 ? '$0' : v < 0.01 ? `$${v.toFixed(5)}` : v < 1 ? `$${v.toFixed(4)}` : `$${v.toFixed(2)}`;
 const count = (v: number) => v.toLocaleString('en-GB');

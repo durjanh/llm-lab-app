@@ -9,7 +9,8 @@ import {
   type SearchLabInfo,
   type SearchMode,
 } from '@/services';
-import { Chips, Panel, Problem, useCall, usd } from '@/pages/ai103/shared';
+import { Chips, Panel, Problem, useCall } from '@/pages/ai103/shared';
+import { usd } from '@/lib/format';
 
 const MODE_LABEL: Record<SearchMode, string> = {
   keyword: 'Keyword (BM25)',

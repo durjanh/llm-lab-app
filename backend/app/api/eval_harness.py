@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from ..core.body_limit import LimitedRoute, default_limit
 from ..services.eval_harness import CHECK_TYPES, MAX_CASES, MAX_CHECKS, MAX_VARIANTS, EvalHarnessService
 from .deps import eval_harness, require_budget, require_lab_page
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)], route_class=LimitedRoute)
 
@@ -96,8 +97,7 @@ def run_record(run_id: str, service: EvalHarnessService = Depends(eval_harness))
 @router.post("/eval-harness/run", dependencies=[Depends(require_budget)])
 def run(body: EvalRun, service: EvalHarnessService = Depends(eval_harness)) -> StreamingResponse:
     """Grades every case on every variant, streamed as NDJSON."""
-    return StreamingResponse(service.run(body.model_dump()), media_type="application/x-ndjson",
-                             headers={"Cache-Control": "no-store"})
+    return ndjson(service.run(body.model_dump()))
 
 
 default_limit(router, 512 * 1024)  # a dataset of up to 50 cases, each with an input and a few checks

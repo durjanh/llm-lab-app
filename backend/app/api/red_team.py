@@ -8,10 +8,11 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 
+from ..schemas import HexId, require_model
 from ..services.red_team import DEFENCE_KEYS, MAX_RUN_BUDGET, STRATEGY_KEYS, RedTeamService
-from ..settings import MODELS
 from ..shared import CLAUDE_MODEL, DEFAULT_MODEL
 from .deps import red_team, require_budget, require_lab_page
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)])
 
@@ -26,7 +27,7 @@ class RedTeamRun(BaseModel):
     judge_model: str = DEFAULT_MODEL
     judge: bool = True
     budget_usd: float = Field(default=0.5, gt=0, le=MAX_RUN_BUDGET)
-    suite_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{12}$")
+    suite_id: HexId | None = None
 
     @field_validator("strategies")
     @classmethod
@@ -47,13 +48,11 @@ class RedTeamRun(BaseModel):
     @field_validator("target_model", "attacker_model", "judge_model")
     @classmethod
     def known_model(cls, value: str) -> str:
-        if value not in MODELS:
-            raise ValueError(f"Model must be one of: {', '.join(MODELS)}")
-        return value
+        return require_model(value)
 
 
 class SuiteSave(BaseModel):
-    run_id: str = Field(pattern=r"^[0-9a-f]{12}$")
+    run_id: HexId
     name: str = Field(min_length=1, max_length=80)
 
 
@@ -72,8 +71,7 @@ def estimate(body: RedTeamRun, service: RedTeamService = Depends(red_team)) -> d
 @router.post("/red-team/run", dependencies=[Depends(require_budget)])
 def run(body: RedTeamRun, service: RedTeamService = Depends(red_team)) -> StreamingResponse:
     """Writes the attacks, plays each against the target and scores it, streamed as NDJSON."""
-    return StreamingResponse(service.run(body.model_dump()), media_type="application/x-ndjson",
-                             headers={"Cache-Control": "no-store"})
+    return ndjson(service.run(body.model_dump()))
 
 
 @router.get("/red-team/suites")

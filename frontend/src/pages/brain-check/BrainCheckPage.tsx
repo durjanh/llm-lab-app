@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { VoiceComposer } from '@/components/voice/VoiceComposer';
-import { isLocalModel, startingModel } from '@/lib/models';
+import { modelOption, startingModel } from '@/lib/models';
 import { Board, type BoardHandle } from '@/pages/whiteboard/Board';
 import '@/pages/whiteboard/whiteboard.css';
 import {
@@ -13,8 +13,8 @@ import {
 } from '@/services/brainService';
 import { statusService } from '@/services/statusService';
 import './brain-check.css';
+import { errorText } from '@/lib/format';
 
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const MONTHS = [
   'January',
@@ -210,8 +210,7 @@ export default function BrainCheckPage() {
                 <select value={model} onChange={(e) => setModel(e.target.value)}>
                   {models.map((m) => (
                     <option key={m} value={m}>
-                      {m}
-                      {m.startsWith('gpt-') ? ' (Azure OpenAI)' : isLocalModel(m) ? ' (local, free)' : ''}
+                      {modelOption(m)}
                     </option>
                   ))}
                 </select>

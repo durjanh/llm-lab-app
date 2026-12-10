@@ -15,6 +15,7 @@ from ..services.site_uploads import MAX_FILES, MAX_PDF_BYTES
 from ..services.sites import FileProblem, SiteService
 from ..settings import MODELS
 from .deps import require_budget, require_lab_page, site_service
+from .streaming import ndjson
 
 router = APIRouter(dependencies=[Depends(require_lab_page)], route_class=LimitedRoute)
 SHOT_NAME = re.compile(r"^[\w.-]+\.png$")
@@ -23,7 +24,7 @@ SHOT_NAME = re.compile(r"^[\w.-]+\.png$")
 @router.post("/sites/turn", dependencies=[Depends(require_budget)])
 def site_turn(body: SiteTurnRequest, service: SiteService = Depends(site_service)) -> StreamingResponse:
     lines = service.turn(body.site_id, body.prompt, body.model, body.attachments, body.effort)
-    return StreamingResponse(lines, media_type="application/x-ndjson", headers={"Cache-Control": "no-store"})
+    return ndjson(lines)
 
 
 @router.get("/sites")

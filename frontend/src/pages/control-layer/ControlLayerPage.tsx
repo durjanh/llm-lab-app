@@ -24,6 +24,7 @@ import {
   type PolicyForm,
 } from './logic';
 import './control-layer.css';
+import { errorText } from '@/lib/format';
 
 /** The residency choices, for a backend that does not send them. */
 const RESIDENCY_FALLBACK: Record<string, string> = {
@@ -34,7 +35,6 @@ const RESIDENCY_FALLBACK: Record<string, string> = {
 
 const REFRESH_MS = 8000;
 const SERIES = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--brand)'];
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 const when = (t: number | null) =>
   t === null ? 'never' : new Date(t * 1000).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 const AREA_NAME = /^[a-z0-9][a-z0-9_-]{0,39}$/;
