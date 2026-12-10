@@ -115,7 +115,13 @@ describe('the page', () => {
     const harvard = within(side).getByRole('button', { name: /Harvard University/ });
     expect(harvard.getAttribute('aria-pressed')).toBe('true');
     expect(harvard.textContent).toMatch(/0$/);
-    expect(within(side).queryByRole('button', { name: /Stanford University/ })).toBeNull();
+    // A provider none of whose courses mentions MCP drops off the list (chosen from the data, so new courses can't break it).
+    const none = [...new Set(COURSES.map((c) => c.provider))].find(
+      (p) => p !== 'Harvard University' && !COURSES.some((c) => c.provider === p && /mcp/i.test(JSON.stringify(c))),
+    )!;
+    expect(
+      within(side).queryByRole('button', { name: new RegExp(none.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }),
+    ).toBeNull();
     fireEvent.click(harvard);
     expect(within(side).queryByRole('button', { name: /Harvard University/ })).toBeNull();
   });

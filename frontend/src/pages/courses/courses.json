@@ -801,6 +801,19 @@
       "summary": "Covers neural methods for language, from word vectors to transformers and LLMs."
     },
     {
+      "id": "stanford-cs329z",
+      "title": "CS329Z: Engineering AI Agents",
+      "provider": "Stanford University",
+      "kind": "university",
+      "url": "https://cs329z.stanford.edu/",
+      "level": "advanced",
+      "cost": "free",
+      "format": "video lectures",
+      "topics": ["agents", "rag", "mcp", "evals"],
+      "summary": "Fall 2026: engineering agentic systems, from LLM pipelines to compound AI systems and autonomous agents, with retrieval, tools, memory and evaluation.",
+      "lab": [{ "label": "Agents & tools", "path": "/agents" }]
+    },
+    {
       "id": "stanford-cs336",
       "title": "CS336: Language Modeling from Scratch",
       "provider": "Stanford University",
@@ -1047,6 +1060,34 @@
       "format": "video course",
       "topics": ["machine learning", "python"],
       "summary": "Runs Python inside SQL Server: analysis, charts, and stored procedures that train and score models."
+    },
+    {
+      "id": "linkedin-generative-ai-project-managers",
+      "title": "Generative AI for Project Managers: Fourteen Ways to Streamline Your Work",
+      "provider": "LinkedIn Learning",
+      "kind": "company",
+      "url": "https://www.linkedin.com/learning/generative-ai-for-project-managers-fourteen-ways-to-streamline-your-work",
+      "level": "beginner",
+      "cost": "paid",
+      "format": "video course",
+      "topics": ["generative ai", "fluency"],
+      "summary": "Uses popular AI tools to speed up everyday project management work: planning, reporting and communication."
+    },
+    {
+      "id": "linkedin-advanced-llms-rag",
+      "title": "Advanced LLMs with Retrieval Augmented Generation (RAG): Practical Projects for AI Applications",
+      "provider": "LinkedIn Learning",
+      "kind": "company",
+      "url": "https://www.linkedin.com/learning/advanced-llms-with-retrieval-augmented-generation-rag-practical-projects-for-ai-applications",
+      "level": "advanced",
+      "cost": "paid",
+      "format": "video course",
+      "topics": ["rag", "llms"],
+      "summary": "Builds LLM applications that retrieve their facts, through practical projects aimed at accuracy and performance.",
+      "lab": [
+        { "label": "Embeddings & RAG", "path": "/embeddings" },
+        { "label": "Vector database", "path": "/vector-db" }
+      ]
     },
     {
       "id": "anthropic-intro-cowork",
@@ -1786,6 +1827,19 @@
       "topics": ["claude", "agents"],
       "summary": "A community guide to the Claude certifications: exam domains, a comparison and study paths. Not from Anthropic.",
       "lab": [{ "label": "Exam map: Developer", "path": "/claude-developer" }]
+    },
+    {
+      "id": "gh-panaversity-learn-agentic-ai",
+      "title": "Learn Agentic AI",
+      "provider": "Panaversity",
+      "kind": "community",
+      "url": "https://github.com/panaversity/learn-agentic-ai",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "GitHub repository",
+      "topics": ["agents", "mcp", "cloud", "python"],
+      "summary": "Course material for building agents to run at scale: the OpenAI Agents SDK, memory, MCP, A2A and knowledge graphs, on Dapr and Kubernetes.",
+      "lab": [{ "label": "Agents & tools", "path": "/agents" }]
     },
     {
       "id": "certprep-claude-practice",
@@ -2919,6 +2973,45 @@
       "topics": ["claude", "agents"],
       "summary": "Making tool use reliable, responsive and cheaper, then adding Anthropic's own tools.",
       "lab": [{ "label": "Agents", "path": "/agents" }]
+    },
+    {
+      "id": "anthropic-mastering-claude-code-30-minutes",
+      "title": "Mastering Claude Code in 30 minutes",
+      "provider": "Anthropic",
+      "kind": "company",
+      "url": "https://www.youtube.com/watch?v=6eBSHbLKuN0",
+      "level": "beginner",
+      "cost": "free",
+      "format": "video talk",
+      "topics": ["claude", "agents"],
+      "summary": "Boris Cherny, who created Claude Code, on using it well: codebase questions first, plans before edits, your own tools and MCP servers, and ways for it to check its work.",
+      "lab": [{ "label": "Claude Code", "path": "/claude-code" }]
+    },
+    {
+      "id": "anthropic-prompting-101-code-with-claude",
+      "title": "Prompting 101 | Code w/ Claude",
+      "provider": "Anthropic",
+      "kind": "company",
+      "url": "https://www.youtube.com/watch?v=ysPbXH0LpIE",
+      "level": "beginner",
+      "cost": "free",
+      "format": "video talk",
+      "topics": ["prompting", "claude"],
+      "summary": "Anthropic's Applied AI team builds a prompt step by step on a real task: task context, background, examples, reminders and output format.",
+      "lab": [{ "label": "Prompting", "path": "/prompting" }]
+    },
+    {
+      "id": "anthropic-prompting-playbook",
+      "title": "The prompting playbook",
+      "provider": "Anthropic",
+      "kind": "company",
+      "url": "https://www.youtube.com/watch?v=G2B0YWuJUgI",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "video talk",
+      "topics": ["prompting", "agents", "claude"],
+      "summary": "A Code with Claude London talk on applying prompting principles to agents that plan, act and adapt.",
+      "lab": [{ "label": "Prompting", "path": "/prompting" }]
     },
     {
       "id": "openai-ai-foundations",
