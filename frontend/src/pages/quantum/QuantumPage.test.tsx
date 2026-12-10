@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import courses from '@/pages/courses/courses.json';
 import QuantumPage from './QuantumPage';
 
 afterEach(() => {
@@ -41,5 +42,16 @@ describe('the quantum page', () => {
     fireEvent.change(screen.getByLabelText(/y: years to move/), { target: { value: '99' } });
     expect(screen.getByText(/x \+ y = 50/)).toBeTruthy(); // capped at 50
     expect(screen.getByRole('link', { name: 'web assessment' }).getAttribute('href')).toBe('/pentest');
+  });
+
+  it('points to the free quantum computing courses in the course directory', () => {
+    page();
+    const link = screen.getByRole('link', { name: /course directory under quantum computing/ });
+    expect(link.getAttribute('href')).toBe('/courses?q=quantum%20computing');
+    const quantum = courses.courses.filter((c) => c.topics.includes('quantum computing'));
+    expect(new Set(quantum.map((c) => c.provider))).toEqual(
+      new Set(['IBM', 'Microsoft', 'MIT', 'Andy Matuschak and Michael Nielsen']),
+    );
+    expect(quantum.every((c) => c.lab?.some((l) => l.path === '/quantum'))).toBe(true);
   });
 });

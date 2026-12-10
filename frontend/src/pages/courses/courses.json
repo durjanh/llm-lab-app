@@ -1240,6 +1240,19 @@
       "summary": "Generative AI for JavaScript developers, taught as a time-travel story with lessons and code."
     },
     {
+      "id": "microsoft-learn-azure-quantum",
+      "title": "Get started with Azure Quantum",
+      "provider": "Microsoft",
+      "kind": "company",
+      "url": "https://learn.microsoft.com/en-us/training/paths/quantum-computing-fundamentals/",
+      "level": "beginner",
+      "cost": "free",
+      "format": "self-paced",
+      "topics": ["quantum computing", "cloud"],
+      "summary": "A Microsoft Learn path for people new to quantum computing, with Azure Quantum to try it on.",
+      "lab": [{ "label": "Quantum readiness", "path": "/quantum" }]
+    },
+    {
       "id": "gh-claude-cookbooks",
       "title": "Claude Cookbooks",
       "provider": "Anthropic",
@@ -1489,6 +1502,45 @@
       "summary": "IBM's free learning platform, with courses and credentials in AI and data."
     },
     {
+      "id": "ibm-basics-of-quantum-information",
+      "title": "Basics of quantum information",
+      "provider": "IBM",
+      "kind": "company",
+      "url": "https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information",
+      "level": "beginner",
+      "cost": "free",
+      "format": "self-paced",
+      "topics": ["quantum computing", "maths"],
+      "summary": "Quantum information from the ground up: states and measurements, quantum circuits and entanglement.",
+      "lab": [{ "label": "Quantum readiness", "path": "/quantum" }]
+    },
+    {
+      "id": "ibm-fundamentals-of-quantum-algorithms",
+      "title": "Fundamentals of Quantum Algorithms",
+      "provider": "IBM",
+      "kind": "company",
+      "url": "https://quantum.cloud.ibm.com/learning/en/courses/fundamentals-of-quantum-algorithms",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "self-paced",
+      "topics": ["quantum computing", "maths"],
+      "summary": "How quantum algorithms beat classical ones on problems such as integer factoring and search.",
+      "lab": [{ "label": "Quantum readiness", "path": "/quantum" }]
+    },
+    {
+      "id": "ibm-quantum-computing-in-practice",
+      "title": "Quantum computing in practice",
+      "provider": "IBM",
+      "kind": "company",
+      "url": "https://quantum.cloud.ibm.com/learning/en/courses/quantum-computing-in-practice",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "self-paced",
+      "topics": ["quantum computing"],
+      "summary": "Use cases and good practice for experiments on quantum processors with more than 100 qubits.",
+      "lab": [{ "label": "Quantum readiness", "path": "/quantum" }]
+    },
+    {
       "id": "hub-aws-ai-learn",
       "title": "AI courses and training",
       "provider": "AWS",
@@ -1649,6 +1701,19 @@
       "format": "video lectures (YouTube)",
       "topics": ["machine learning"],
       "summary": "Patrick Winston's classic AI lectures: search, reasoning, learning and neural networks."
+    },
+    {
+      "id": "mit-ocw-8370x",
+      "title": "Quantum Information Science I",
+      "provider": "MIT",
+      "kind": "university",
+      "url": "https://ocw.mit.edu/courses/8-370x-quantum-information-science-i-spring-2018/",
+      "level": "advanced",
+      "cost": "free",
+      "format": "video lectures",
+      "topics": ["quantum computing", "maths"],
+      "summary": "The first of a three-course series on the theory and practice of quantum computation, from MIT OpenCourseWare.",
+      "lab": [{ "label": "Quantum readiness", "path": "/quantum" }]
     },
     {
       "id": "yt-cs50-ai",
@@ -1853,6 +1918,19 @@
       "topics": ["claude"],
       "summary": "Free practice questions for the Claude exams, with every answer option explained. Not from Anthropic.",
       "lab": [{ "label": "Exam map: Associate", "path": "/claude-associate" }]
+    },
+    {
+      "id": "quantum-country",
+      "title": "Quantum Country",
+      "provider": "Andy Matuschak and Michael Nielsen",
+      "kind": "community",
+      "url": "https://quantum.country/",
+      "level": "beginner",
+      "cost": "free",
+      "format": "interactive essay",
+      "topics": ["quantum computing", "maths"],
+      "summary": "A free introduction to quantum computing and quantum mechanics, with built-in review questions so you remember what you read.",
+      "lab": [{ "label": "Quantum readiness", "path": "/quantum" }]
     },
     {
       "id": "nvidia-fundamentals-of-accelerated-computing-with-modern-cuda-c",

@@ -209,6 +209,12 @@ export default function QuantumPage() {
           does not let a client choose a post-quantum group.
         </li>
       </ul>
+
+      <h2>Learn more</h2>
+      <p>
+        Free courses on quantum computing, from IBM, Microsoft and MIT, and Quantum Country&apos;s introduction for
+        newcomers, are in the <Link to="/courses?q=quantum%20computing">course directory under quantum computing</Link>.
+      </p>
     </main>
   );
 }
