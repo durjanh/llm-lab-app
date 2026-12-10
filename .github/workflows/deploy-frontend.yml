@@ -1,0 +1,72 @@
+# Deploys the public site (the frontend only; the backend is not hosted) when a push to main changes it, with the same
+# script a person runs, tools/deploy-frontend.sh: it versions the build, builds it (typecheck included) and deploys it.
+# The frontend's tests run first. It signs in to Azure with OpenID Connect as the identity tools/site-pipeline.sh
+# makes, which may change that one site and nothing else; no credential is stored. Until that script has run, the
+# deploy is skipped, not failed.
+#
+# The repository is public, and so are its run logs. The site's ids and names are repository secrets, not variables,
+# so GitHub masks them wherever they appear, and the deploy script masks the token and the site's own address too.
+name: deploy-frontend
+
+on:
+  push:
+    branches: [main]
+    paths: [frontend/**, tools/deploy-frontend.sh, tools/lib.sh, .github/workflows/deploy-frontend.yml]
+  workflow_dispatch: # deploy now, from main; only people with write access can start it
+
+permissions:
+  contents: read
+  id-token: write # lets the run ask GitHub for its OpenID Connect token
+
+concurrency:
+  group: deploy-frontend
+  cancel-in-progress: false # never stop a deploy half way; the next push deploys after it
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' # a fork has none of the secrets, so it skips at the first step
+    runs-on: ubuntu-latest
+    env:
+      SITE_CLIENT_ID: ${{ secrets.SITE_CLIENT_ID }}
+    steps:
+      - name: Is the site set up for this workflow?
+        id: ready
+        run: |
+          if [ -n "$SITE_CLIENT_ID" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::Skipped: run tools/site-pipeline.sh once to let this workflow deploy the site."; fi
+
+      - uses: actions/checkout@v7
+        if: steps.ready.outputs.ok == 'true'
+
+      - uses: actions/setup-node@v7
+        if: steps.ready.outputs.ok == 'true'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install the frontend's packages
+        if: steps.ready.outputs.ok == 'true'
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+
+      - name: The frontend's tests pass
+        if: steps.ready.outputs.ok == 'true'
+        working-directory: frontend
+        run: npm test
+
+      - name: Sign in to Azure
+        if: steps.ready.outputs.ok == 'true'
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.SITE_CLIENT_ID }}
+          tenant-id: ${{ secrets.SITE_TENANT_ID }}
+          subscription-id: ${{ secrets.SITE_SUBSCRIPTION_ID }}
+
+      - name: Build and deploy
+        if: steps.ready.outputs.ok == 'true'
+        run: ./tools/deploy-frontend.sh
+        env:
+          SWA_NAME: ${{ secrets.SITE_NAME }}
+          SWA_GROUP: ${{ secrets.SITE_GROUP }}
+          SWA_SUBSCRIPTION: ${{ secrets.SITE_SUBSCRIPTION_ID }}

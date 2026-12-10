@@ -80,7 +80,7 @@ describe('the note when the backend is not there', () => {
     await screen.findByRole('status');
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'go' })));
     expect(status).toHaveBeenCalledTimes(1);
-    expect(isPublicSite('green-island-01783800f.8.azurestaticapps.net')).toBe(true);
+    expect(isPublicSite('purple-meadow-0a1b2c3d4.5.azurestaticapps.net')).toBe(true);
     expect(isPublicSite('llm-lab.app.example.com')).toBe(false);
   });
 

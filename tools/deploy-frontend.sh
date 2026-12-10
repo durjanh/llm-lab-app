@@ -13,6 +13,10 @@
 # token is never printed or saved. Set SWA_NAME, SWA_GROUP or SWA_SUBSCRIPTION to deploy somewhere else; without
 # SWA_SUBSCRIPTION it uses the subscription az is set to. Routing (every page path serves index.html, /api/* does
 # not) comes from frontend/public/staticwebapp.config.json.
+#
+# .github/workflows/deploy-frontend.yml runs this same script on a push to main. The repository is public and so are
+# its run logs, so there (GITHUB_ACTIONS=true) it also asks GitHub to mask the token and the site's own Azure address,
+# and leaves out the subscription's name. On your machine nothing changes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . tools/lib.sh
@@ -32,7 +36,11 @@ esac
 # Azure's own.
 host=$(az staticwebapp hostname list -n "$NAME" -g "$GROUP" ${SUB_ARGS[@]+"${SUB_ARGS[@]}"} \
   --query "sort_by([?status=='Ready'], &length(name))[0].name" -o tsv 2>/dev/null || true)
-[ -n "$host" ] || host=$(az staticwebapp show -n "$NAME" -g "$GROUP" ${SUB_ARGS[@]+"${SUB_ARGS[@]}"} --query defaultHostname -o tsv)
+if [ -z "$host" ] || [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+  default_host=$(az staticwebapp show -n "$NAME" -g "$GROUP" ${SUB_ARGS[@]+"${SUB_ARGS[@]}"} --query defaultHostname -o tsv)
+  [ "${GITHUB_ACTIONS:-}" != "true" ] || echo "::add-mask::$default_host" # public logs show *** in its place
+  [ -n "$host" ] || host=$default_host
+fi
 
 if [ -z "${1:-}" ]; then
   today=$(date -u +%Y%m%d) # UTC, so two machines in different time zones agree on the day
@@ -46,11 +54,14 @@ if [ -z "${1:-}" ]; then
 fi
 [ -f frontend/dist/index.html ] || { echo "No frontend/dist yet: run it without --no-build." >&2; exit 1; }
 
-echo "Deploying frontend/dist ($(du -sh frontend/dist | cut -f1)) to $NAME in $GROUP ($(az account show ${SUB_ARGS[@]+"${SUB_ARGS[@]}"} --query name -o tsv))..."
+where="$NAME in $GROUP"
+[ "${GITHUB_ACTIONS:-}" = "true" ] || where="$where ($(az account show ${SUB_ARGS[@]+"${SUB_ARGS[@]}"} --query name -o tsv))"
+echo "Deploying frontend/dist ($(du -sh frontend/dist | cut -f1)) to $where..."
 token=$(az staticwebapp secrets list -n "$NAME" -g "$GROUP" ${SUB_ARGS[@]+"${SUB_ARGS[@]}"} --query properties.apiKey -o tsv) || {
   echo "Could not read the site's deployment token. Run az login, and check the subscription (SWA_SUBSCRIPTION)." >&2
   exit 1
 }
+[ "${GITHUB_ACTIONS:-}" != "true" ] || echo "::add-mask::$token"
 # The CLI's output, with the token's value masked: its own lines about the token (expired, invalid) still show.
 if ! SWA_CLI_DEPLOYMENT_TOKEN="$token" npx --yes @azure/static-web-apps-cli@2.0.2 deploy ./frontend/dist \
   --env production --no-use-keychain 2>&1 | while IFS= read -r line; do printf '%s\n' "${line//"$token"/***}"; done; then

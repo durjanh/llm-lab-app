@@ -211,3 +211,175 @@ def test_help_prints_the_whole_header_of_the_docker_scripts(fake_bin):
         assert r.returncode == 0 and first in r.stdout and last in r.stdout, script
         r = run_script(script, "--nope", bin_dir=bin_dir)
         assert r.returncode == 1 and last in r.stdout, script
+
+
+# ---------- the site's deploy workflow and its identity ----------
+
+SITE_AZ = """#!/bin/sh
+# A stand-in Azure CLI that keeps what it made as files in $STATE, so a second run finds it.
+echo "az $*" >> "$STATE/calls.log"
+case "$*" in
+  "account show -o none") [ -f "$STATE/signed-out" ] && exit 1; exit 0 ;;
+  *"account show --query id"*) echo sub-1 ;;
+  *"account show"*"tenantId"*) echo tenant-1 ;;
+  *"staticwebapp show"*) [ -f "$STATE/no-site" ] || echo /subscriptions/sub-1/resourceGroups/rg/providers/Microsoft.Web/staticSites/site ;;
+  *"ad app list"*) cat "$STATE/app" 2>/dev/null || true ;;
+  *"ad app create"*) echo app-1 > "$STATE/app"; echo app-1 ;;
+  *"ad app delete"*) rm -f "$STATE/app" ;;
+  *"ad sp show"*"--query id"*) [ -f "$STATE/sp" ] && echo sp-1 || exit 1 ;;
+  *"ad sp show"*) [ -f "$STATE/sp" ] || exit 1 ;;
+  *"ad sp create"*) touch "$STATE/sp" ;;
+  *"federated-credential list"*) cat "$STATE/fic" 2>/dev/null || true ;;
+  *"federated-credential create"*) echo github-main > "$STATE/fic" ;;
+  *"role assignment list"*) cat "$STATE/role" 2>/dev/null || true ;;
+  *"role assignment create"*) echo role-1 > "$STATE/role" ;;
+  *"role assignment delete"*) rm -f "$STATE/role" ;;
+esac
+"""
+SITE_GH = """#!/bin/sh
+echo "gh $*" >> "$STATE/calls.log"
+case "$*" in
+  "repo view"*) echo owner/llm-lab ;;
+esac
+"""
+
+
+def site_pipeline(tmp_path: Path, *args: str) -> tuple[subprocess.CompletedProcess, list[str]]:
+    """Runs tools/site-pipeline.sh against the stand-ins; returns the result and the calls of this run only."""
+    state, bin_dir = tmp_path / "state", tmp_path / "bin"
+    state.mkdir(exist_ok=True)
+    bin_dir.mkdir(exist_ok=True)
+    for name, body in (("az", SITE_AZ), ("gh", SITE_GH)):
+        (bin_dir / name).write_text(body)
+        (bin_dir / name).chmod(0o755)
+    (state / "calls.log").write_text("")
+    r = subprocess.run(["bash", str(TOOLS / "site-pipeline.sh"), *args], capture_output=True, text=True, timeout=60,
+                       env={"PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(tmp_path), "STATE": str(state)})
+    return r, (state / "calls.log").read_text().splitlines()
+
+
+def test_site_pipeline_makes_an_identity_for_main_only_with_a_role_on_the_site_alone(tmp_path):
+    """The first run makes the app registration, trusts main's token and nothing else, grants Contributor on the one
+    site and stores the workflow's settings as secrets; a second run makes nothing new and stores the same again."""
+    r, calls = site_pipeline(tmp_path)
+    assert r.returncode == 0, r.stderr
+    made = [c for c in calls if " create" in c]
+    assert len(made) == 4  # the app, its service principal, the federated credential, the role
+    log = "\n".join(calls)  # the credential's JSON spans lines
+    assert log.count("federated-credential create") == 1
+    assert '"subject": "repo:owner/llm-lab:ref:refs/heads/main"' in log
+    role = next(c for c in calls if "role assignment create" in c)
+    assert "--role Contributor --scope /subscriptions/sub-1/resourceGroups/rg/providers/Microsoft.Web/staticSites/site" in role
+    stored = {c.split()[3]: c.split()[5] for c in calls if c.startswith("gh secret set")}
+    assert not [c for c in calls if c.startswith("gh variable")]  # public logs would show a variable
+    assert stored == {"SITE_CLIENT_ID": "app-1", "SITE_TENANT_ID": "tenant-1", "SITE_SUBSCRIPTION_ID": "sub-1",
+                         "SITE_NAME": "swa-llm-lab", "SITE_GROUP": "rg-llm-lab"}
+
+    again, calls = site_pipeline(tmp_path)
+    assert again.returncode == 0, again.stderr
+    assert not [c for c in calls if " create" in c]
+    assert len([c for c in calls if c.startswith("gh secret set")]) == 5
+
+
+def test_site_pipeline_delete_removes_the_identity_its_role_and_the_secrets(tmp_path):
+    site_pipeline(tmp_path)
+    r, calls = site_pipeline(tmp_path, "--delete")
+    assert r.returncode == 0, r.stderr
+    assert any("role assignment delete --ids role-1" in c for c in calls)
+    assert any("ad app delete --id app-1" in c for c in calls)
+    assert {c.split()[3] for c in calls if c.startswith("gh secret delete")} == {
+        "SITE_CLIENT_ID", "SITE_TENANT_ID", "SITE_SUBSCRIPTION_ID", "SITE_NAME", "SITE_GROUP"}
+    assert "skips its deploy" in r.stderr
+    nothing, _ = site_pipeline(tmp_path, "--delete")  # nothing left to delete: still fine
+    assert nothing.returncode == 0, nothing.stderr
+
+
+def test_site_pipeline_says_what_is_missing(tmp_path):
+    (tmp_path / "state").mkdir()
+    (tmp_path / "state" / "signed-out").touch()
+    r, _ = site_pipeline(tmp_path)
+    assert r.returncode == 1 and "az login" in r.stderr
+    (tmp_path / "state" / "signed-out").unlink()
+    (tmp_path / "state" / "no-site").touch()
+    r, calls = site_pipeline(tmp_path)
+    assert r.returncode == 1 and "No Static Web App swa-llm-lab in rg-llm-lab" in r.stderr
+    assert not [c for c in calls if " create" in c]
+    help_ = subprocess.run(["bash", str(TOOLS / "site-pipeline.sh"), "--help"], capture_output=True, text=True)
+    assert help_.returncode == 0 and "--delete" in help_.stdout and "OpenID Connect" in help_.stdout
+    assert subprocess.run(["bash", str(TOOLS / "site-pipeline.sh"), "--nope"], capture_output=True).returncode == 1
+
+
+def test_the_deploy_workflow_runs_the_same_script_on_main_with_the_identity_the_setup_makes():
+    """No second copy of the deploy: the workflow runs deploy-frontend.sh after the frontend's tests, signs in with
+    OpenID Connect, only on main, skips until site-pipeline.sh has stored its settings, and reads them as secrets
+    (the repository's run logs are public), exactly the ones that script stores."""
+    import re
+
+    import yaml
+
+    text = (ROOT / ".github" / "workflows" / "deploy-frontend.yml").read_text()
+    wf = yaml.safe_load(text)
+    on = wf.pop(True, wf.get("on"))  # YAML 1.1 reads the key `on` as true
+    assert on["push"]["branches"] == ["main"] and "frontend/**" in on["push"]["paths"]
+    assert "tools/deploy-frontend.sh" in on["push"]["paths"]
+    assert wf["permissions"] == {"contents": "read", "id-token": "write"}
+    job = wf["jobs"]["deploy"]
+    assert "github.ref == 'refs/heads/main'" in job["if"]
+    steps = job["steps"]
+    assert steps[0]["id"] == "ready" and all(s.get("if") == "steps.ready.outputs.ok == 'true'" for s in steps[1:])
+    runs = [s.get("run", "") for s in steps]
+    assert runs.index("npm test") < runs.index("./tools/deploy-frontend.sh")
+    assert "vars." not in text  # a variable's value would show in the public log
+    script = (TOOLS / "site-pipeline.sh").read_text()
+    used = set(re.findall(r"secrets\.(SITE_[A-Z_]+)", text))
+    assert used == set(re.search(r"SECRETS=\(([^)]*)\)", script).group(1).split())
+
+
+DEPLOY_AZ = """#!/bin/sh
+echo "az $*" >> "{log}"
+case "$*" in
+  *"secrets list"*) echo secret-token ;;
+  *"account show"*) echo "Personal subscription" ;;
+  *"hostname list"*) echo llm-lab.app ;;
+  *"staticwebapp show"*) echo purple-meadow-0a1b2c3d4.5.azurestaticapps.net ;;
+esac
+"""
+DEPLOY_NPX = """#!/bin/sh
+echo "deploying with $SWA_CLI_DEPLOYMENT_TOKEN"
+"""
+
+
+@pytest.mark.parametrize("ci", [False, True])
+def test_deploy_frontend_masks_what_a_public_log_must_not_show_only_on_github(tmp_path, ci):
+    """From your machine nothing changes: the subscription's name is shown and no mask lines are printed. On GitHub's
+    runner, whose logs are public here, the token and the site's Azure address are masked and the name left out."""
+    log = tmp_path / "calls.log"
+    scripts = {"az": DEPLOY_AZ.format(log=log), "npx": DEPLOY_NPX, "curl": "#!/bin/sh\nexit 7\n"}
+    (tmp_path / "tools").mkdir()
+    for name in ("deploy-frontend.sh", "lib.sh"):
+        shutil.copy(TOOLS / name, tmp_path / "tools" / name)
+    (tmp_path / "frontend" / "dist").mkdir(parents=True)
+    (tmp_path / "frontend" / "dist" / "index.html").write_text("<!doctype html>")
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    for name, body in scripts.items():
+        (bin_dir / name).write_text(body)
+        (bin_dir / name).chmod(0o755)
+    env = {"PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(tmp_path)}
+    if ci:
+        env["GITHUB_ACTIONS"] = "true"
+    r = subprocess.run(["bash", str(tmp_path / "tools" / "deploy-frontend.sh"), "--no-build"], capture_output=True,
+                       text=True, env=env, timeout=60)
+    assert r.returncode == 0, r.stderr
+    out = r.stdout + r.stderr
+    assert "secret-token" not in out.replace("::add-mask::secret-token", "")
+    assert "Live: https://llm-lab.app" in out
+    calls = log.read_text()
+    if ci:
+        assert "::add-mask::secret-token" in out
+        assert "::add-mask::purple-meadow-0a1b2c3d4.5.azurestaticapps.net" in out
+        assert "Personal subscription" not in out and "account show" not in calls
+    else:
+        assert "::add-mask::" not in out
+        assert "to swa-llm-lab in rg-llm-lab (Personal subscription)" in out
+        assert "staticwebapp show" not in calls  # the custom domain is ready, so Azure's own address is not asked
