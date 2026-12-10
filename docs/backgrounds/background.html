@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; }
+  body {
+    background:
+      radial-gradient(1200px 800px at 85% 110%, rgba(91, 79, 214, .35), transparent 60%),
+      radial-gradient(900px 600px at 10% -10%, rgba(139, 127, 240, .22), transparent 60%),
+      linear-gradient(160deg, #0b1020 0%, #111827 45%, #17143a 100%);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #fff;
+  }
+  canvas { position: absolute; inset: 0; }
+  .brand { position: absolute; left: 96px; top: 84px; }
+  .name { font-size: 112px; font-weight: 800; letter-spacing: .01em; line-height: 1; }
+  .rule { width: 132px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #5b4fd6, #8b7ff0); margin: 28px 0 24px; }
+  .site { font-size: 44px; font-weight: 600; color: #c7c2ff; letter-spacing: .02em; }
+  .tag { font-size: 30px; font-weight: 500; color: #9ca3af; margin-top: 14px; max-width: 640px; line-height: 1.35; }
+  .tokens { position: absolute; right: 96px; bottom: 84px; display: flex; gap: 14px; }
+  .tok { font: 600 26px/1 ui-monospace, "SF Mono", Menlo, monospace; color: #e5e7eb; padding: 14px 20px; border-radius: 14px;
+         background: rgba(31, 41, 55, .72); border: 2px solid rgba(139, 127, 240, .45); }
+  .tok.next { background: #5b4fd6; border-color: #8b7ff0; color: #fff; }
+  .tok .p { color: #c7c2ff; font-weight: 500; margin-left: 10px; font-size: 22px; }
+</style>
+</head>
+<body>
+<canvas id="net" width="1920" height="1080"></canvas>
+<div class="brand">
+  <div class="name">LLM Lab</div>
+  <div class="rule"></div>
+  <div class="site">llm-lab.app</div>
+  <div class="tag">See how large language models work, then build with them better</div>
+</div>
+<div class="tokens">
+  <span class="tok">The</span><span class="tok">model</span><span class="tok">predicts</span><span class="tok">the</span>
+  <span class="tok next">next<span class="p">0.62</span></span>
+</div>
+<script>
+  // A faint network of tokens and attention lines, densest at the edges and clear in the middle, where the person sits.
+  const c = document.getElementById('net').getContext('2d');
+  let seed = 7;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  // < 1 inside the space kept clear: where the person sits, and behind the name and tagline (top left).
+  const clear = (x, y) => Math.min(Math.hypot((x - 960) / 620, (y - 620) / 520),
+                                   Math.hypot((x - 420) / 640, (y - 200) / 300));
+  const nodes = [];
+  while (nodes.length < 150) {
+    const x = rand() * 1920, y = rand() * 1080;
+    if (clear(x, y) > 1 || rand() < 0.08) nodes.push({ x, y, r: 2 + rand() * 4 });
+  }
+  for (let i = 0; i < nodes.length; i++)
+    for (let j = i + 1; j < nodes.length; j++) {
+      const a = nodes[i], b = nodes[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (d > 210) continue;
+      const fade = Math.min(1, Math.min(clear(a.x, a.y), clear(b.x, b.y)));
+      c.strokeStyle = `rgba(139,127,240,${(0.22 * (1 - d / 210) * fade).toFixed(3)})`;
+      c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+    }
+  for (const n of nodes) {
+    const fade = Math.min(1, clear(n.x, n.y));
+    c.fillStyle = `rgba(199,194,255,${(0.55 * fade).toFixed(3)})`;
+    c.beginPath(); c.arc(n.x, n.y, n.r, 0, Math.PI * 2); c.fill();
+  }
+</script>
+</body>
+</html>
