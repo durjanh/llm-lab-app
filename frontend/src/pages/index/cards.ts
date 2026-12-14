@@ -580,5 +580,13 @@ export const CARDS: Record<Section, LabCard[]> = {
       decides: 'what to study for AB-100, and where to try each skill.',
       needs: 'Nothing: a map',
     },
+    {
+      path: '/ai-200',
+      num: 'Exam 6',
+      title: 'AI-200 exam map',
+      text: 'Every skill in Microsoft’s study guide for Developing AI Cloud Solutions on Azure: containers, vector data, messaging, Functions, security and monitoring.',
+      decides: 'what to study for AI-200, and which skills need an Azure subscription.',
+      needs: 'Nothing: a map',
+    },
   ],
 };

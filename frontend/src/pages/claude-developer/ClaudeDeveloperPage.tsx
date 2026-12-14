@@ -403,7 +403,7 @@ const DOMAINS: Domain[] = [
 ];
 
 const DEVELOPER: Exam = {
-  id: 'developer',
+  id: 'claude-developer',
   name: 'Claude Certified Developer – Foundations',
   code: 'CCDV-F',
   fee: 125,

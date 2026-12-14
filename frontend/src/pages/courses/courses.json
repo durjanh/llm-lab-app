@@ -326,6 +326,19 @@
       "lab": [{ "label": "Exam map", "path": "/ab-100" }]
     },
     {
+      "id": "microsoft-ai-200",
+      "title": "Exam AI-200: Developing AI Cloud Solutions on Azure",
+      "provider": "Microsoft",
+      "kind": "company",
+      "url": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ai-200",
+      "level": "intermediate",
+      "cost": "paid",
+      "format": "certification",
+      "topics": ["cloud", "rag"],
+      "summary": "Associate exam on the Azure services around an AI app: containers, vector data, messaging and monitoring.",
+      "lab": [{ "label": "Exam map", "path": "/ai-200" }]
+    },
+    {
       "id": "microsoft-ai-apps-agents-path",
       "title": "Get started with AI applications and agents on Azure",
       "provider": "Microsoft",

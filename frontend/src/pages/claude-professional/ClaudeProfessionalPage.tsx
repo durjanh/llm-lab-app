@@ -425,7 +425,7 @@ const DOMAINS: Domain[] = [
 ];
 
 const PROFESSIONAL: Exam = {
-  id: 'professional',
+  id: 'claude-professional',
   name: 'Claude Certified Architect – Professional',
   code: 'CCAR-P',
   fee: 175,

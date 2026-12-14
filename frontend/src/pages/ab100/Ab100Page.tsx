@@ -1,4 +1,4 @@
-import { ExamMap, type Exam, type Link, type Status, type Task } from '../claude-architect/examMap';
+import { ExamMap, task as t, type Exam, type Task } from '../claude-architect/examMap';
 
 /* The exam map for Microsoft's AB-100: Agentic AI Business Solutions Architect. Every skill in the study guide (skills
    measured as of 16 November 2026), with where the lab practises it. Much of the exam is about Microsoft's business
@@ -8,17 +8,6 @@ import { ExamMap, type Exam, type Link, type Status, type Task } from '../claude
 const DEL = '/delivery',
   OPS = '/foundry-operations',
   OBS = '/observability';
-
-let counter = 0;
-const t = (group: string, title: string, status: Status, labs: Link[], note?: string): Task => ({
-  id: String(++counter),
-  group,
-  title,
-  status,
-  labs,
-  note,
-});
-const restart = () => (counter = 0);
 
 const G1 = 'Analyze requirements for AI-powered business solutions',
   G2 = 'Design overall AI strategy for business solutions',
@@ -132,7 +121,6 @@ const PLAN: Task[] = [
   ]),
 ];
 
-restart();
 const DESIGN: Task[] = [
   t(G4, 'Design business terms for Copilot in Dynamics 365 apps for customer experience and service', 'product', []),
   t(G4, 'Design customizations of Copilot in Dynamics 365 apps for customer experience and service', 'product', []),
@@ -254,7 +242,6 @@ const DESIGN: Task[] = [
   ),
 ];
 
-restart();
 const DEPLOY: Task[] = [
   t(G7, 'Recommend the process and tools required for monitoring agents', 'run', [
     ['Monitoring and traces', OBS],

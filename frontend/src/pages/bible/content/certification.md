@@ -154,6 +154,23 @@
 
 **What I built:** a static exam map from the study guide (skills measured as of 16 November 2026).
 
+## AI-200 Exam Map (`/ai-200`)
+
+**In one line:** Microsoft's Developing AI Cloud Solutions on Azure exam: all 27 skills in the study guide, each linked to the labs or marked as practised in an Azure subscription.
+
+**Key terms**
+
+- **Azure AI Cloud Developer Associate**: the certification AI-200 leads to, for developers who build the back end of AI apps on Azure.
+- **Change feed**: Cosmos DB's ordered list of new and updated items, which a processor reads to keep something else (such as a vector index) in step.
+- **KEDA**: Kubernetes Event-driven Autoscaling, which Container Apps uses to scale on queue length or requests, down to zero.
+
+**Questions they could ask**
+
+- **Q:** How does this differ from AI-103?
+  **A:** AI-103 is about the models and Foundry Tools. AI-200 is about the Azure services around an AI app: containers, Cosmos DB, PostgreSQL with pgvector, Redis, Service Bus, Event Grid, Functions, Key Vault and monitoring. The guide names Python as its language.
+
+**What I built:** a static exam map from the study guide. Vector search, schemas and indexes run here on PostgreSQL with pgvector, and Redis runs in Docker; the map marks which skills need Azure itself.
+
 ## GenAI Engineering Roadmap (`/roadmap`)
 
 **In one line:** what to learn, in three levels (beginner, intermediate, advanced), each topic linked to the lab pages that explain or build it.

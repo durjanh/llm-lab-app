@@ -144,7 +144,7 @@ export const MENU_COLUMNS: Partial<Record<(typeof GROUPS)[number], Record<string
   },
   Certification: {
     'Anthropic (Claude)': ['claude-associate', 'claude-developer', 'claude-architect', 'claude-professional'],
-    Microsoft: ['ai103', 'ab100'],
+    Microsoft: ['ai103', 'ab100', 'ai200'],
   },
 };
 
@@ -817,6 +817,15 @@ export const PAGES: PageDef[] = [
     group: 'Certification',
     bodyClass: 'lab',
     Component: lazy(() => import('./ab100/Ab100Page')),
+  },
+  {
+    id: 'ai200',
+    path: '/ai-200',
+    title: 'AI-200 Exam Map',
+    label: 'AI-200: AI cloud solutions on Azure',
+    group: 'Certification',
+    bodyClass: 'lab',
+    Component: lazy(() => import('./ai200/Ai200Page')),
   },
   {
     id: 'claude-associate',

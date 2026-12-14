@@ -350,7 +350,7 @@ const DOMAINS: Domain[] = [
 ];
 
 const ASSOCIATE: Exam = {
-  id: 'associate',
+  id: 'claude-associate',
   name: 'Claude Certified Associate – Foundations',
   code: 'CCAO-F',
   fee: 99,

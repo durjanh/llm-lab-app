@@ -522,7 +522,7 @@ const OUT_OF_SCOPE: Link[] = [
 ];
 
 const ARCHITECT: Exam = {
-  id: 'architect',
+  id: 'claude-architect',
   name: 'Claude Certified Architect – Foundations',
   code: 'CCAR-F',
   fee: 125,

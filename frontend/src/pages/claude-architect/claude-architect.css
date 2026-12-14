@@ -1,8 +1,7 @@
-/* The certification exam maps (the four Claude exams and Microsoft's AB-100): the AI-103 map's layout, scoped to their
-   pages. */
+/* The certification exam maps (the four Claude exams, AB-100 and AI-200): the AI-103 map's layout, scoped to the
+   .exam-map wrapper that ExamMap renders, so a new map needs no change here. */
 
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-stack {
+.exam-map .ca-stack {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -14,24 +13,18 @@
   color: var(--ink2);
   margin: 12px 0;
 }
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-panel {
+.exam-map .ca-panel {
   margin: 14px 0 22px;
   padding: 16px 18px;
   border: 1px solid var(--line2);
   border-radius: 14px;
   background: var(--surface);
 }
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-panel
-  > h2:first-child,
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-panel
-  > h3:first-child {
+.exam-map .ca-panel > h2:first-child,
+.exam-map .ca-panel > h3:first-child {
   margin-top: 0;
 }
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-tag {
+.exam-map .ca-tag {
   display: inline-block;
   font-size: 12px;
   font-weight: 600;
@@ -40,143 +33,112 @@
   border: 1px solid currentColor;
   white-space: nowrap;
 }
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-tag.run {
+.exam-map .ca-tag.run {
   color: var(--good);
 }
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-tag.explained {
+.exam-map .ca-tag.explained {
   color: var(--warn);
 }
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-tag.gap {
+.exam-map .ca-tag.gap {
   color: var(--bad);
 }
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-tag.muted {
+.exam-map .ca-tag.muted {
   color: var(--muted);
 }
 
 /* Domain weights */
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-weights {
+.exam-map .ca-weights {
   display: flex;
   flex-direction: column;
   gap: 6px;
   max-width: 640px;
 }
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-weight {
+.exam-map .ca-weight {
   display: grid;
   grid-template-columns: minmax(0, 260px) minmax(0, 1fr) max-content;
   gap: 10px;
   align-items: center;
   font-size: 13.5px;
 }
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-weight
-  a {
+.exam-map .ca-weight a {
   color: inherit;
 }
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-track {
+.exam-map .ca-track {
   height: 10px;
   border-radius: 999px;
   background: var(--surface2);
   overflow: hidden;
 }
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-track
-  > div {
+.exam-map .ca-track > div {
   height: 100%;
   background: var(--brand);
 }
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-weight
-  .num {
+.exam-map .ca-weight .num {
   text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 @media (max-width: 560px) {
-  :is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-    .ca-weight {
+  .exam-map .ca-weight {
     grid-template-columns: minmax(0, 1fr) max-content;
   }
-  :is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-    .ca-weight
-    .ca-track {
+  .exam-map .ca-weight .ca-track {
     display: none;
   }
 }
 
 /* Scenarios */
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-cards {
+.exam-map .ca-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 12px;
 }
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-card {
+.exam-map .ca-card {
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 12px 14px;
   background: var(--surface);
 }
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-card
-  h3 {
+.exam-map .ca-card h3 {
   margin: 0 0 6px;
   font-size: 15px;
 }
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-card
-  p {
+.exam-map .ca-card p {
   margin: 0 0 8px;
 }
 
 /* Task statement tables */
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-table-wrap {
+.exam-map .ca-table-wrap {
   overflow-x: auto;
 }
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-table {
+.exam-map .ca-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 13.5px;
 }
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-table
-  :is(th, td) {
+.exam-map .ca-table :is(th, td) {
   padding: 8px 9px;
   border-bottom: 1px solid var(--line);
   text-align: left;
   vertical-align: top;
 }
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-table
-  th {
+.exam-map .ca-table th {
   font-size: 12px;
   color: var(--muted);
   font-weight: 600;
 }
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-id {
+.exam-map .ca-id {
   font-variant-numeric: tabular-nums;
   color: var(--muted);
   white-space: nowrap;
 }
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-filter {
+.exam-map .ca-filter {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin: 8px 0 4px;
 }
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-chip {
+.exam-map .ca-chip {
   border: 1px solid var(--line2);
   background: var(--surface);
   color: var(--ink2);
@@ -186,31 +148,25 @@
   font-size: 13px;
   cursor: pointer;
 }
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-chip.on {
+.exam-map .ca-chip.on {
   border-color: var(--brand);
   color: var(--brand);
   font-weight: 600;
 }
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  code {
+.exam-map code {
   font-size: 12.5px;
 }
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-switch {
+.exam-map .ca-switch {
   margin: 0 0 10px;
   color: var(--muted);
 }
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-group
-  th {
+.exam-map .ca-group th {
   padding-top: 14px;
   font-size: 13px;
   color: var(--ink2);
   text-transform: none;
 }
-:is(.page-claude-architect, .page-claude-developer, .page-claude-associate, .page-claude-professional, .page-ab100)
-  .ca-audience {
+.exam-map .ca-audience {
   margin: 12px 0 16px;
   max-width: 900px;
 }

@@ -1,13 +1,14 @@
 import { Fragment, useState, type ReactNode } from 'react';
+import { MENU_COLUMNS, PAGES } from '../registry';
 import './claude-architect.css';
 
-/* One renderer for the certification exam maps (Anthropic's Claude exams, and Microsoft's AB-100): the format, the
+/* One renderer for the certification exam maps (Anthropic's Claude exams, and Microsoft's): the format, the
    domain weights, every objective from the official guide with where the lab practises it, and honest statuses. */
 
 export type Status = 'run' | 'part' | 'explained' | 'product' | 'gap';
 export type Link = [string, string];
 export type Task = {
-  id: string;
+  id?: string; // the guide's own number, such as "1.2"; without one, the task's place in its domain
   title: string;
   tested?: string;
   weight?: number; // the guide's share of the whole exam, where it gives one
@@ -23,11 +24,20 @@ export type Domain = {
   weightLabel?: string; // the guide's own figure when it is a range, such as "35–40%"
   tasks: Task[];
 };
+/** A task in the guide's words, under its sub-heading; the map numbers it by its place in its domain. */
+export const task = (group: string, title: string, status: Status, labs: Link[], note?: string): Task => ({
+  group,
+  title,
+  status,
+  labs,
+  note,
+});
+
 export type Scenario = { name: string; does: string; domains: string; labs: Link[]; fit: string };
 export type Exercise = { name: string; start: Link[]; missing: string };
 
 export type Exam = {
-  id: 'associate' | 'developer' | 'architect' | 'professional' | 'ab100';
+  id: string; // the page's id in the registry, which places it among its family's maps
   name: string;
   code: string;
   fee?: number;
@@ -71,24 +81,15 @@ export const STATUS: Record<Status, { label: string; tag: string; means: string;
   gap: { label: 'not yet', tag: 'gap', means: 'nothing here covers it', count: 'are not covered yet' },
 };
 
-const FAMILIES: { name: string; maps: [string, string, string][] }[] = [
-  {
-    name: 'Claude certification exam maps',
-    maps: [
-      ['associate', 'Associate', '/claude-associate'],
-      ['developer', 'Developer', '/claude-developer'],
-      ['architect', 'Architect – Foundations', '/claude-architect'],
-      ['professional', 'Architect – Professional', '/claude-professional'],
-    ],
-  },
-  {
-    name: 'Microsoft certification exam maps',
-    maps: [
-      ['ai103', 'AI-103', '/ai-103'],
-      ['ab100', 'AB-100', '/ab-100'],
-    ],
-  },
-];
+/** The exam maps in the registry's Certification menu, by column ("Microsoft"), each named as briefly as the
+    switcher needs: "AB-100: Agentic AI architect" becomes "AB-100", "Claude Certified Associate" becomes "Associate". */
+const FAMILIES = Object.entries(MENU_COLUMNS.Certification ?? {}).map(([name, ids]) => ({
+  name: `${name} exam maps`,
+  maps: ids.map((id) => {
+    const page = PAGES.find((p) => p.id === id)!;
+    return { id, href: page.path, label: page.label.replace(/^Claude Certified /, '').split(':')[0] };
+  }),
+}));
 
 export function Links({ links }: { links: Link[] }) {
   return (
@@ -131,7 +132,7 @@ function ClaudeFacts({ exam }: { exam: Exam }) {
 export function ExamMap({ exam }: { exam: Exam }) {
   const [show, setShow] = useState<Status | 'all'>('all');
   const status = (s: Status) => (s === 'product' && exam.product ? { ...STATUS.product, ...exam.product } : STATUS[s]);
-  const family = FAMILIES.find((f) => f.maps.some(([id]) => id === exam.id))!;
+  const family = FAMILIES.find((f) => f.maps.some((m) => m.id === exam.id))!;
   const [domainOne, domainMany] = exam.domainWord ?? ['domain', 'domains'];
   const all = exam.domains.flatMap((d) => d.tasks);
   const count = (s: Status) => all.filter((t) => t.status === s).length;
@@ -145,10 +146,10 @@ export function ExamMap({ exam }: { exam: Exam }) {
     .filter((s) => count(s) > 0)
     .map((s) => `${count(s)} ${status(s).count}`);
   return (
-    <>
+    <div className="exam-map">
       <nav className="ca-switch small" aria-label={family.name}>
         {family.name}:{' '}
-        {family.maps.map(([id, label, href], i) => (
+        {family.maps.map(({ id, label, href }, i) => (
           <span key={id}>
             {i > 0 && ' · '}
             {id === exam.id ? <b>{label}</b> : <a href={href}>{label}</a>}
@@ -252,7 +253,7 @@ export function ExamMap({ exam }: { exam: Exam }) {
                 </thead>
                 <tbody>
                   {tasks.map((t, i) => (
-                    <Fragment key={t.id}>
+                    <Fragment key={t.title}>
                       {t.group && t.group !== tasks[i - 1]?.group && (
                         <tr className="ca-group">
                           <th colSpan={3}>{t.group}</th>
@@ -260,7 +261,7 @@ export function ExamMap({ exam }: { exam: Exam }) {
                       )}
                       <tr>
                         <td style={{ width: '46%' }}>
-                          <span className="ca-id">{t.id}</span> <b>{t.title}</b>
+                          <span className="ca-id">{t.id ?? d.tasks.indexOf(t) + 1}</span> <b>{t.title}</b>
                           {t.weight !== undefined && <span className="ca-id"> · {pct(t.weight)} of the exam</span>}
                           {t.tested && <div className="small muted">{t.tested}</div>}
                         </td>
@@ -329,6 +330,6 @@ export function ExamMap({ exam }: { exam: Exam }) {
           </p>
         </>
       )}
-    </>
+    </div>
   );
 }

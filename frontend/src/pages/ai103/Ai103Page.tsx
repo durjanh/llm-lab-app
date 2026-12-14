@@ -524,7 +524,9 @@ export default function Ai103Page() {
       </p>
       <p className="small">
         AI-103 is one of the Associate certifications that count towards the Agentic AI Business Solutions Architect
-        Expert. That certification’s exam is mapped on <a href="/ab-100">the AB-100 exam map</a>.
+        Expert. That certification’s exam is mapped on <a href="/ab-100">the AB-100 exam map</a>. For the Azure services
+        around an AI app (containers, vector data, messaging and monitoring), see{' '}
+        <a href="/ai-200">the AI-200 exam map</a>.
       </p>
       {AREAS.map((a) => (
         <section key={a.area} className="az-panel">
