@@ -1,10 +1,10 @@
 """Task 2 with the Claude API: Python functions as tools; the SDK's tool runner (beta) runs the loop."""
-from _claude import EFFORT, FALLBACKS, MODEL, as_tool, client, refused, text_of
+from _claude import SETTINGS, as_tool, client, refused, text_of
 
 from shared import checks, engagements, tasks
 
 runner = client().beta.messages.tool_runner(
-    model=MODEL, max_tokens=16000, system=tasks.SYSTEM, output_config=EFFORT, **FALLBACKS,
+    **SETTINGS, system=tasks.SYSTEM,
     tools=[as_tool(f) for f in engagements.READ_TOOLS],
     messages=[{"role": "user", "content": tasks.QUESTION}],
     max_iterations=8,

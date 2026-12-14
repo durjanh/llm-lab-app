@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import json
 import logging
-import math
 import re
 import shlex
 import shutil
@@ -40,6 +39,7 @@ from .assistant_store import (IMAGE_TYPES, MAX_OUTPUT_FILE_BYTES, SKILLS, ChatSt
 from .conversation_store import Conflict, Step
 from .history import no_reply
 from .model_failover import build_messages, compaction_cut, estimate_tokens, latest_summary, transcript, visible
+from .spend import partial_usage
 from .runs import Run
 from .spend import RunBudget, SpendTracker
 
@@ -379,13 +379,10 @@ class Turn:
         return cost
 
     def charge_partial(self, params: dict[str, Any], progress: dict[str, Any], agent: str) -> float:
-        """Charges a call that ended part-way at a cautious estimate: the input as sent (or as the stream reported it)
-        and the output at three characters a token, so the budget and the spend are never short of what was used."""
-        input_tokens = max(int(progress.get("input_tokens") or 0),
-                            estimate_tokens(params.get("system"), params.get("tools"), params.get("messages")))
-        output_tokens = math.ceil(int(progress.get("chars") or 0) / 3)
-        usage = SimpleNamespace(input_tokens=input_tokens, output_tokens=output_tokens, cache_read_input_tokens=0,
-                                cache_creation_input_tokens=0)
+        """Charges a call that ended part-way at a cautious estimate (`partial_usage`), so the budget and the spend
+        are never short of what was used."""
+        usage = partial_usage(params, progress.get("chars") or 0, progress.get("input_tokens") or 0)
+        input_tokens, output_tokens = usage.input_tokens, usage.output_tokens
         model = params["model"]
         cost = self.charge(SimpleNamespace(model=model, usage=usage, id=None), model)
         self.emit({"type": "usage", "agent": agent, "model": model, "input_tokens": input_tokens,

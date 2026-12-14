@@ -35,7 +35,6 @@ from __future__ import annotations
 
 import json
 import logging
-import math
 import os
 import re
 import threading
@@ -53,7 +52,7 @@ from .history import assistant_blocks, no_reply
 from .model_catalog import ModelCatalog
 from .model_router import ModelRouter, Pool, PoolWentDown
 from .runs import Run, RunStreamer
-from .spend import SpendTracker
+from .spend import CHARS_PER_TOKEN, MARGIN, SpendTracker, estimate_tokens
 from ..shared import PRICES, cost_usd, text_of
 from data import HANDBOOK_SECTIONS  # noqa: E402  (python/data.py, on the path through shared)
 from local_model import without_fallback  # noqa: E402
@@ -62,8 +61,6 @@ MAX_ITERATIONS = 6  # the defaults of Limits; MODEL_FAILOVER_MAX_ITERATIONS and 
 MAX_TOKENS = 1024
 SUMMARY_MAX_TOKENS = 700
 MAX_MESSAGE = 1500
-MARGIN = 1.1  # the estimate is padded by this
-CHARS_PER_TOKEN = 4
 HARD_LIMIT = 0.95  # of a window: above this a request is not sent
 log = logging.getLogger("llm_lab")
 CLAIM_TTL_S = 900.0
@@ -193,10 +190,6 @@ def search_handbook(query: str) -> list[dict[str, str]]:
 
 
 # ----- the history, as plain functions -----
-
-def estimate_tokens(*parts: Any) -> int:
-    """Characters over four, plus a ten per cent margin. Offline: it works when the API is the thing that is failing."""
-    return math.ceil(len(json.dumps(parts, ensure_ascii=False, default=str)) / CHARS_PER_TOKEN * MARGIN)
 
 
 def block_text(content: list[dict[str, Any]], limit: int = 400) -> str:

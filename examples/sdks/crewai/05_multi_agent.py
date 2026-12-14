@@ -1,13 +1,13 @@
 """Task 5: CrewAI's own multi-agent pattern: a crew of two agents run in sequence. The researcher's task output
 becomes context for the writer's task."""
-from crew_common import as_tool, azure_llm
+from crew_common import azure_llm, read_tools
 from crewai import Agent, Crew, Process, Task
 
-from shared import checks, engagements, tasks
+from shared import checks, tasks
 
 llm = azure_llm()
 researcher = Agent(role="Researcher", goal="Gather the facts for a client update", backstory=tasks.RESEARCHER,
-                   llm=llm, tools=[as_tool(f) for f in engagements.READ_TOOLS], max_iter=8)
+                   llm=llm, tools=read_tools(), max_iter=8)
 writer = Agent(role="Writer", goal="Write clear client updates", backstory=tasks.WRITER, llm=llm, max_iter=3)
 
 research = Task(description=f"Gather the facts needed for this: {tasks.UPDATE_BRIEF}",

@@ -5,8 +5,9 @@ import { COURSES, CHECKED, type Course, type Kind, type Level } from './courses'
 import './courses.css';
 
 /* A directory of AI and machine learning courses from companies and universities, each checked on the provider's own
-   site. The left-hand list picks a provider; the search matches title, provider, topics and summary. Where the lab
-   has a page that teaches the same ground, the course links to it. */
+   site. A provider is picked from the list on the left on a wide screen, or from a dropdown above the search on a
+   phone (courses.css shows one or the other; both set the same filter). The search matches title, provider, topics
+   and summary. Where the lab has a page that teaches the same ground, the course links to it. */
 
 const KINDS: { kind: Kind; label: string }[] = [
   { kind: 'company', label: 'Companies' },
@@ -62,6 +63,8 @@ interface Filters {
   place: Where | '';
   pick: string | null;
 }
+/** The dropdown's value while one course from the site search is shown: not a provider, so never a filter. */
+const PICKED = '(one course)'; // no provider is named this
 const NONE: Filters = { query: '', provider: null, level: '', freeOnly: false, place: '', pick: null };
 
 /** The filters a link asks for: ?course=<id> picks one course, ?q= starts a search; an unknown id picks nothing. */
@@ -90,6 +93,16 @@ export default function CoursesPage() {
       ),
     [query, level, freeOnly, place],
   );
+  // Each kind's providers with their counts, for the list on a wide screen and the dropdown on a phone. The chosen
+  // provider stays listed, at 0, when a search leaves it nothing: it is still what is applied.
+  const groups = KINDS.map(({ kind, label }) => {
+    const list = providers(filtered, kind);
+    if (provider && !list.some(([name]) => name === provider) && kindOf(provider) === kind) {
+      list.push([provider, 0]);
+      list.sort((x, y) => x[0].localeCompare(y[0]));
+    }
+    return { kind, label, list };
+  }).filter((g) => g.list.length);
   const picked = f.pick ? COURSES.find((c) => c.id === f.pick) : undefined;
   const shown = picked ? [picked] : provider ? filtered.filter((c) => c.provider === provider) : filtered;
 
@@ -113,34 +126,49 @@ export default function CoursesPage() {
           >
             All courses <span className="co-n">{filtered.length}</span>
           </button>
-          {KINDS.map(({ kind, label }) => {
-            const list = providers(filtered, kind);
-            // Keep the chosen provider visible, at 0, when a search leaves it nothing: it is still what is applied.
-            if (provider && !list.some(([name]) => name === provider) && kindOf(provider) === kind) {
-              list.push([provider, 0]);
-              list.sort((x, y) => x[0].localeCompare(y[0]));
-            }
-            if (!list.length) return null;
-            return (
-              <section key={kind}>
-                <h2>{label}</h2>
-                {list.map(([name, n]) => (
-                  <button
-                    key={name}
-                    type="button"
-                    className={`co-pick${provider === name ? ' on' : ''}`}
-                    aria-pressed={provider === name}
-                    onClick={() => set({ provider: provider === name ? null : name })}
-                  >
-                    {name} <span className="co-n">{n}</span>
-                  </button>
-                ))}
-              </section>
-            );
-          })}
+          {groups.map(({ kind, label, list }) => (
+            <section key={kind}>
+              <h2>{label}</h2>
+              {list.map(([name, n]) => (
+                <button
+                  key={name}
+                  type="button"
+                  className={`co-pick${provider === name ? ' on' : ''}`}
+                  aria-pressed={provider === name}
+                  onClick={() => set({ provider: provider === name ? null : name })}
+                >
+                  {name} <span className="co-n">{n}</span>
+                </button>
+              ))}
+            </section>
+          ))}
         </nav>
         <div className="co-main">
           <div className="co-tools">
+            <label className="co-provider">
+              <span className="small muted">Provider</span>
+              <select
+                value={picked ? PICKED : (provider ?? '')}
+                onChange={(e) => set({ provider: e.target.value || null })}
+              >
+                {/* A course opened from the site search shows alone: the dropdown says so rather than "All". */}
+                {picked && (
+                  <option value={PICKED} disabled>
+                    One course, from the site search
+                  </option>
+                )}
+                <option value="">All courses ({filtered.length})</option>
+                {groups.map(({ kind, label, list }) => (
+                  <optgroup key={kind} label={label}>
+                    {list.map(([name, n]) => (
+                      <option key={name} value={name}>
+                        {name} ({n})
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
             <input
               type="search"
               className="co-search"

@@ -83,8 +83,41 @@ def tool_spec(fn) -> dict:
                          "inputSchema": {"json": tool_schema(fn)}}}
 
 
-def converse_loop(bedrock: Client, system: str, prompt: str, tools: list[dict], run_tool, max_steps: int = 20) -> str:
-    """Converse with tool use: call the model, run each tool it asks for with run_tool(name, input), repeat."""
+class ToolRefused(Exception):
+    """Raised by a run_tool function to refuse a call: the message goes back to the model as an error toolResult."""
+
+
+def tool_result_content(result) -> dict:
+    """A tool's result as a toolResult content block: text stays text, a dict is `json`; Converse rejects a bare list."""
+    if isinstance(result, str):
+        return {"text": result}
+    return {"json": result if isinstance(result, dict) else {"result": result}}
+
+
+def converse_once(bedrock: Client, prompt: str, system: str | None = None, **extra) -> dict:
+    """One Converse call with a single user message; returns the whole reply (output, stopReason, usage)."""
+    return bedrock.converse(modelId=MODEL_ID, messages=[{"role": "user", "content": [{"text": prompt}]}],
+                            inferenceConfig={"maxTokens": 2048}, **({"system": [{"text": system}]} if system else {}), **extra)
+
+
+def reply_text(reply: dict) -> str:
+    """The text blocks of a Converse reply, joined."""
+    return "".join(block.get("text", "") for block in reply["output"]["message"]["content"])
+
+
+def forced_tool(bedrock: Client, prompt: str, name: str, model, system: str | None = None):
+    """A typed answer: Converse with a forced tool whose input schema is a pydantic model, validated on the way back."""
+    tool = {"toolSpec": {"name": name, "description": (model.__doc__ or name).strip(), "inputSchema": {"json": model.model_json_schema()}}}
+    reply = converse_once(bedrock, prompt, system, toolConfig={"tools": [tool], "toolChoice": {"tool": {"name": name}}})
+    return model.model_validate(next(c["toolUse"]["input"] for c in reply["output"]["message"]["content"] if "toolUse" in c))
+
+
+def converse_loop(bedrock: Client, system: str, prompt: str, tools: list[dict], run_tool, max_steps: int = 20,
+                  on_answer=None) -> str:
+    """Converse with tool use: call the model, run each tool it asks for with run_tool(name, input), repeat.
+
+    run_tool may raise ToolRefused (the call goes back as a toolResult with status "error"). on_answer(text), if
+    given, is a stop hook: it may return a note, which is sent back as a new user message so the model carries on."""
     messages = [{"role": "user", "content": [{"text": prompt}]}]
     for _ in range(max_steps):
         extra = {"toolConfig": {"tools": tools}} if tools else {}  # Bedrock rejects an empty tool list
@@ -93,15 +126,58 @@ def converse_loop(bedrock: Client, system: str, prompt: str, tools: list[dict], 
         message = reply["output"]["message"]
         messages.append(message)
         if reply["stopReason"] != "tool_use":
-            return "".join(block.get("text", "") for block in message["content"])
+            text = reply_text(reply)
+            note = on_answer(text) if on_answer else None
+            if not note:
+                return text
+            messages.append({"role": "user", "content": [{"text": note}]})
+            continue
         results = []
         for block in message["content"]:
             if "toolUse" in block:
                 use = block["toolUse"]
-                results.append({"toolResult": {"toolUseId": use["toolUseId"],
-                                               "content": [{"json": run_tool(use["name"], use["input"])}]}})
+                try:
+                    result = {"content": [tool_result_content(run_tool(use["name"], use["input"]))]}
+                except ToolRefused as refusal:
+                    result = {"content": [{"text": str(refusal)}], "status": "error"}
+                results.append({"toolResult": {"toolUseId": use["toolUseId"], **result}})
         messages.append({"role": "user", "content": results})
     return "Step limit reached."
+
+
+class StreamingClient:
+    """Wraps a client so converse() uses converse_stream and rebuilds the ordinary reply, so converse_loop can stream.
+
+    on_text(text) gets each contentBlockDelta text piece; on_tool(name, id) gets each toolUse block as it starts."""
+
+    def __init__(self, bedrock: Client, on_text=None, on_tool=None):
+        self.bedrock, self.on_text, self.on_tool = bedrock, on_text, on_tool
+
+    def converse(self, **request) -> dict:
+        blocks: dict[int, dict] = {}
+        stop, usage = None, {}
+        for event in self.bedrock.converse_stream(**request)["stream"]:
+            if "contentBlockStart" in event:
+                use = event["contentBlockStart"]["start"].get("toolUse")
+                if use:
+                    blocks[event["contentBlockStart"]["contentBlockIndex"]] = {"toolUse": {**use, "input": ""}}
+                    if self.on_tool:
+                        self.on_tool(use["name"], use["toolUseId"])
+            elif "contentBlockDelta" in event:
+                index, delta = event["contentBlockDelta"]["contentBlockIndex"], event["contentBlockDelta"]["delta"]
+                if "text" in delta:
+                    blocks.setdefault(index, {"text": ""})["text"] += delta["text"]
+                    if self.on_text:
+                        self.on_text(delta["text"])
+                elif "toolUse" in delta:
+                    blocks[index]["toolUse"]["input"] += delta["toolUse"]["input"]  # the arguments arrive as JSON text pieces
+            elif "messageStop" in event:
+                stop = event["messageStop"]["stopReason"]
+            elif "metadata" in event:
+                usage = event["metadata"]["usage"]
+        content = [{"toolUse": {**b["toolUse"], "input": json.loads(b["toolUse"]["input"] or "{}")}} if "toolUse" in b else b
+                   for _, b in sorted(blocks.items())]
+        return {"output": {"message": {"role": "assistant", "content": content}}, "stopReason": stop, "usage": usage}
 
 
 def local_tools(functions):
@@ -148,6 +224,17 @@ def create_agent(admin: Client, functions, instruction: str) -> tuple[str, str]:
     return agent_id, alias
 
 
+def agent_chat(runtime: Client, agent_id: str, alias_id: str, session_id: str, text: str, run_tool) -> str:
+    """One user turn with a Bedrock agent in a session: run each return of control with run_tool, until it answers."""
+    request, answer = {"inputText": text}, ""
+    while True:
+        answer, calls = invoke(runtime, agent_id, alias_id, session_id, **request)
+        if not calls:
+            return answer
+        results = [control_result(c, run_tool(c["function"], {p["name"]: p["value"] for p in c["parameters"]})) for c in calls]
+        request = {"sessionState": {"invocationId": calls[0]["invocation_id"], "returnControlInvocationResults": results}}
+
+
 def delete_agent(admin: Client, agent_id: str, alias_id: str) -> None:
     admin.delete_agent_alias(agentId=agent_id, agentAliasId=alias_id)
     admin.delete_agent(agentId=agent_id, skipResourceInUseCheck=True)
@@ -191,3 +278,57 @@ if __name__ == "__main__" and "--self-test" in sys.argv:  # builds every Bedrock
         "invocationId": "i", "returnControlInvocationResults": [control_result(call, {"logged": {}})]}))
     check(agent, "delete_agent", dict(agentId="ABCDEFGHIJ", skipResourceInUseCheck=True))
     print("SELFTEST ok: every Bedrock Agents request validates against the API model")
+    # Converse path, with a fake client: the harness refuses a high-severity write, the stop hook sends an answer back
+    # once, and a streamed reply is rebuilt; every request the loops build is validated against the API model.
+    import copy
+    from shared import harness, tasks
+    runtime_model = DRY_RUN_CLIENTS["bedrock-runtime"]
+
+    class FakeBedrock:
+        def __init__(self, replies):
+            self.replies, self.requests = list(replies), []
+
+        def converse(self, **request):
+            self.requests.append(copy.deepcopy(request))
+            check(runtime_model, "converse", request)
+            return self.replies.pop(0)
+
+        def converse_stream(self, **request):
+            check(runtime_model, "converse_stream", request)
+            return {"stream": iter(self.replies.pop(0))}
+
+    def use(name, args):
+        return {"output": {"message": {"role": "assistant", "content": [{"toolUse": {"toolUseId": "t1", "name": name, "input": args}}]}},
+                "stopReason": "tool_use", "usage": {}}
+
+    def said(text):
+        return {"output": {"message": {"role": "assistant", "content": [{"text": text}]}}, "stopReason": "end_turn", "usage": {}}
+
+    def run(name, args):
+        allowed, reason = harness.gate(name, args)
+        if not allowed:
+            raise ToolRefused(reason)
+        return harness.trim(engagements.log_risk(**args))
+
+    notes = []
+    fake = FakeBedrock([use("log_risk", {"engagement_id": "ENG-101", "title": "t", "severity": "high", "owner": "Tom Hughes"}),
+                        said("Done, 99% used."), said("Done.")])
+    answer = converse_loop(fake, "s", "p", [tool_spec(engagements.log_risk)], run,
+                           on_answer=lambda text: notes.append(text) or (harness.stop_note(harness.unsupported(text)) if len(notes) == 1 else None))
+    refusal = fake.requests[1]["messages"][-1]["content"][0]["toolResult"]
+    assert refusal["status"] == "error" and "no one is present" in refusal["content"][0]["text"], refusal
+    assert not engagements.WRITES, "a refused call must not run"
+    assert "Before you finish" in fake.requests[2]["messages"][-1]["content"][0]["text"] and answer == "Done."
+    streamed = StreamingClient(FakeBedrock([[
+        {"contentBlockStart": {"contentBlockIndex": 0, "start": {"toolUse": {"toolUseId": "t", "name": "get_engagement"}}}},
+        {"contentBlockDelta": {"contentBlockIndex": 0, "delta": {"toolUse": {"input": '{"engagement_id": '}}}},
+        {"contentBlockDelta": {"contentBlockIndex": 0, "delta": {"toolUse": {"input": '"ENG-101"}'}}}},
+        {"messageStop": {"stopReason": "tool_use"}}, {"metadata": {"usage": {"inputTokens": 1, "outputTokens": 2, "totalTokens": 3}}}]]))
+    rebuilt = streamed.converse(modelId=MODEL_ID, messages=[{"role": "user", "content": [{"text": "x"}]}])
+    assert rebuilt["output"]["message"]["content"][0]["toolUse"]["input"] == {"engagement_id": "ENG-101"} and rebuilt["stopReason"] == "tool_use"
+    check(runtime_model, "converse", dict(modelId=MODEL_ID, messages=[{"role": "user", "content": [
+        {"document": {"format": "txt", "name": "HB-3", "source": {"text": "x"}, "citations": {"enabled": True}}}, {"text": "q"}]}]))
+    forced = FakeBedrock([{"output": {"message": {"role": "assistant", "content": [{"toolUse": {"toolUseId": "r", "name": "review", "input": {"approved": True, "feedback": ""}}}]}},
+                           "stopReason": "tool_use", "usage": {}}])
+    assert forced_tool(forced, "p", "review", tasks.Review).approved
+    print("SELFTEST ok: the Converse loop, harness refusal, stop hook, stream rebuild, citations and forced tool work offline")

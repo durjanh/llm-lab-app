@@ -1,0 +1,310 @@
+/* The page is one wider column than the lab's usual 1120px, so the list, the code and two code columns side by side
+   have room, and the heading, the browser and the notes below all start at the same left edge. Text keeps its own
+   reading width (.lab p and .lede). */
+.lab main.page-agent-frameworks {
+  max-width: 1480px;
+}
+.page-agent-frameworks .af-search {
+  margin: 16px 0;
+}
+.page-agent-frameworks .af-search-label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.page-agent-frameworks .af-search input {
+  width: 100%;
+  max-width: 640px;
+}
+.page-agent-frameworks .af-hits ul {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0;
+  display: grid;
+  gap: 4px;
+}
+.page-agent-frameworks .af-hit {
+  all: unset;
+  cursor: pointer;
+  display: block;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.page-agent-frameworks .af-hit:hover,
+.page-agent-frameworks .af-hit:focus-visible {
+  border-color: var(--brand-line);
+  background: var(--brand-soft);
+  outline: 2px solid var(--brand);
+}
+.page-agent-frameworks .af-hit-line {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.page-agent-frameworks .af-needs {
+  border-left: 3px solid var(--warn);
+  padding: 4px 10px;
+  background: var(--note-bg);
+}
+.page-agent-frameworks .af-facts {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+.page-agent-frameworks .af-facts p,
+.page-agent-frameworks .af-cheats p {
+  display: inline;
+  margin: 0;
+}
+.page-agent-frameworks .af-cheats {
+  margin: 10px 0;
+}
+.page-agent-frameworks .af-cheats summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.page-agent-frameworks .af-cheats table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+  font-size: 14px;
+}
+.page-agent-frameworks .af-cheats th,
+.page-agent-frameworks .af-cheats td {
+  border-top: 1px solid var(--line);
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+.page-agent-frameworks .af-cheats th {
+  width: 26%;
+}
+.page-agent-frameworks .af-num {
+  font-family: ui-monospace, monospace;
+  color: var(--muted);
+  margin-right: 4px;
+}
+.page-agent-frameworks .af-badge {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  white-space: nowrap;
+  color: var(--muted);
+}
+.page-agent-frameworks .af-badge.pass {
+  color: var(--good);
+  border-color: var(--good);
+}
+.page-agent-frameworks .af-badge.fail,
+.page-agent-frameworks .af-badge.error,
+.page-agent-frameworks .af-badge.timeout {
+  color: var(--bad);
+  border-color: var(--bad);
+}
+.page-agent-frameworks .af-run {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.page-agent-frameworks .af-run code {
+  flex: 1 1 100%; /* the command on its own line, the buttons under it, so neither runs off the edge */
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.page-agent-frameworks pre.af-code,
+.page-agent-frameworks .af-answer pre {
+  margin: 0;
+  max-height: 560px;
+  overflow: auto;
+  white-space: pre;
+  font-size: 12.5px;
+  line-height: 1.45;
+  background: var(--code-bg);
+  color: var(--code-ink);
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+.page-agent-frameworks .af-designer {
+  margin-top: 28px;
+  padding: 16px;
+  border: 1px solid var(--brand-line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.page-agent-frameworks .af-designer textarea {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 8px 0;
+  font: inherit;
+}
+.page-agent-frameworks .af-designer-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.page-agent-frameworks .af-error {
+  color: var(--bad);
+}
+.page-agent-frameworks .af-answer {
+  margin-top: 12px;
+}
+.page-agent-frameworks .af-answer pre {
+  max-height: none;
+}
+.page-agent-frameworks .af-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.page-agent-frameworks .af-compare-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin: 8px 0 14px;
+}
+.page-agent-frameworks .af-compare-body {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.page-agent-frameworks .af-compare-list {
+  position: sticky;
+  top: calc(var(--nav-h, 64px) + 8px);
+}
+.page-agent-frameworks .af-compare-list ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+.page-agent-frameworks .af-compare-list button {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  border-left: 3px solid transparent;
+  border-radius: 0 6px 6px 0;
+  color: var(--ink2);
+}
+.page-agent-frameworks .af-compare-list button:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+.page-agent-frameworks .af-compare-list button.on {
+  border-left-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+.page-agent-frameworks .af-compare-list button:focus-visible {
+  outline: 2px solid var(--brand);
+}
+.page-agent-frameworks .af-compare-main h2 {
+  margin-top: 0;
+}
+.page-agent-frameworks .af-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.page-agent-frameworks .af-side {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 10px;
+  min-width: 0;
+}
+.page-agent-frameworks .af-side-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.page-agent-frameworks .af-side pre.af-code {
+  max-height: 70vh;
+  font-size: 12px;
+}
+/* Narrower windows keep the two code columns side by side: the example list moves above them, as a row of chips,
+   and only on a phone do the two columns stack. */
+@media (max-width: 1100px) {
+  .page-agent-frameworks .af-compare-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .page-agent-frameworks .af-compare-list {
+    position: static;
+  }
+  .page-agent-frameworks .af-compare-list ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .page-agent-frameworks .af-compare-list button {
+    width: auto;
+    padding: 5px 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 14px;
+  }
+  .page-agent-frameworks .af-compare-list button.on {
+    border-color: var(--brand);
+  }
+}
+@media (max-width: 700px) {
+  .page-agent-frameworks .af-sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.page-agent-frameworks .af-designer h2 {
+  margin-top: 0;
+}
+.page-agent-frameworks .af-starters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.page-agent-frameworks .af-list-level h3 {
+  margin: 12px 0 4px;
+  font-size: 12px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.page-agent-frameworks .af-list-level:first-child h3 {
+  margin-top: 0;
+}
+.page-agent-frameworks .af-compare-main .af-side-head h2 {
+  margin: 0;
+}
+.page-agent-frameworks pre.af-code-main {
+  max-height: 75vh;
+}
+@media (max-width: 1100px) {
+  .page-agent-frameworks .af-list-level {
+    display: contents;
+  }
+  .page-agent-frameworks .af-list-level h3 {
+    display: none;
+  }
+  .page-agent-frameworks .af-browse .af-compare-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}

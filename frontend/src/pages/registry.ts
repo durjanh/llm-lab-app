@@ -68,6 +68,7 @@ export const MENU_COLUMNS: Partial<Record<(typeof GROUPS)[number], Record<string
       'cognitive-core',
       'building-agents',
       'agent-types',
+      'agent-frameworks',
       'context-engineering',
       'context-window',
       'agent-memory',
@@ -653,6 +654,15 @@ export const PAGES: PageDef[] = [
     group: 'Building',
     bodyClass: 'lab',
     Component: lazy(() => import('./vector-db/VectorDbPage')),
+  },
+  {
+    id: 'agent-frameworks',
+    path: '/agent-frameworks',
+    title: 'Agent Framework Examples',
+    label: 'Agent framework examples',
+    group: 'Building',
+    bodyClass: 'lab',
+    Component: lazy(() => import('./agent-frameworks/AgentFrameworksPage')),
   },
   {
     id: 'ai-stack',

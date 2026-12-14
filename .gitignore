@@ -48,3 +48,6 @@ generated/
 # The Static Web Apps CLI zips the site into the folder it runs in while it deploys (named like .\<id>-app.zip,
 # backslash included, even on a Mac) and deletes it after; one left behind must never be committed.
 *-app.zip
+
+# Results of SDK_MODEL=local runs: from this machine's own model, not the hosted results the page shows.
+examples/sdks/RESULTS-local.*

@@ -191,6 +191,14 @@ export const CARDS: Record<Section, LabCard[]> = {
       needs: 'Nothing: a map',
     },
     {
+      path: '/agent-frameworks',
+      num: 'Lab 122',
+      title: 'Agent framework examples',
+      text: 'LangGraph, Microsoft Agent Framework, Claude, OpenAI, Google ADK, CrewAI and more: the same tasks in each, from one call to a traced workflow, every one a script that passes its check.',
+      decides: 'which framework to use, and how it does tools, memory, workflows, RAG and tracing.',
+      needs: 'Nothing to read the examples; the backend to design your own',
+    },
+    {
       path: '/graphrag',
       num: 'Lab 79',
       title: 'GraphRAG',

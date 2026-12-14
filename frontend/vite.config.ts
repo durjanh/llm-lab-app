@@ -1,6 +1,6 @@
 import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
-import { defineConfig, runnerImport, type Plugin } from 'vite';
+import { defineConfig, runnerImport, searchForWorkspaceRoot, type Plugin } from 'vite';
 import { BACKEND_PROXY } from './src/lib/backendPaths';
 
 // In development, Vite serves the pages and forwards API calls and local model files to the
@@ -80,6 +80,8 @@ export default defineConfig({
     host: '127.0.0.1',
     port: Number(process.env.LLM_LAB_DEV_PORT ?? 5173),
     strictPort: true,
+    // The agent frameworks page shows the example scripts themselves, from examples/sdks/ beside the frontend.
+    fs: { allow: [searchForWorkspaceRoot(process.cwd()), '../examples/sdks'] },
     proxy: {
       ...(medassist ? { '/api/medassist': medassist } : {}), // listed first, so it wins over /api
       [BACKEND_PROXY]: api, // the backend's addresses, bare or with a path (src/lib/backendPaths.ts)

@@ -21,6 +21,9 @@ set_tracing_disabled(True)
 
 
 def model() -> OpenAIChatCompletionsModel:
+    if config.LOCAL:  # SDK_MODEL=local: the open model on this machine, through its OpenAI-compatible API
+        return OpenAIChatCompletionsModel(model=config.LOCAL_MODEL, openai_client=AsyncOpenAI(
+            base_url=config.LOCAL_OPENAI_URL, api_key=config.LOCAL_KEY))
     config.check_ready()
     token = config.azure_token_provider()
 

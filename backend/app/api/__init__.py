@@ -107,6 +107,10 @@ from . import review_passes  # noqa: E402  (Code Review Passes)
 
 router.include_router(review_passes.router)
 
+from . import agent_frameworks  # noqa: E402  (Agent framework examples and the designer)
+
+router.include_router(agent_frameworks.router)
+
 from . import research_team  # noqa: E402  (Research Team)
 
 router.include_router(research_team.router)

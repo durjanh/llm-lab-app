@@ -1,5 +1,6 @@
 /* The course directory: providers down the left, a search and the matching courses on the right. On a narrow
-   screen the provider list sits above the results. */
+   screen the provider list gives way to a dropdown (with the same counts) beside the search, so the courses are
+   not pushed below a screen of names. */
 
 .page-courses .co-layout {
   display: grid;
@@ -138,27 +139,25 @@
   margin: 16px 0;
 }
 
+.page-courses .co-provider {
+  display: none;
+}
+
 @media (max-width: 760px) {
   .page-courses .co-layout {
     grid-template-columns: minmax(0, 1fr);
   }
   .page-courses .co-side {
-    position: static;
-    max-height: none;
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-    padding: 0 0 10px;
+    display: none;
   }
-  .page-courses .co-side section {
+  .page-courses .co-provider {
     display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1 1 100%;
   }
-  .page-courses .co-side section h2 {
+  .page-courses .co-provider select {
     width: 100%;
-  }
-  .page-courses .co-side .co-pick {
-    width: auto;
   }
 }
 .page-courses .co-tag.where {

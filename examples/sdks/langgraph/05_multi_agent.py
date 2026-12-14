@@ -7,14 +7,13 @@ from typing import TypedDict
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from azure_model import llm  # noqa: E402
-from graph_parts import agent_graph  # noqa: E402
+from graph_parts import agent_graph, as_tools  # noqa: E402
 from langchain_core.messages import SystemMessage  # noqa: E402
-from langchain_core.tools import tool  # noqa: E402
 from langgraph.graph import END, START, StateGraph  # noqa: E402
 from shared import checks, engagements, tasks  # noqa: E402
 
 model = llm()
-researcher_graph = agent_graph(model, [tool(parse_docstring=True)(f) for f in engagements.READ_TOOLS], tasks.RESEARCHER)
+researcher_graph = agent_graph(model, as_tools(engagements.READ_TOOLS), tasks.RESEARCHER)
 
 
 class Team(TypedDict, total=False):

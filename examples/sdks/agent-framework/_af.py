@@ -26,6 +26,10 @@ def chat_client(max_iterations: int = 10, api: str = API) -> OpenAIChatCompletio
 
     Mind the names: OpenAIChatClient is the Responses client; OpenAIChatCompletionClient is Chat Completions.
     """
+    if config.LOCAL:  # SDK_MODEL=local: the open model on this machine, through its OpenAI-compatible Chat Completions
+        return OpenAIChatCompletionClient(
+            **config.LOCAL_OPENAI, function_invocation_configuration={"max_iterations": max_iterations},
+        )
     cls = {"chat": OpenAIChatCompletionClient, "responses": OpenAIChatClient}[api]
     return cls(
         model=config.AZURE_DEPLOYMENT, azure_endpoint=config.AZURE_ENDPOINT, credential=DefaultAzureCredential(),

@@ -6,7 +6,7 @@ lets Anthropic's servers call it instead; see examples/mcp/remote_connector.py.
 """
 import asyncio
 
-from _claude import EFFORT, FALLBACKS, MODEL, async_client, refused, text_of
+from _claude import SETTINGS, async_client, refused, text_of
 from anthropic.lib.tools.mcp import async_mcp_tool
 from mcp import Client, StdioServerParameters
 
@@ -20,7 +20,7 @@ async def main() -> None:
         print("MCP tools:", [t.name for t in listed])
         read_only = [t for t in listed if t.annotations and t.annotations.read_only_hint]  # leave log_risk out
         runner = async_client().beta.messages.tool_runner(
-            model=MODEL, max_tokens=16000, system=tasks.SYSTEM, output_config=EFFORT, **FALLBACKS,
+            **SETTINGS, system=tasks.SYSTEM,
             tools=[async_mcp_tool(t, mcp) for t in read_only],
             messages=[{"role": "user", "content": tasks.QUESTION}],
             max_iterations=8,

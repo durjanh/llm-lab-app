@@ -1,11 +1,13 @@
 """Single requests to Claude for the pages: one reply, one streamed reply, or a token count."""
 from __future__ import annotations
 
+import logging
 import math
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 from collections.abc import Iterator
+from types import SimpleNamespace
 from typing import Any
 
 import anthropic
@@ -13,7 +15,9 @@ import anthropic
 from ..core.errors import describe, to_api_error
 from ..shared import gpt_pieces
 from ..gateways.claude import MessageSender
-from .spend import SpendTracker
+from .spend import SpendTracker, partial_usage
+
+log = logging.getLogger("llm_lab")
 
 
 def dump(message: Any) -> dict[str, Any]:
@@ -35,19 +39,46 @@ class MessagesService:
                 "cost_usd": cost, "spent_usd": round(self.spend.spent_usd, 4)}
 
     def stream(self, params: dict[str, Any]) -> Iterator[dict[str, Any]]:
-        """{"type": "text"} events as text arrives, then one {"type": "done"} or {"type": "error"}."""
-        start, first = time.perf_counter(), None
+        """{"type": "text"} events as text arrives, then one {"type": "done"} or {"type": "error"}.
+
+        A reply that stops part-way (an API error, a dropped connection, or the page leaving) was still billed, so it
+        is charged at `partial_usage`'s estimate and the error says what it cost. One refused before the stream
+        opened cost nothing, and its error says so with a null cost."""
+        start, first, chars, opened, stream = time.perf_counter(), None, 0, False, None
+
+        def charge_partial() -> float | None:
+            """The estimate, priced by the model that answered when the stream says (failover may have moved it),
+            else the one asked. A charge that fails is logged, never raised: it must not hide what ended the reply."""
+            if not opened:
+                return None
+            asked = params["model"]
+            try:
+                served = getattr(stream.current_message_snapshot, "model", None)  # type: ignore[union-attr]
+            except Exception:  # no message has started, or a stream that does not keep one
+                served = None
+            try:
+                return self.spend.charge(SimpleNamespace(model=served or asked, usage=partial_usage(params, chars),
+                                                         id=None), asked)
+            except Exception:
+                log.exception("A reply that stopped part-way could not be charged.")
+                return None
+
         try:
             with self.claude.stream(**params) as s:
+                opened, stream = True, s
                 for text in s.text_stream:
                     first = first or time.perf_counter()
+                    chars += len(text)
                     yield {"type": "text", "text": text}
                 message = s.get_final_message()
+        except GeneratorExit:  # the page went away mid-reply (Stop, or the tab closed)
+            charge_partial()
+            raise
         except anthropic.APIStatusError as exc:
-            yield {"type": "error", "message": f"API error {exc.status_code}: {exc.message}"}
+            yield {"type": "error", "message": f"API error {exc.status_code}: {exc.message}", "cost_usd": charge_partial()}
             return
         except Exception as exc:
-            yield {"type": "error", "message": describe(exc)}
+            yield {"type": "error", "message": describe(exc), "cost_usd": charge_partial()}
             return
         end = time.perf_counter()
         cost = self.spend.charge(message, params["model"])

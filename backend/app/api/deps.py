@@ -18,6 +18,7 @@ from ..services.model_failover import ModelFailoverService
 from ..services.voice_agent import VoiceAgentService
 from ..services.research_team import ResearchTeamService
 from ..services.review_passes import ReviewPassesService
+from ..services.framework_designer import FrameworkDesignerService
 from ..services.at_work import AtWorkService
 from ..services.delivery import DeliveryService
 from ..services.graphrag import GraphRagService
@@ -291,6 +292,10 @@ def research_team(c: Container = Depends(container)) -> ResearchTeamService:
 
 def review_passes(c: Container = Depends(container)) -> ReviewPassesService:
     return c.review_passes
+
+
+def framework_designer(c: Container = Depends(container)) -> FrameworkDesignerService:
+    return c.framework_designer
 
 
 def at_work(c: Container = Depends(container)) -> AtWorkService:

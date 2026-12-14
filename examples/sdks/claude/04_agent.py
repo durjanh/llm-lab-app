@@ -6,7 +6,7 @@
 """
 import argparse
 
-from _claude import EFFORT, FALLBACKS, MODEL, as_tool, client, refused, text_of
+from _claude import SETTINGS, as_tool, client, refused, text_of
 
 from shared import checks, engagements, tasks
 
@@ -20,7 +20,7 @@ def gate(name: str, call_args: dict) -> bool:
 
 
 runner = client().beta.messages.tool_runner(
-    model=MODEL, max_tokens=16000, system=tasks.SYSTEM, output_config=EFFORT, **FALLBACKS,
+    **SETTINGS, system=tasks.SYSTEM,
     tools=[as_tool(f, before=gate) for f in engagements.ALL_TOOLS],
     messages=[{"role": "user", "content": tasks.GOAL}],
     max_iterations=12,  # the step limit

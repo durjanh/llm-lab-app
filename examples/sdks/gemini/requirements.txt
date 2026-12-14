@@ -1,0 +1,4 @@
+# python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+google-genai==3.9.0
+pydantic==2.14.3
+azure-identity==1.27.0   # shared/config imports it; Gemini itself uses GEMINI_API_KEY

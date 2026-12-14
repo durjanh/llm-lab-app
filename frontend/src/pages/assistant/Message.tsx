@@ -240,7 +240,7 @@ export function Message({
           )}
           {(t.stopped || t.lanes.length > 0) && (
             <div className="as-actions">
-              {t.text && <CopyButton text={() => t.text} />}
+              {t.text && <CopyButton className="as-ghost" text={t.text} />}
               <button
                 type="button"
                 className="as-ghost"

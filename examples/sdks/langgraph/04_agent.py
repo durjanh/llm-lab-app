@@ -16,22 +16,18 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from azure_model import llm  # noqa: E402
-from langchain_core.messages import SystemMessage, ToolMessage  # noqa: E402
-from langchain_core.tools import tool  # noqa: E402
+from graph_parts import as_tools, model_node  # noqa: E402
+from langchain_core.messages import ToolMessage  # noqa: E402
 from langgraph.checkpoint.memory import InMemorySaver  # noqa: E402
 from langgraph.graph import END, START, MessagesState, StateGraph  # noqa: E402
 from langgraph.prebuilt import ToolNode, tools_condition  # noqa: E402
 from langgraph.types import Command, interrupt  # noqa: E402
 from shared import checks, engagements, tasks  # noqa: E402
 
-tools = [tool(parse_docstring=True)(f) for f in engagements.ALL_TOOLS]
+tools = as_tools(engagements.ALL_TOOLS)
 by_name = {t.name: t for t in tools}
-model = llm().bind_tools(tools)
 tool_node = ToolNode(tools)
-
-
-def call_model(state: MessagesState) -> dict:
-    return {"messages": [model.invoke([SystemMessage(tasks.SYSTEM), *state["messages"]])]}
+call_model = model_node(llm(), tools, tasks.SYSTEM)
 
 
 def review(state: MessagesState) -> Command:

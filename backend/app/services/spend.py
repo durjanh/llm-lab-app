@@ -1,7 +1,9 @@
 """Spend tracking for one run of the server: every Claude response is charged here, and written to the call log."""
 from __future__ import annotations
 
+import json
 import logging
+import math
 import threading
 from collections.abc import Callable
 from types import SimpleNamespace
@@ -11,6 +13,24 @@ from ..core.telemetry import CallLog
 from ..shared import PRICES, cost_usd
 
 log = logging.getLogger("llm_lab")
+MARGIN = 1.1  # the estimate is padded by this
+CHARS_PER_TOKEN = 4
+CHARS_PER_OUTPUT_TOKEN = 3  # replies cut off part-way are estimated cautiously: never short of what was used
+
+
+def estimate_tokens(*parts: Any) -> int:
+    """Characters over four, plus a ten per cent margin. Offline: it works when the API is the thing that is failing."""
+    return math.ceil(len(json.dumps(parts, ensure_ascii=False, default=str)) / CHARS_PER_TOKEN * MARGIN)
+
+
+def partial_usage(params: dict[str, Any], chars: int, reported_input: int = 0) -> SimpleNamespace:
+    """The usage of a call that ended part-way, with no final message to read it from: the input as sent (or as the
+    stream reported it, whichever is more) and the output at three characters a token. Every page that streams
+    charges a stopped or failed reply with this, so the budget is never short of what was used."""
+    sent = estimate_tokens(params.get("system"), params.get("tools"), params.get("messages"))
+    return SimpleNamespace(input_tokens=max(int(reported_input or 0), sent),
+                           output_tokens=math.ceil(int(chars or 0) / CHARS_PER_OUTPUT_TOKEN),
+                           cache_read_input_tokens=0, cache_creation_input_tokens=0)
 
 
 class SpendTracker:

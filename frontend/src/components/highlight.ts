@@ -33,13 +33,17 @@ const KEYWORDS = new Set([
   'with',
 ]);
 
+// One-line strings, comments and words. Python also has triple-quoted strings (docstrings over several lines), tried
+// first there; only there, as in shell or JSON a run of quotes is not a string that may span lines.
 const TOKEN = /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|(#[^\n]*)|\b([A-Za-z_]+)\b/g;
+const PYTHON_TOKEN =
+  /("""[\s\S]*?"""|'''[\s\S]*?'''|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|(#[^\n]*)|\b([A-Za-z_]+)\b/g;
 
 /** Highlighted HTML for a code sample. Keywords are marked only in Python. */
 export function highlight(source: string, language: 'python' | 'shell' | 'json' = 'python'): string {
   let out = '';
   let last = 0;
-  for (const m of source.matchAll(TOKEN)) {
+  for (const m of source.matchAll(language === 'python' ? PYTHON_TOKEN : TOKEN)) {
     out += escapeHtml(source.slice(last, m.index));
     if (m[1]) out += `<span class="s">${escapeHtml(m[1])}</span>`;
     else if (m[2]) out += `<span class="c">${escapeHtml(m[2])}</span>`;

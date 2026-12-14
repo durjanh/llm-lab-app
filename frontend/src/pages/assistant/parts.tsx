@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
+import { CopyButton } from '@/components/CopyButton';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { AssistantFile, Plan, PlanStep } from '@/services/assistantService';
@@ -40,33 +41,6 @@ export function safeUrl(url: string): string {
   if (u.startsWith(MEDIA)) return u;
   if (/^(https?:|mailto:)/i.test(u)) return u;
   return '';
-}
-
-/** Copies text and briefly says so; falls back to a hint where the clipboard is not allowed. */
-export function CopyButton({
-  text,
-  label = 'Copy',
-  className,
-}: {
-  text: () => string;
-  label?: string;
-  className?: string;
-}) {
-  const [done, setDone] = useState<string | null>(null);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text());
-      setDone('Copied');
-    } catch {
-      setDone('Select and copy');
-    }
-    window.setTimeout(() => setDone(null), 1400);
-  };
-  return (
-    <button type="button" className={className ?? 'as-ghost'} onClick={() => void copy()}>
-      {done ?? label}
-    </button>
-  );
 }
 
 function CodeBlock({ children }: { children?: ReactNode }) {
@@ -319,3 +293,5 @@ export function Icon({
     </svg>
   );
 }
+
+export { CopyButton };

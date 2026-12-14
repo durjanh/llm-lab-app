@@ -15,14 +15,23 @@ MODEL = config.CLAUDE_MODEL
 # Opus 5.5 can decline a request (stop_reason "refusal"); this asks the server to retry on a fallback model.
 FALLBACKS = {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}
 EFFORT = {"effort": "low"}  # these tasks are simple; low effort keeps them fast and cheap
+# SDK_MODEL=local sends the same requests to the open model on this machine, through its Anthropic-compatible API.
+# It has no server-side fallback or effort setting, and Claude-only features (search results, citations, structured
+# output) may not work there.
+LOCAL = {"base_url": config.LOCAL_ANTHROPIC_URL, "api_key": config.LOCAL_KEY} if config.LOCAL else {}
+if config.LOCAL:
+    FALLBACKS, EFFORT = {}, {}
+# What every call in these examples sends besides its own system prompt, tools and messages: the model, the output
+# cap, the effort and the fallback. Spread into each call (**SETTINGS), so changing one changes them all.
+SETTINGS = {"model": MODEL, "max_tokens": 16000, "output_config": EFFORT, **FALLBACKS}
 
 
 def client() -> Anthropic:
-    return Anthropic()
+    return Anthropic(**LOCAL)
 
 
 def async_client() -> AsyncAnthropic:
-    return AsyncAnthropic()
+    return AsyncAnthropic(**LOCAL)
 
 
 def as_tool(fn, before=None):

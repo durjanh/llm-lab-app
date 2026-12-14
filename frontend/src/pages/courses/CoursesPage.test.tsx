@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { Go, Router } from '@/testing/router';
 import { MemoryRouter, useLocation } from 'react-router';
@@ -92,6 +93,41 @@ describe('the page', () => {
     expect(screen.getByText("CS50's Introduction to Artificial Intelligence with Python")).toBeTruthy();
     fireEvent.click(harvard);
     expect(count()).toBe(`${COURSES.length} courses`);
+  });
+
+  it('offers the providers as a dropdown with their counts, and picks one from it', () => {
+    render(<CoursesPage />, { wrapper: Router });
+    const pick = screen.getByRole('combobox', { name: 'Provider' }) as HTMLSelectElement;
+    const harvard = COURSES.filter((c) => c.provider === 'Harvard University').length;
+    expect(within(pick).getByRole('option', { name: `All courses (${COURSES.length})` })).toBeTruthy();
+    expect(within(pick).getByRole('group', { name: 'Universities' })).toBeTruthy();
+    expect(within(pick).getByRole('option', { name: `Harvard University (${harvard})` })).toBeTruthy();
+    fireEvent.change(pick, { target: { value: 'Harvard University' } });
+    expect(count()).toBe(`${harvard} course${harvard === 1 ? '' : 's'} from Harvard University`);
+    // The list and the dropdown are one choice: the button shows it too, and the search narrows both counts.
+    const side = screen.getByRole('navigation', { name: 'Providers' });
+    expect(
+      within(side)
+        .getByRole('button', { name: /Harvard University/ })
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search courses' }), { target: { value: 'mcp' } });
+    expect(pick.value).toBe('Harvard University');
+    const left = COURSES.filter((c) => c.provider === 'Harvard University' && matches(c, 'mcp')).length;
+    expect(within(pick).getByRole('option', { name: `Harvard University (${left})` })).toBeTruthy();
+    fireEvent.change(pick, { target: { value: '' } });
+    expect(count()).toBe(`${COURSES.filter((c) => matches(c, 'mcp')).length} courses`);
+  });
+
+  it('shows the dropdown instead of the list on a phone, and the list instead of the dropdown on a wide screen', () => {
+    // The styles decide which one shows (both are in the page); the test environment applies no CSS, so check them.
+    const css = readFileSync('src/pages/courses/courses.css', 'utf8'); // vitest runs in frontend/
+    const at = css.indexOf('@media (max-width: 760px)');
+    expect(at).toBeGreaterThan(0); // the phone rules are there, after the wide-screen ones
+    const phone = css.slice(at);
+    expect(css.slice(0, at)).toMatch(/\.page-courses \.co-provider \{\s*display: none;/);
+    expect(phone).toMatch(/\.page-courses \.co-side \{\s*display: none;/);
+    expect(phone).toMatch(/\.page-courses \.co-provider \{\s*display: flex;/);
   });
 
   it('searches, narrows the counts on the left, and a topic tag searches for that topic', () => {
@@ -265,8 +301,12 @@ it('opens on the one course in ?course=, then shows them all again, and clears t
   expect(screen.getByTestId('address').textContent).toBe('/courses');
   expect(screen.getByText(/The course you picked/)).toBeTruthy();
   expect(screen.getAllByRole('link', { name: 'Building RAG Agents With LLMs' })).toHaveLength(1);
+  const pick = screen.getByRole('combobox', { name: 'Provider' }) as HTMLSelectElement;
+  expect(pick.selectedOptions[0].textContent).toBe('One course, from the site search'); // not "All courses"
   fireEvent.click(screen.getByRole('button', { name: 'Show all courses' }));
   expect(count()).toBe(`${COURSES.length} courses`);
+  expect(pick.value).toBe('');
+  expect(within(pick).queryByText('One course, from the site search')).toBeNull();
   cleanup();
   render(
     <MemoryRouter initialEntries={[`/courses?course=${id}`]}>

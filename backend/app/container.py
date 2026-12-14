@@ -62,6 +62,7 @@ from .services.model_failover import Compaction, Limits, ModelFailoverService, T
 from .services.model_router import ModelRouter
 from .services.research_team import ResearchTeamService
 from .services.review_passes import ReviewPassesService
+from .services.framework_designer import FrameworkDesignerService
 from .services.at_work import AtWorkService
 from .services.delivery import DeliveryService
 from .services.graphrag import GraphRagService
@@ -177,6 +178,7 @@ class Container:
     model_failover: ModelFailoverService
     research_team: ResearchTeamService
     review_passes: ReviewPassesService
+    framework_designer: FrameworkDesignerService
     at_work: AtWorkService
     delivery: DeliveryService
     graphrag: GraphRagService
@@ -345,6 +347,7 @@ class Container:
                 run_budget_usd=settings.run_budget_usd, models=failover_models, limits=Limits.from_settings(settings)),
             research_team=ResearchTeamService(claude, spend, settings.generated_dir, streamer),
             review_passes=ReviewPassesService(claude, spend),
+            framework_designer=FrameworkDesignerService(claude, spend),
             at_work=AtWorkService(claude, spend),
             delivery=DeliveryService(claude, spend),
             graphrag=GraphRagService(PgVector(settings.pgvector_url), PgGraph(PgVector(settings.pgvector_url)),

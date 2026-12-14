@@ -549,3 +549,10 @@ class CodingSdkRun(ModelChoice):
 class SkillsRequest(ModelChoice):
     skill: Literal["xlsx", "pptx", "docx", "pdf"] = "xlsx"
     upto: int = Field(20, ge=2, le=200)
+
+
+class FrameworkDesignRequest(ModelChoice):
+    """What a developer wants to build, and with which framework (a folder in examples/sdks)."""
+    framework: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{0,39}$")
+    # Stripped first, so a request of only spaces is refused here rather than sent to the model.
+    request: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=2000)]

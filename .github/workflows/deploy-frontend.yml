@@ -11,7 +11,18 @@ name: deploy-frontend
 on:
   push:
     branches: [main]
-    paths: [frontend/**, tools/deploy-frontend.sh, tools/lib.sh, .github/workflows/deploy-frontend.yml]
+    # examples/sdks/: the agent frameworks page builds in each folder's scripts, NOTES.md and requirements.txt, and
+    # RESULTS.json; the folder's other files (RESULTS.md, the local results, the READMEs) are not on the site, so
+    # changing them deploys nothing.
+    paths:
+      - frontend/**
+      - examples/sdks/*/*.py
+      - examples/sdks/*/NOTES.md
+      - examples/sdks/*/requirements.txt
+      - examples/sdks/RESULTS.json
+      - tools/deploy-frontend.sh
+      - tools/lib.sh
+      - .github/workflows/deploy-frontend.yml
   workflow_dispatch: # deploy now, from main; only people with write access can start it
 
 permissions:

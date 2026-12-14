@@ -322,6 +322,11 @@ def test_the_deploy_workflow_runs_the_same_script_on_main_with_the_identity_the_
     on = wf.pop(True, wf.get("on"))  # YAML 1.1 reads the key `on` as true
     assert on["push"]["branches"] == ["main"] and "frontend/**" in on["push"]["paths"]
     assert "tools/deploy-frontend.sh" in on["push"]["paths"]
+    # The agent frameworks page builds in the scripts, their notes and requirements, and the hosted results.
+    built_in = {"examples/sdks/*/*.py", "examples/sdks/*/NOTES.md", "examples/sdks/*/requirements.txt",
+                "examples/sdks/RESULTS.json"}
+    assert built_in <= set(on["push"]["paths"])
+    assert not any(p.startswith("examples/sdks/**") for p in on["push"]["paths"])
     assert wf["permissions"] == {"contents": "read", "id-token": "write"}
     job = wf["jobs"]["deploy"]
     assert "github.ref == 'refs/heads/main'" in job["if"]

@@ -37,8 +37,8 @@ from .assistant_agent import Stopped, cheapest_claude, dump_blocks, efforts_for,
 from .assistant_router import (CLASSIFIER_MAX_TOKENS, CLASSIFIER_PROMPT, CLASSIFIER_SCHEMA, Needs, Router,
                                parse_classifier, rules)
 from .history import no_reply
-from .model_failover import estimate_tokens
 from .runs import Run, RunStreamer
+from .spend import partial_usage
 from .shop_agent import (MAX_STEPS, MAX_TEXT, MAX_TOKENS, NEEDS_ACCOUNT, NOT_CACHED, NOTE, PROMPT_VERSION, SYSTEM,
                          attrs,
                          TOOL_NAMES, TOOLS, AnswerCache, TurnContext, cache_key, comparison, context_block, for_model,
@@ -1141,11 +1141,8 @@ class ShopService:
             return s.get_final_message()
 
     def _charge_partial(self, params: dict[str, Any], progress: dict[str, Any], emit: Any, cost: list[float]) -> float:
-        input_tokens = max(int(progress.get("input_tokens") or 0),
-                           estimate_tokens(params.get("system"), params.get("tools"), params.get("messages")))
-        output_tokens = math.ceil(int(progress.get("chars") or 0) / 3)
-        usage = SimpleNamespace(input_tokens=input_tokens, output_tokens=output_tokens, cache_read_input_tokens=0,
-                                cache_creation_input_tokens=0)
+        usage = partial_usage(params, progress.get("chars") or 0, progress.get("input_tokens") or 0)
+        input_tokens, output_tokens = usage.input_tokens, usage.output_tokens
         spent = self.spend.charge(SimpleNamespace(model=params["model"], usage=usage, id=None), params["model"]) or 0.0
         cost[0] += spent
         emit({"type": "usage", "agent": "main", "model": params["model"], "input_tokens": input_tokens,
