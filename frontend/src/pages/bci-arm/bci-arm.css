@@ -1,0 +1,34 @@
+.page-bci-arm .bci-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+}
+.page-bci-arm .bci-row label {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 14px;
+}
+.page-bci-arm .bci-readout {
+  min-height: 1.5em;
+  margin: 10px 0 6px;
+}
+.page-bci-arm .bci-canvas {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.page-bci-arm .bci-canvas canvas {
+  display: block;
+  width: 100%;
+  cursor: crosshair;
+  touch-action: none; /* a finger steers the arm rather than scroll the page (which would cancel the pointer) */
+}
+.page-bci-arm .bci-stage .btn {
+  margin-top: 8px;
+}
+.page-bci-arm .bci-steps li {
+  margin-bottom: 8px;
+}

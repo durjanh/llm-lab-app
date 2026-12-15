@@ -399,6 +399,14 @@ export const CARDS: Record<Section, LabCard[]> = {
       needs: 'Camera; face model download',
     },
     {
+      path: '/bci-arm',
+      num: 'Lab 123',
+      title: 'Brain-controlled arm (simulated)',
+      text: 'Simulated neurons fire, a decoder fitted during calibration turns their spikes into movement, and a robot arm fetches a cup. Then the signals drift.',
+      decides: 'what calibration, the decoder and drift mean for a brain-computer interface.',
+      needs: 'Nothing: runs in the browser',
+    },
+    {
       path: '/digital-teammate',
       num: 'Lab 104',
       title: 'Digital teammate',

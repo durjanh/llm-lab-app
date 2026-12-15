@@ -126,6 +126,7 @@ export const MENU_COLUMNS: Partial<Record<(typeof GROUPS)[number], Record<string
       'scans',
       'risk-prediction',
       'gaze-pointer',
+      'bci-arm',
       'storewatch',
       'digital-teammate',
     ],
@@ -763,6 +764,15 @@ export const PAGES: PageDef[] = [
     group: 'Building',
     bodyClass: 'lab',
     Component: lazy(() => import('./gaze-pointer/GazePointerPage')),
+  },
+  {
+    id: 'bci-arm',
+    path: '/bci-arm',
+    title: 'Brain-controlled Arm (Simulated)',
+    label: 'Brain-controlled arm (simulated)',
+    group: 'Building',
+    bodyClass: 'lab',
+    Component: lazy(() => import('./bci-arm/BciArmPage')),
   },
   {
     id: 'dataagent',

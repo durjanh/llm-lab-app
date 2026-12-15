@@ -51,9 +51,7 @@ describe('AgentFrameworksPage', () => {
     expect(current(section)).toMatch(/00 Hello: one call/);
     expect(within(section).getByText(/^PASS \d+s$/)).toBeTruthy();
     expect(within(section).getByText(/^on \d{4}-\d{2}-\d{2}$/)).toBeTruthy(); // the day that result was run
-    expect((await within(section).findByLabelText('LangGraph code', {}, { timeout: 5000 })).textContent).toMatch(
-      /StateGraph/,
-    );
+    expect((await within(section).findByLabelText('LangGraph code')).textContent).toMatch(/StateGraph/);
     expect(await within(section).findByText(/About LangGraph: versions, model and a cheatsheet/)).toBeTruthy();
   });
 
@@ -65,7 +63,7 @@ describe('AgentFrameworksPage', () => {
     const codex = screen.getByRole('region', { name: 'OpenAI Codex' });
     expect(within(codex).getByText(/Needs the Codex CLI/)).toBeTruthy();
     expect(within(codex).getByText('.venv/bin/python examples/sdks/codex/00_hello.py')).toBeTruthy();
-    await waitFor(() => expect(codeIn(codex)).toMatch(/codex exec --json/), { timeout: 5000 });
+    await waitFor(() => expect(codeIn(codex)).toMatch(/codex exec --json/));
     expect(codex.querySelector('pre .s')).toBeTruthy(); // highlighted: strings, comments and keywords coloured
     fireEvent.click(within(codex).getByRole('button', { name: /04 Agent with human approval/ }));
     expect(current(codex)).toMatch(/04 Agent/);
@@ -196,7 +194,7 @@ describe('AgentFrameworksPage', () => {
         .getAttribute('aria-current'),
     ).toBe('true');
     fireEvent.click(within(list).getByRole('button', { name: /08 Workflow/ }));
-    expect(await within(compare).findByLabelText('Microsoft Agent Framework code', {}, { timeout: 5000 })).toBeTruthy();
+    expect(await within(compare).findByLabelText('Microsoft Agent Framework code')).toBeTruthy();
     expect((await within(compare).findByLabelText('LangGraph code')).textContent).toMatch(/StateGraph/);
     expect(within(compare).getByLabelText('Microsoft Agent Framework code').textContent).toMatch(/WorkflowBuilder/);
     // An extra script only one side has is listed, and the other side says it has none.
@@ -257,13 +255,11 @@ describe('AgentFrameworksPage', () => {
   it('shows the right framework’s code when the same example is opened after switching framework', async () => {
     show();
     const browse = () => screen.getByRole('region', { name: /LangGraph|Claude/ });
-    await waitFor(() => expect(codeIn(browse())).toMatch(/StateGraph[\s\S]*LangGraph|LangGraph[\s\S]*StateGraph/), {
-      timeout: 5000,
-    });
+    await waitFor(() => expect(codeIn(browse())).toMatch(/StateGraph[\s\S]*LangGraph|LangGraph[\s\S]*StateGraph/));
     fireEvent.change(screen.getByLabelText('Framework', { selector: '.af-browse select' }), {
       target: { value: 'claude' },
     });
-    await waitFor(() => expect(codeIn(browse())).toMatch(/messages\.create/), { timeout: 5000 });
+    await waitFor(() => expect(codeIn(browse())).toMatch(/messages\.create/));
     expect(codeIn(browse())).not.toMatch(/StateGraph/);
   });
 

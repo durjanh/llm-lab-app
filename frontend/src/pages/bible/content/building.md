@@ -1123,6 +1123,24 @@
 
 **What I built:** calibration, filtering, four click movements, an accuracy check and a practice task. A web page cannot move the system cursor, so the pointer is on the page.
 
+## Brain-controlled Arm, Simulated (`/bci-arm`)
+
+**In one line:** simulated neurons fire, a decoder fitted during calibration turns their spikes into arm movement, and a robot arm fetches a cup; then the signals drift and control fails until recalibration.
+
+**Key terms**
+
+- **Cosine tuning**: a motor neuron fires most for movement in its preferred direction, least for the opposite one.
+- **Calibration**: recording the neurons while the movement is known, so a decoder can be fitted.
+- **Kalman filter**: a decoder that weighs what the spikes say against how movement carries on from moment to moment, so the arm moves smoothly.
+- **Drift**: neurons are lost and their tuning shifts over days, so a decoder fitted once gets worse.
+
+**Questions they could ask**
+
+- **Q:** What does the simulation show that a demo video does not?
+  **A:** That the arm follows the decoder, not the intention: decoding errors become movement errors, and after drift the arm reaches but cannot grip until the decoder is fitted again. A short demo does not show how often that happens.
+
+**What I built:** cosine-tuned neurons with random spikes, ridge-regression and Kalman decoders, a calibration session, a two-joint arm, a fetch-the-cup task, a live spike raster and the drift-and-recalibrate cycle, all in the browser.
+
 ## Brain Health Check (`/brain-check`)
 
 **In one line:** five short thinking tasks and 14 risk-factor questions, scored by code with a fixed outcome and a PDF to take to a GP: a screening demonstration, not a medical test.

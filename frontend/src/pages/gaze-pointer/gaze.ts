@@ -2,6 +2,8 @@
    fit from gaze features to a place on the screen, a One Euro filter that steadies the pointer, and detectors that
    turn a face signal (or keeping still) into a single click. */
 
+import { ridgeFit } from '@/lib/linalg';
+
 export type Point = [number, number];
 
 /** One calibration sample: the gaze features measured while the person looked at a known place. */
@@ -18,32 +20,15 @@ export interface Mapping {
   wy: number[];
 }
 
-/** Solves A w = b by Gaussian elimination with partial pivoting. A is square. */
-function solve(A: number[][], b: number[]): number[] {
-  const n = b.length;
-  const M = A.map((row, i) => [...row, b[i]]);
-  for (let c = 0; c < n; c++) {
-    let p = c;
-    for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
-    [M[c], M[p]] = [M[p], M[c]];
-    const d = M[c][c] || 1e-12;
-    for (let r = 0; r < n; r++) {
-      if (r === c) continue;
-      const k = M[r][c] / d;
-      for (let j = c; j <= n; j++) M[r][j] -= k * M[c][j];
-    }
-  }
-  return M.map((row, i) => row[n] / (row[i] || 1e-12));
-}
-
-/** Ridge least squares: the weights w that minimise |X w − y|² + ridge·|w|² (the intercept is not penalised). */
+/** Ridge least squares: the weights w that minimise |X w − y|² + ridge·|w|² (the intercept, column 0, is not
+    penalised). */
 export function leastSquares(X: number[][], y: number[], ridge = 0): number[] {
-  const n = X[0].length;
-  const A = Array.from({ length: n }, (_, i) =>
-    Array.from({ length: n }, (_, j) => X.reduce((s, row) => s + row[i] * row[j], 0) + (i === j && i > 0 ? ridge : 0)),
-  );
-  const b = Array.from({ length: n }, (_, i) => X.reduce((s, row, k) => s + row[i] * y[k], 0));
-  return solve(A, b);
+  return ridgeFit(
+    X,
+    y.map((v) => [v]),
+    ridge,
+    [0],
+  ).map((w) => w[0]);
 }
 
 const row = (m: Pick<Mapping, 'mean' | 'spread'>, f: number[]) => [
