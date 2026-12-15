@@ -43,7 +43,7 @@ MAX_CHAT_UPLOAD_BYTES = 500 * 1024 * 1024  # all of one chat's uploads together
 MAX_OUTPUT_FILE_BYTES = 200 * 1024 * 1024  # a made file larger than this is not offered (nor hashed, nor copied)
 CHUNK = 1024 * 1024
 MAX_TITLE = 120
-SKILLS = ["pptx", "xlsx", "docx", "pdf", "number-profile"]
+SKILLS = ["pptx", "xlsx", "docx", "pdf", "number-profile", "straighten"]
 UPLOAD_EXTENSIONS = ["pdf", "docx", "doc", "xlsx", "xls", "pptx", "ppt", "csv", "tsv", "txt", "md", "json", "xml",
                      "html", "htm", "yaml", "yml", "py", "js", "ts", "sql", "log", "png", "jpg", "jpeg", "gif", "webp",
                      "zip"]
@@ -309,7 +309,8 @@ class ChatStore:
 
 
 def copy_skills(root: Path) -> None:
-    """The lab's skills (pptx, xlsx, docx, pdf, number-profile), copied in so their scripts run in the sandbox."""
+    """The lab's skills (SKILLS), copied in so their scripts run in the sandbox: any that are missing, so a chat made
+    before a skill was added gets it at its next turn."""
     for name in SKILLS:
         target = root / "skills" / name
         if not target.exists() and (S.SKILLS_DIR / name).is_dir():

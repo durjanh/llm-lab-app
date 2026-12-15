@@ -16,7 +16,6 @@ that looks like it does is flagged in the log.
 """
 from __future__ import annotations
 
-import base64
 import threading
 import time
 from collections.abc import Iterator
@@ -30,7 +29,7 @@ from .assistant_agent import (Agent, Stopped, Turn, cheapest_claude, compaction_
                               new_turn_id, provider, summary_of, window_for)
 from . import assistant_store as store_rules
 from .assistant_store import (DEFAULT_TITLE, IMAGE_TYPES, MAX_FILE_BYTES, MAX_FILES, MAX_TITLE, UPLOAD_EXTENSIONS,
-                              ChatStore, content_id, file_content_id, now_iso, public_file, safe_name)
+                              ChatStore, content_id, copy_skills, file_content_id, now_iso, public_file, safe_name)
 from .conversation_store import Conflict, Step
 from .model_failover import estimate_tokens, latest_summary, visible
 from .model_failover import build_messages as _build
@@ -42,7 +41,6 @@ from .runs import Run, RunRegistry, RunStreamer
 from .spend import RunBudget, SpendTracker
 
 MAX_TEXT = 20_000
-MAX_IMAGE_BYTES = 5 * 1024 * 1024  # an attached picture is also shown to the model, up to Claude's limit
 START_GRACE_S = 30.0  # a claim whose work never began (the page left before the stream started) lapses after this
 PREVIEW_TIMEOUT_S = 180
 MIN_BUDGET, MAX_BUDGET = 0.05, 20.0
@@ -378,6 +376,7 @@ class AssistantService:
             t.emit({"type": "turn", "turn_id": turn_id})
             # The chosen brand kit goes into inputs/brand/ (or is cleared from it) before the agent starts.
             kit = self.brands.install(settings.get("deck_brand", ""), self.store.workspace(chat_id))
+            copy_skills(self.store.workspace(chat_id))  # a chat made before a skill was added gets it now
             t.append("user", "user", self._user_content(chat_id, text, attachments, BrandKits.note(kit) if kit else ""))
             t.mcp_defs, t.mcp_names, notes = self.mcp.tools_for(settings["mcp_servers"])
             for note in notes:
@@ -428,8 +427,9 @@ class AssistantService:
 
     def _user_content(self, chat_id: str, text: str, attachments: list[dict[str, Any]],
                       brand_note: str = "") -> list[dict[str, Any]]:
-        """The person's message as stored: their text, the attached files' paths, and small pictures themselves so
-        the model can see them."""
+        """The person's message as stored: their text, the attached files' paths, and the pictures themselves so the
+        model can see them, as a viewer shows them (turned by their EXIF tag, shrunk if large). A model that cannot see
+        gets a note in their place when the messages are sent (assistant_agent.without_pictures)."""
         content: list[dict[str, Any]] = []
         if brand_note:
             content.append({"type": "text", "text": brand_note})
@@ -438,11 +438,14 @@ class AssistantService:
                                for a in attachments)
             content.append({"type": "text", "text": f"Attached files, in your inputs/ folder:\n{listed}"})
         for a in attachments:
-            if a["media_type"] in IMAGE_TYPES and a["size"] <= MAX_IMAGE_BYTES:
-                path = self.store.file_path(chat_id, a["path"])
-                if path is not None:
-                    content.append({"type": "image", "source": {"type": "base64", "media_type": a["media_type"],
-                                                                "data": base64.b64encode(path.read_bytes()).decode()}})
+            path = self.store.file_path(chat_id, a["path"]) if a["media_type"] in IMAGE_TYPES else None
+            if path is None:
+                continue
+            try:
+                content += C.image_result(f"inputs/{Path(a.get('source', a['path'])).name}", path.read_bytes(),
+                                          a["media_type"])
+            except C.ToolError as exc:
+                content.append({"type": "text", "text": f"{exc} It is in inputs/ to work on with commands."})
         content.append({"type": "text", "text": text})
         return content
 

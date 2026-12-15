@@ -69,7 +69,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from types import SimpleNamespace
-from typing import Callable
+from typing import Any, Callable
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -84,6 +84,11 @@ MAX_READ_LINES = 400
 IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp"}
 MAX_IMAGE_EDGE = 1568  # Claude shrinks anything larger itself; shrinking first saves the upload and the tokens
 MAX_IMAGE_BYTES = 5 * 1024 * 1024  # Claude's limit for one base64 image
+EXIF_ORIENTATION = 0x0112  # the EXIF tag that tells viewers how to turn or flip a photo
+MIN_IMAGE_EDGE = 256  # an image is shrunk no further than this to fit MAX_IMAGE_BYTES
+MAX_IMAGE_PIXELS = 50_000_000  # refused before decoding (about 200 MB in memory): below Pillow's own bomb limit
+# Pillow's names; MPO is a phone camera's JPEG with a second picture in it, and reads as a JPEG
+FORMAT_TYPES = {"PNG": "image/png", "JPEG": "image/jpeg", "MPO": "image/jpeg", "GIF": "image/gif", "WEBP": "image/webp"}
 PAGES = (".html", ".htm", ".svg")  # what screenshot renders
 CHROME_PATHS = ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
                 "/Applications/Chromium.app/Contents/MacOS/Chromium",
@@ -218,23 +223,79 @@ class Context:
     read_ids: dict[str, str] = field(default_factory=dict)  # tool_use_id -> path, so clearing a read forgets it
 
 
-def image_result(caption: str, data: bytes, media_type: str) -> list[dict]:
-    """A tool result Claude sees as a picture: a line of text, then the image. Large images are shrunk first,
-    with Pillow when it is installed. An image costs about width × height / 750 input tokens."""
-    size = ""
+def _decoded(caption: str, data: bytes) -> Any:
+    """The picture in `data`, fully decoded so a damaged file is caught here and never reaches the API (where it would
+    fail every later call in the conversation); None without Pillow. Too many pixels are refused before decoding, so a
+    tiny file that claims to be huge cannot fill memory."""
     try:
         from PIL import Image
-        img = Image.open(io.BytesIO(data))
-        if max(img.size) > MAX_IMAGE_EDGE:
-            img.thumbnail((MAX_IMAGE_EDGE, MAX_IMAGE_EDGE))
-            buf = io.BytesIO()
-            img.convert("RGBA" if img.mode in ("RGBA", "LA", "P") else "RGB").save(buf, "PNG")
-            data, media_type = buf.getvalue(), "image/png"
-        size = f", {img.width}×{img.height} (about {img.width * img.height // 750:,} tokens)"
     except ImportError:
-        pass
-    except OSError as exc:  # Pillow could not read it
-        raise ToolError(f"{caption} is not an image Pillow can read: {exc}")
+        return None
+    try:
+        img = Image.open(io.BytesIO(data))
+        too_big = img.width * img.height > MAX_IMAGE_PIXELS
+        if not too_big:
+            img.load()
+    except Exception as exc:  # noqa: BLE001  (Pillow raises many kinds on a damaged or crafted file)
+        raise ToolError(f"{caption} is not an image Pillow can read: {type(exc).__name__}: {exc}")
+    if too_big:
+        raise ToolError(f"{caption} is {img.width}×{img.height}, too many pixels to open here. "
+                        "Make a smaller copy and look at that.")
+    return img
+
+
+def _eight_bit(img: Any) -> Any:
+    """A 16-bit or float picture (a depth map, a scientific image) spread over 8 bits, rather than clipped to white."""
+    img = img.convert("F")
+    low, high = img.getextrema()
+    return img.point(lambda v: (v - low) * 255 / ((high - low) or 1)).convert("L")
+
+
+def _fitted(img: Any, photo: bool) -> tuple[bytes, str, Any]:
+    """The picture encoded within MAX_IMAGE_EDGE and MAX_IMAGE_BYTES: a photo as a JPEG, anything else as a PNG with
+    its transparency. Each try is resized from the full picture, at an edge guessed from how far over the last was."""
+    from PIL import Image
+    edge = MAX_IMAGE_EDGE
+    while True:
+        scale = min(1.0, edge / max(img.size))
+        shown = img if scale == 1 else img.resize(
+            (max(1, round(img.width * scale)), max(1, round(img.height * scale))), Image.Resampling.LANCZOS)
+        buf = io.BytesIO()
+        if photo:
+            shown.convert("RGB").save(buf, "JPEG", quality=90)
+        else:
+            shown.convert("RGBA" if shown.mode in ("RGBA", "LA", "P", "PA") else "RGB").save(buf, "PNG")
+        data, current = buf.getvalue(), max(shown.size)
+        if len(data) <= MAX_IMAGE_BYTES or current <= MIN_IMAGE_EDGE:
+            return data, "image/jpeg" if photo else "image/png", shown
+        # Bytes grow with the area, so the square root of the overshoot says how far to shrink; 0.9 to land under.
+        edge = max(MIN_IMAGE_EDGE, min(current * 3 // 4, int(current * (MAX_IMAGE_BYTES / len(data)) ** 0.5 * 0.9)))
+
+
+def image_result(caption: str, data: bytes, media_type: str) -> list[dict]:
+    """A tool result Claude sees as a picture: a line of text, then the image as a viewer shows it. With Pillow
+    installed it is decoded first, a photo's EXIF orientation is applied (a phone photo is often stored on its side,
+    with a tag telling viewers to turn it), and it is re-encoded only when it must be: turned, too large, or not the
+    kind its name says. An image costs about width × height / 750 input tokens."""
+    size = ""
+    img = _decoded(caption, data)
+    if img is not None:
+        from PIL import ImageOps
+        try:
+            kind = FORMAT_TYPES.get(img.format or "")
+            changed = kind != media_type or max(img.size) > MAX_IMAGE_EDGE or len(data) > MAX_IMAGE_BYTES
+            orientation = img.getexif().get(EXIF_ORIENTATION, 1)
+            if 2 <= orientation <= 8:  # 1 is upright; other values are not orientations
+                img, changed = ImageOps.exif_transpose(img), True
+                size = (f". Its EXIF orientation tag ({orientation}) makes viewers turn or flip it; it is shown here "
+                        "as they show it. A corrected copy should apply that turn to the pixels and drop the tag")
+            if img.mode in ("I", "I;16", "I;16B", "I;16L", "F"):
+                img, changed = _eight_bit(img), True
+            if changed:
+                data, media_type, img = _fitted(img, photo=kind == "image/jpeg")
+        except Exception as exc:  # noqa: BLE001  (an odd mode Pillow cannot convert)
+            raise ToolError(f"{caption} could not be prepared to show: {type(exc).__name__}: {exc}")
+        size = f", {img.width}×{img.height} (about {img.width * img.height // 750:,} tokens)" + size
     if len(data) > MAX_IMAGE_BYTES:
         raise ToolError(f"{caption} is larger than 5 MB. Make a smaller image.")
     return [{"type": "text", "text": caption + size},

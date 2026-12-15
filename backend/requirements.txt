@@ -20,3 +20,5 @@ tokenizers>=0.20,<1  # published tokenizers (Llama, Mistral, Qwen, DeepSeek, Gem
 reportlab~=4.4  # the diet planner's downloadable meal plan and shopping list, as PDFs
 openpyxl~=3.1  # the diet planner's plan as an Excel workbook
 psycopg[binary]>=3.2,<4  # the vector database page: PostgreSQL with pgvector
+numpy>=2,<3  # the straighten skill's tests (python/skills/straighten); the sandbox has its own
+pillow>=11,<14  # pictures the assistant sees: EXIF turns, shrinking, damaged files caught (19_coding_agent.image_result)

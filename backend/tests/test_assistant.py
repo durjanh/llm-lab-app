@@ -1,6 +1,8 @@
 """The assistant page: a fake model that streams, and a fake sandbox, so nothing is paid for and no container runs."""
 from __future__ import annotations
 
+import base64
+import io
 import json
 import threading
 import time
@@ -9,6 +11,7 @@ from typing import Any, Callable
 
 import pytest
 from anthropic.types import Message
+from PIL import Image
 from fastapi.testclient import TestClient
 
 from backend.app.main import create_app
@@ -651,7 +654,7 @@ def test_uploads_are_checked_and_attached(tmp_path: Path) -> None:
     chat = new_chat(client)
     url = f"/api/assistant/chats/{chat}/files"
     r = client.post(url, headers=LAB, files=[("files", ("../../evil.csv", b"a,b\n1,2", "text/csv")),
-                                             ("files", ("pic.png", b"\x89PNG small", "image/png"))])
+                                             ("files", ("pic.png", _picture((8, 8), fmt="PNG"), "image/png"))])
     assert r.status_code == 200, r.text
     up = r.json()
     assert up[0]["name"] == "evil.csv" and (tmp_path / "generated" / "assistant" / chat / "workspace" / "inputs" / "evil.csv").exists()
@@ -1918,3 +1921,152 @@ def test_a_failed_version_copy_leaves_no_temporary_file_behind(tmp_path: Path, m
     monkeypatch.undo()
     kept = store._keep_version("a" * 32, "f1", "big.bin", source=source)
     assert (store.chat_dir("a" * 32) / kept).read_bytes() == b"x" * 1000
+
+
+def _picture(size: tuple[int, int], orientation: int | None = None, fmt: str = "JPEG") -> bytes:
+    """A small picture, optionally stored on its side with an EXIF tag telling viewers to turn it."""
+    buf = io.BytesIO()
+    exif = Image.Exif()
+    if orientation is not None:
+        exif[0x0112] = orientation
+    Image.new("RGB", size, (200, 30, 30)).save(buf, fmt, exif=exif)
+    return buf.getvalue()
+
+
+def _shown(block: dict) -> Image.Image:
+    return Image.open(io.BytesIO(base64.b64decode(block["source"]["data"])))
+
+
+def _workspace(tmp_path: Path, chat: str, files: dict[str, bytes]) -> None:
+    for rel, data in files.items():
+        path = tmp_path / "generated" / "assistant" / chat / "workspace" / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+
+
+def _results_sent(request: dict) -> dict[str, dict]:
+    return {b["tool_use_id"]: b for m in request["messages"] if isinstance(m["content"], list)
+            for b in m["content"] if b.get("type") == "tool_result"}
+
+
+def test_read_file_shows_the_model_an_image_upright_so_it_can_check_a_picture(tmp_path: Path) -> None:
+    fake = Fake([reply(use("update_plan", PLAN)),
+                 reply(use("read_file", {"path": "inputs/side.jpg"}, 1), use("read_file", {"path": "work/plain.png"}, 2),
+                       use("read_file", {"path": "work/fake.png"}, 3)),
+                 reply(text("It is upright now.")), title_reply()])
+    client, _, _ = lab(tmp_path, fake)
+    chat = new_chat(client)
+    plain = _picture((30, 30), fmt="PNG")
+    _workspace(tmp_path, chat, {"inputs/side.jpg": _picture((40, 20), orientation=6),  # stored wide, shown tall
+                                "work/plain.png": plain, "work/fake.png": b"not a picture"})
+    ev = send(client, chat, "Turn my photo the right way up")
+    sent = _results_sent(fake.requests[2])
+    caption, image = sent["toolu_read_file_1"]["content"]
+    assert "EXIF orientation tag (6)" in caption["text"] and "drop the tag" in caption["text"]
+    assert image["source"]["media_type"] == "image/jpeg" and _shown(image).size == (20, 40)  # as a viewer shows it
+    assert base64.b64decode(sent["toolu_read_file_2"]["content"][1]["source"]["data"]) == plain  # sent as it is
+    assert sent["toolu_read_file_3"]["is_error"] and "not an image" in sent["toolu_read_file_3"]["content"]
+    logged = {e["id"]: e for e in ev if e["type"] == "tool_result"}
+    assert logged["toolu_read_file_1"]["ok"] and "base64" not in logged["toolu_read_file_1"]["output"]
+    assert "read_file shows you an image" in json.dumps(fake.requests[0]["system"])
+
+
+def test_an_image_too_large_to_open_is_refused_with_what_to_do(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(G, "MAX_VIEW_BYTES", 100)
+    fake = Fake([reply(use("update_plan", PLAN)), reply(use("read_file", {"path": "work/big.png"}, 1)),
+                 reply(text("ok")), title_reply()])
+    client, _, _ = lab(tmp_path, fake)
+    chat = new_chat(client)
+    _workspace(tmp_path, chat, {"work/big.png": _picture((200, 200), fmt="PNG")})
+    ev = send(client, chat)
+    result = next(e for e in ev if e["type"] == "tool_result" and e["id"] == "toolu_read_file_1")
+    assert not result["ok"] and "Make a smaller copy in work/" in result["output"]
+
+
+def test_an_attached_phone_photo_is_shown_upright_and_shrunk_and_a_broken_one_is_named(tmp_path: Path) -> None:
+    fake = Fake([reply(text("I will straighten it.")), title_reply()])
+    client, _, _ = lab(tmp_path, fake)
+    chat = new_chat(client)
+    up = client.post(f"/api/assistant/chats/{chat}/files", headers=LAB,
+                     files=[("files", ("side.jpg", _picture((3000, 1000), orientation=8), "image/jpeg")),
+                            ("files", ("broken.png", b"\x89PNG not really", "image/png"))]).json()
+    send(client, chat, "Straighten it", attachments=[u["id"] for u in up])
+    user = fake.requests[0]["messages"][0]["content"]
+    [image] = [b for b in user if b["type"] == "image"]
+    assert _shown(image).size == (523, 1568)  # turned as a viewer shows it, then shrunk to Claude's edge
+    words = json.dumps(user)
+    assert "EXIF orientation tag (8)" in words and "inputs/broken.png is not an image" in words
+    assert "It is in inputs/ to work on with commands." in words
+
+
+def test_older_pictures_looked_at_are_left_out_a_few_at_a_time(tmp_path: Path) -> None:
+    fake = Fake([reply(use("update_plan", PLAN)),
+                 reply(*[use("read_file", {"path": f"work/v{i}.png"}, i) for i in range(1, 10)]),
+                 reply(text("Done.")), title_reply()])
+    client, _, _ = lab(tmp_path, fake)
+    chat = new_chat(client)
+    _workspace(tmp_path, chat, {f"work/v{i}.png": _picture((10 + i, 10), fmt="PNG") for i in range(1, 10)})
+    send(client, chat)
+    sent = _results_sent(fake.requests[2])
+    kinds = [[x["type"] for x in sent[f"toolu_read_file_{i}"]["content"]] for i in range(1, 10)]
+    assert kinds == [["text", "text"]] * 4 + [["text", "image"]] * 5  # nine looked at: the oldest four left out
+    assert "read it again to see it" in sent["toolu_read_file_1"]["content"][1]["text"]
+
+
+@pytest.mark.parametrize("seen, left", [(4, 4), (7, 7), (8, 4), (11, 7), (12, 4)])
+def test_pictures_are_dropped_four_at_a_time_so_the_prompt_cache_holds(seen: int, left: int) -> None:
+    history = [{"role": "user", "content": [{"type": "tool_result", "content": [{"type": "image", "source": {}}]}]}
+               for _ in range(seen)]
+    G.keep_recent_images(history)
+    assert sum(m["content"][0]["content"][0]["type"] == "image" for m in history) == left
+
+
+def test_a_model_that_cannot_see_gets_notes_where_the_pictures_were_and_they_come_back_after(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    blind = {"on": False}
+    monkeypatch.setattr(G, "is_local", lambda m: blind["on"])
+    fake = Fake([reply(use("update_plan", PLAN)), reply(use("read_file", {"path": "work/a.png"}, 1)),
+                 reply(text("ok")), title_reply(), reply(text("still ok")), reply(text("I see it"))])
+    client, _, _ = lab(tmp_path, fake)
+    chat = new_chat(client)
+    _workspace(tmp_path, chat, {"work/a.png": _picture((20, 20), fmt="PNG")})
+    up = client.post(f"/api/assistant/chats/{chat}/files", headers=LAB,
+                     files=[("files", ("photo.jpg", _picture((40, 20)), "image/jpeg"))]).json()
+    send(client, chat, "Look at these", attachments=[u["id"] for u in up])  # seen and stored on a model that can see
+    blind["on"] = True  # the person switches to a model that cannot see
+    send(client, chat, "And now?")
+    sent = json.dumps(fake.requests[4]["messages"])
+    assert '"type": "image"' not in sent and sent.count("cannot see pictures") == 2  # the photo and the tool's picture
+    blind["on"] = False  # and back again: the pictures were kept
+    send(client, chat, "Back to you")
+    assert json.dumps(fake.requests[5]["messages"]).count('"type": "image"') == 2
+
+
+
+def test_a_chat_made_before_a_skill_was_added_gets_it_at_its_next_turn(tmp_path: Path) -> None:
+    import shutil
+    fake = Fake([reply(use("update_plan", PLAN)), reply(use("read_skill", {"name": "straighten"}, 1)),
+                 reply(text("ok")), title_reply()])
+    client, _, _ = lab(tmp_path, fake)
+    chat = new_chat(client)
+    shutil.rmtree(tmp_path / "generated" / "assistant" / chat / "workspace" / "skills" / "straighten")  # an older chat
+    ev = send(client, chat, "Straighten my photo")
+    result = next(e for e in ev if e["type"] == "tool_result" and e["id"] == "toolu_read_skill_1")
+    assert result["ok"] and "# Straighten a photo" in result["output"]
+
+
+def test_the_assistant_offers_the_straighten_skill_and_copies_it_into_each_chat(tmp_path: Path) -> None:
+    from backend.app.services import assistant_store
+    assert "straighten" in assistant_store.SKILLS
+    prompt = G.system_prompt(sub=False, max_parallel=4)
+    assert "- straighten: Measures and corrects the tilt" in prompt and "read the straighten skill first" in prompt
+    assistant_store.copy_skills(tmp_path)
+    assert (tmp_path / "skills" / "straighten" / "scripts" / "straighten.py").is_file()
+
+
+def test_without_pictures_leaves_plain_text_messages_alone() -> None:
+    messages = [{"role": "user", "content": "just words"},
+                {"role": "user", "content": [{"type": "image", "source": {}}, {"type": "text", "text": "hi"}]}]
+    G.without_pictures(messages, "local-qwen")
+    assert messages[0]["content"] == "just words"
+    assert messages[1]["content"][0]["text"].startswith("[A picture was here. local-qwen cannot see pictures")

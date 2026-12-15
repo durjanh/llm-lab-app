@@ -16,11 +16,28 @@ log = logging.getLogger("llm_lab")
 MARGIN = 1.1  # the estimate is padded by this
 CHARS_PER_TOKEN = 4
 CHARS_PER_OUTPUT_TOKEN = 3  # replies cut off part-way are estimated cautiously: never short of what was used
+IMAGE_TOKENS = 3_300  # the most one picture costs: Claude shrinks it to 1568 px, about width × height / 750
+
+
+def without_images(value: Any) -> tuple[Any, int]:
+    """`value` with each base64 picture's data left out, and how many pictures there were."""
+    if isinstance(value, dict):
+        if value.get("type") == "image" and (value.get("source") or {}).get("type") == "base64":
+            return {"type": "image"}, 1
+        pairs = [(k, *without_images(v)) for k, v in value.items()]
+        return {k: v for k, v, _ in pairs}, sum(n for _, _, n in pairs)
+    if isinstance(value, (list, tuple)):
+        parts = [without_images(v) for v in value]
+        return [v for v, _ in parts], sum(n for _, n in parts)
+    return value, 0
 
 
 def estimate_tokens(*parts: Any) -> int:
-    """Characters over four, plus a ten per cent margin. Offline: it works when the API is the thing that is failing."""
-    return math.ceil(len(json.dumps(parts, ensure_ascii=False, default=str)) / CHARS_PER_TOKEN * MARGIN)
+    """Characters over four, plus a ten per cent margin, and a picture at IMAGE_TOKENS: its base64 text is no guide to
+    what it costs (a 1 MB picture would read as 300,000 tokens). Offline: it works when the API is the thing failing."""
+    text, images = without_images(parts)
+    return math.ceil(len(json.dumps(text, ensure_ascii=False, default=str)) / CHARS_PER_TOKEN * MARGIN) \
+        + images * IMAGE_TOKENS
 
 
 def partial_usage(params: dict[str, Any], chars: int, reported_input: int = 0) -> SimpleNamespace:
