@@ -1,5 +1,5 @@
 """Loads the lab's sample documents into the vector database without the web server: the sets the /vector-db page's
-sample buttons load (handbook, medassist, restricted) and the /graphrag sample corpus.
+sample buttons load (handbook, medassist, restricted, tickets) and the /graphrag sample corpus.
 
 Run it through ./tools/vector-samples.sh, which starts PostgreSQL and the embedding model first. It is safe to run
 again: adding a document replaces the one with the same name in its collection, so a set loaded twice is there once.
@@ -17,7 +17,6 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from backend.app import cli  # noqa: E402
-from backend.app.gateways.pgvector import PgVector  # noqa: E402
 from backend.app.services.graphrag import load_sample as load_graphrag_sample  # noqa: E402
 from backend.app.services.vectordb import VectorDbService, samples  # noqa: E402
 from backend.app.settings import Settings  # noqa: E402
@@ -26,10 +25,6 @@ GRAPHRAG = "graphrag"
 SETS = (*samples(), GRAPHRAG)
 
 
-def service(settings: Settings) -> VectorDbService:
-    """The vector database page's service, without a model client: loading and listing never call one."""
-    embedder = cli.local_embedder(settings)
-    return VectorDbService(PgVector(settings.pgvector_url), embedder, None, None)  # type: ignore[arg-type]
 
 
 def load(svc: VectorDbService, key: str) -> dict[str, Any]:
@@ -51,7 +46,7 @@ def main(argv: list[str] | None = None, svc: VectorDbService | None = None) -> i
         parser.error(f"no sample set {', '.join(unknown)}; choose from {', '.join(SETS)}")
 
     def command() -> int:
-        s = svc or service(Settings.from_env())
+        s = svc or cli.vector_service(Settings.from_env())
         if not (s.embedder.model or "").strip():
             print("No embedding model is set: run ./tools/local-model.sh --embed and set LLM_LAB_LOCAL_EMBED_MODEL in "
                   ".env.", file=sys.stderr)

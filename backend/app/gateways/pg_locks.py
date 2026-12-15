@@ -4,6 +4,8 @@ accident. A transaction lock ends with its transaction; a session lock lasts unt
 closes, so a process that dies lets go of it."""
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 PREFIX = "llm-lab"
@@ -26,3 +28,15 @@ def try_lock(conn: Any, *parts: str) -> bool:
 
 def unlock(conn: Any, *parts: str) -> None:
     conn.execute("SELECT pg_advisory_unlock(hashtext(%s))", (key(*parts),))
+
+
+@contextmanager
+def held(conn: Any, *parts: str) -> Iterator[bool]:
+    """The session lock if it is free, without waiting: yields whether it was taken, and lets go of it at the end
+    if so. `with held(conn, ...) as got: if not got: return busy` is the whole pattern."""
+    got = try_lock(conn, *parts)
+    try:
+        yield got
+    finally:
+        if got:
+            unlock(conn, *parts)

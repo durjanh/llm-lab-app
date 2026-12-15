@@ -54,6 +54,7 @@ if [ "$DATA" = 1 ]; then
   step "Shop schema" .venv/bin/python tools/shop_data.py setup
   step "Shop data (20,000 products, only if the shop is empty)" .venv/bin/python tools/shop_data.py generate 20000 --if-empty
   step "Sample documents for /vector-db and /graphrag" .venv/bin/python tools/vector_samples.py load
+  step "Half-precision vector indexes for the /vector-db index lab" .venv/bin/python tools/vector_index.py build
 fi
 
 # What .env still needs for the pieces above. Only whether a line is there is checked; no value is read out.

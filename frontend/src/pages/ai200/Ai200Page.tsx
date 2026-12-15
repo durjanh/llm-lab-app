@@ -92,17 +92,22 @@ const DATA_SERVICES: Task[] = [
     G3,
     'Optimize query performance and Request Units (RUs) consumption by using indexing policies and consistency levels',
     'product',
-    [['Data integration: choosing a store', `${DATA}#stores`]],
+    [
+      ['Vector database: Cosmos DB vector indexes and their request units', `${VEC}#diskann`],
+      ['Data integration: choosing a store', `${DATA}#stores`],
+    ],
+    'Vector indexes are explained; ordinary indexing policies and consistency levels are practised in Azure.',
   ),
   t(
     G3,
     'Store and retrieve embeddings and execute vector similarity search for semantic retrieval',
-    'product',
+    'explained',
     [
-      ['Vector database', VEC],
+      ['Vector database: Cosmos DB’s vector policy, indexes and VectorDistance', `${VEC}#diskann`],
+      ['Vector database: the same search, run on pgvector', VEC],
       ['Embeddings and RAG', '/embeddings'],
     ],
-    'The same search runs here on pgvector; Cosmos DB’s vector index is practised in Azure.',
+    'Explained with Cosmos DB’s own policy and query; the search itself runs here on pgvector.',
   ),
   t(
     G3,
@@ -134,10 +139,14 @@ const DATA_SERVICES: Task[] = [
     G4,
     'Implement indexing strategies, including optimizing query latency and reducing pgvector compute overhead',
     'run',
-    [['Vector database: the HNSW index in the query plan', VEC]],
+    [
+      ['Vector database: the HNSW index in the query plan', VEC],
+      ['Vector database: HNSW, IVFFlat or DiskANN', `${VEC}#diskann`],
+    ],
+    'HNSW runs here; IVFFlat and DiskANN (pg_diskann, Azure only) are explained.',
   ),
   t(G4, 'Configure compute, memory, and storage resources to support vector workloads', 'product', [
-    ['Vector database', VEC],
+    ['Vector database: index sizes, memory and maintenance_work_mem', `${VEC}#diskann`],
   ]),
   t(
     G4,

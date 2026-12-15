@@ -12,6 +12,14 @@ export const n0 = (x: number) => Math.round(x).toLocaleString('en-GB');
 export const pct = (x: number | null | undefined): string => (x == null ? '—' : `${Math.round(x * 100)}%`);
 
 /** Dollars: four decimal places under ten cents, where single calls land, two above. */
+/** A size in bytes, in the largest unit that fits: "5 KB", "3.0 MB", "2.0 GB". */
+export const fileSize = (bytes: number) =>
+  bytes >= 2 ** 30
+    ? `${(bytes / 2 ** 30).toFixed(1)} GB`
+    : bytes >= 2 ** 20
+      ? `${(bytes / 2 ** 20).toFixed(1)} MB`
+      : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+
 export const usd = (v: number) => `$${v < 0.1 ? v.toFixed(4) : v.toFixed(2)}`;
 
 /** Text made safe to put inside HTML or XML: the three characters that would start or break markup are escaped. */

@@ -2,9 +2,9 @@
 PostgreSQL with pgvector, and searched three ways (by meaning, by words, and both fused). A model can then answer a
 question from the chunks found, citing them by number.
 
-Each document carries metadata: an access group (who may read it) and tags (to filter by). Searches and answers run
-as a chosen reader, and PostgreSQL's row-level security hides what that reader may not see, so a restricted chunk can
-never reach the model's prompt for them.
+Each document carries metadata: an access group (who may read it), tags, a region, a date and free-form key-value
+metadata, each with an index to filter by. Searches and answers run as a chosen reader, and PostgreSQL's row-level
+security hides what that reader may not see, so a restricted chunk can never reach the model's prompt for them.
 
 Code does the retrieval and checks the citations; the model only writes the answer from what it was given.
 """
@@ -12,12 +12,13 @@ from __future__ import annotations
 
 import re
 import time
+from datetime import date
 from typing import Any
 
 from ..core.errors import ApiError, to_api_error
 from ..gateways.claude import ClaudeGateway
 from ..gateways.local_embeddings import LocalEmbedder, LocalEmbeddingsUnavailable
-from ..gateways.pgvector import VectorDbUnavailable, VectorStore, create_sql
+from ..gateways.pgvector import Filters, Labels, VectorDbUnavailable, VectorStore, create_sql
 from ..shared import DEFAULT_MODEL, HANDBOOK, ROOT, text_of
 from .spend import SpendTracker
 
@@ -25,6 +26,7 @@ CHUNK_CHARS = 700  # about 150 words: small enough to be about one thing, big en
 MAX_DOCUMENT_CHARS = 200_000
 HEADING = re.compile(r"^#{1,6}\s+\S")
 ACCESS = ["everyone", "hr", "managers"]  # who may read a document
+REGIONS = ["UK", "EU", "US"]  # the regions a document can belong to, to filter by
 READERS: dict[str, list[str]] = {  # the people a search can run as, and the groups each belongs to
     "Sam (staff)": ["everyone"],
     "Priya (HR)": ["everyone", "hr"],
@@ -52,8 +54,48 @@ Relocation support up to £8,000 per person. Redundancy pay at twice the statuto
 }
 
 
+def _ticket(ref: str, title: str, body: str, region: str, opened: str, product: str, priority: str,
+            channel: str) -> tuple[str, str, Labels]:
+    return (f"{ref} {title}", f"# {ref}: {title}\n\n{body}",
+            Labels(region=region, published=date.fromisoformat(opened),
+                   metadata={"product": product, "priority": priority, "channel": channel}))
+
+
+# Invented support tickets for an invented company, each with a region, the day it was opened and metadata: what the
+# filters and their indexes (a B-tree on region and date, GIN on the metadata) are for.
+TICKETS = [
+    _ticket("T-1001", "Invoice shows the wrong VAT rate", "A customer's March invoice charged 20% VAT on a zero-rated "
+            "item. They need a corrected invoice before their year end.", "UK", "2026-03-02", "Billing", "high",
+            "email"),
+    _ticket("T-1002", "Card payment declined twice", "The renewal payment failed twice with the same card, which the "
+            "bank says is fine. The account is now in its grace period.", "EU", "2026-03-05", "Billing", "high",
+            "phone"),
+    _ticket("T-1003", "Asked for a refund after cancelling", "The customer cancelled within the cooling-off period and "
+            "wants the annual fee back.", "US", "2026-03-11", "Billing", "normal", "chat"),
+    _ticket("T-1004", "Cannot sign in after a password reset", "The reset email arrived and the new password was set, "
+            "but signing in still says the password is wrong.", "UK", "2026-03-14", "Accounts", "high", "chat"),
+    _ticket("T-1005", "Two-factor codes never arrive", "Text messages with the sign-in code do not arrive on a "
+            "French mobile number.", "EU", "2026-04-01", "Accounts", "high", "email"),
+    _ticket("T-1006", "Wants to change the account owner", "The person who set up the account has left; the company "
+            "wants a colleague to become the owner.", "US", "2026-04-03", "Accounts", "low", "email"),
+    _ticket("T-1007", "Label printer jams on every third label", "The warehouse label printer feeds two labels and "
+            "jams on the third since the last firmware update.", "UK", "2026-04-09", "Devices", "normal", "phone"),
+    _ticket("T-1008", "Scanner will not pair with the tablet", "The handheld scanner shows as found but pairing fails "
+            "with a timeout.", "EU", "2026-04-15", "Devices", "normal", "chat"),
+    _ticket("T-1009", "Delivery estimate is a week out", "The delivery date shown at checkout moved from two days to "
+            "nine days with no explanation.", "US", "2026-04-22", "Orders", "normal", "chat"),
+    _ticket("T-1010", "Parcel marked delivered but not received", "Tracking says delivered at 10:14 to the front door; "
+            "nothing arrived and the neighbours have nothing.", "UK", "2026-05-03", "Orders", "high", "phone"),
+    _ticket("T-1011", "Order arrived with a missing item", "Two of the three items arrived; the packing slip lists "
+            "all three.", "EU", "2026-05-06", "Orders", "normal", "email"),
+    _ticket("T-1012", "Export to spreadsheet times out", "Exporting a year of orders to a spreadsheet stops after a "
+            "minute with a gateway timeout.", "US", "2026-05-12", "Reports", "low", "email"),
+]
+
+
 def samples() -> dict[str, dict[str, Any]]:
-    """Sets of example documents, by key: the lab's invented handbook, and MedAssist's invented practice documents."""
+    """Sets of example documents, by key: the lab's invented handbook, restricted HR and board documents, MedAssist's
+    invented practice documents and invented support tickets. A set's "labels" give a document its metadata."""
     medassist = ROOT / "examples" / "medassist" / "knowledge"
     return {
         "handbook": {"collection": "handbook", "title": "Northwind employee handbook",
@@ -62,7 +104,11 @@ def samples() -> dict[str, dict[str, Any]]:
                       "documents": {p.stem: p.read_text() for p in sorted(medassist.glob("*.md"))}},
         "restricted": {"collection": "handbook", "title": "Restricted HR and board documents",
                        "documents": {name: text for name, (text, _, _) in RESTRICTED.items()},
-                       "access": {name: (access, tags) for name, (_, access, tags) in RESTRICTED.items()}},
+                       "labels": {name: Labels(access=access, tags=tuple(tags))
+                                  for name, (_, access, tags) in RESTRICTED.items()}},
+        "tickets": {"collection": "tickets", "title": "Support tickets (regions, dates and metadata)",
+                    "documents": {name: text for name, text, _ in TICKETS},
+                    "labels": {name: labels for name, _, labels in TICKETS}},
     }
 
 
@@ -159,7 +205,7 @@ class VectorDbService:
     def status(self) -> dict[str, Any]:
         embedder = self.embedder.status()
         out: dict[str, Any] = {"embedder": embedder, "database": self.store.status(), "chunk_chars": CHUNK_CHARS,
-                               "readers": READERS, "access": ACCESS,
+                               "readers": READERS, "access": ACCESS, "regions": REGIONS,
                                "samples": {k: {"title": v["title"], "collection": v["collection"],
                                                "documents": len(v["documents"])} for k, v in samples().items()}}
         ready = embedder.get("has_model") and out["database"].get("running")
@@ -172,10 +218,11 @@ class VectorDbService:
                 out["database"]["error"] = exc.message
         return out
 
-    def add(self, collection: str, source: str, text: str, access: str = "everyone",
-            tags: list[str] | None = None) -> dict[str, Any]:
-        if access not in ACCESS:
+    def add(self, collection: str, source: str, text: str, labels: Labels = Labels()) -> dict[str, Any]:
+        if labels.access not in ACCESS:
             raise ApiError(400, "invalid_request", f"Access must be one of: {', '.join(ACCESS)}.")
+        if labels.region is not None and labels.region not in REGIONS:
+            raise ApiError(400, "invalid_request", f"Region must be one of: {', '.join(REGIONS)}.")
         if len(text) > MAX_DOCUMENT_CHARS:
             raise ApiError(400, "invalid_request", f"A document can be up to {MAX_DOCUMENT_CHARS:,} characters.")
         chunks = chunk(text)
@@ -183,10 +230,10 @@ class VectorDbService:
             raise ApiError(400, "invalid_request", "The document has no text.")
         vectors, embed_ms = self._embed(chunks, "document")
         started = time.perf_counter()
-        self._db(self.store.add, self.embedder.model, len(vectors[0]), collection, source, chunks, vectors, access,
-                 tags or [])
+        self._db(self.store.add, self.embedder.model, len(vectors[0]), collection, source, chunks, vectors, labels)
         return {"source": source, "collection": collection, "chunks": len(chunks), "dims": len(vectors[0]),
-                "access": access, "tags": tags or [],
+                "access": labels.access, "tags": list(labels.tags), "region": labels.region,
+                "published": labels.published.isoformat() if labels.published else None, "metadata": dict(labels.metadata),
                 "embed_ms": embed_ms, "store_ms": round((time.perf_counter() - started) * 1000, 1),
                 "preview": [{"chunk": i, "content": c, "head": [round(x, 4) for x in v[:6]]}
                             for i, (c, v) in enumerate(zip(chunks[:3], vectors[:3]))]}
@@ -195,8 +242,8 @@ class VectorDbService:
         sample = samples().get(key)
         if not sample:
             raise ApiError(404, "not_found", "No such sample set.")
-        meta = sample.get("access", {})
-        added = [self.add(sample["collection"], name, text, *meta.get(name, ("everyone", [])))
+        labels = sample.get("labels", {})
+        added = [self.add(sample["collection"], name, text, labels.get(name, Labels()))
                  for name, text in sample["documents"].items()]
         return {"collection": sample["collection"], "documents": len(added), "chunks": sum(a["chunks"] for a in added),
                 "embed_ms": round(sum(a["embed_ms"] for a in added), 1)}
@@ -204,6 +251,14 @@ class VectorDbService:
     def remove(self, collection: str, source: str | None) -> dict[str, Any]:
         rows = self._db(self.store.remove, self.embedder.model, self._dimensions(), collection, source)
         return {"deleted": rows}
+
+    @staticmethod
+    def _check(filters: Filters) -> None:
+        """Filters a search can run with: a known region, and a date range that is not back to front."""
+        if filters.region is not None and filters.region not in REGIONS:
+            raise ApiError(400, "invalid_request", f"Region must be one of: {', '.join(REGIONS)}.")
+        if filters.since and filters.until and filters.since > filters.until:
+            raise ApiError(400, "invalid_request", "The start date is after the end date.")
 
     @staticmethod
     def groups_of(reader: str | None) -> list[str] | None:
@@ -215,17 +270,35 @@ class VectorDbService:
         return READERS[reader]
 
     def search(self, collection: str, query: str, k: int, reader: str | None = None,
-               tags: list[str] | None = None) -> dict[str, Any]:
+               filters: Filters = Filters()) -> dict[str, Any]:
         groups = self.groups_of(reader)
+        self._check(filters)
         [vector], embed_ms = self._embed([query], "query")
         found = self._db(self.store.search, self.embedder.model, len(vector), collection, query, vector, k, groups,
-                         tags or None)
+                         filters)
         return {**found, "embed_ms": embed_ms, "dims": len(vector), "model": self.embedder.model,
                 "query_head": [round(x, 4) for x in vector[:6]], "reader": reader, "groups": groups}
 
+    def plan_before(self, collection: str, query: str, k: int, filters: Filters = Filters()) -> dict[str, Any]:
+        """The search by meaning's plan with no HNSW index, for comparing with the plan that uses it."""
+        self._check(filters)
+        [vector], _ = self._embed([query], "query")
+        plan = self._db(self.store.plan_before, self.embedder.model, len(vector), collection, vector, k, filters)
+        return {"plan": plan}
+
+    def index_lab(self, collection: str, k: int) -> dict[str, Any]:
+        """Recall at each ef_search for the full and half-precision HNSW indexes, and how often the exact answers at
+        the two precisions agree, measured on the collection's own chunks as questions."""
+        return self._db(self.store.index_lab, self.embedder.model, self._dimensions(), collection, k)
+
+    def half_index(self, build: bool) -> dict[str, Any]:
+        """Builds (or drops) the half-precision HNSW index beside the full one."""
+        dims = self._dimensions()
+        return self._db(self.store.build_half_index if build else self.store.drop_half_index, dims)
+
     def answer(self, collection: str, query: str, k: int, model: str | None, reader: str | None = None,
-               tags: list[str] | None = None) -> dict[str, Any]:
-        found = self.search(collection, query, k, reader, tags)
+               filters: Filters = Filters()) -> dict[str, Any]:
+        found = self.search(collection, query, k, reader, filters)
         passages = found["hybrid"]["rows"]
         if not passages:
             return {"answer": "Nothing in this collection matched the question, so there is nothing to answer from.",

@@ -37,6 +37,9 @@ const current = (section: HTMLElement) =>
     .getAllByRole('button')
     .find((b) => b.getAttribute('aria-current') === 'true')?.textContent ?? '';
 
+// The search loads every script in one bundle; under coverage's instrumentation that can take several seconds.
+const SEARCH_LOAD_MS = 15000;
+
 describe('AgentFrameworksPage', () => {
   it('starts on LangGraph: the examples down the left by level, the first one’s code and result beside them', async () => {
     show();
@@ -88,19 +91,23 @@ describe('AgentFrameworksPage', () => {
     expect(await screen.findByRole('button', { name: 'Copied' })).toBeTruthy();
   });
 
-  it('searches the code and opens the example a result points at', async () => {
-    show();
-    fireEvent.change(screen.getByLabelText(/Search every example/), { target: { value: 'SQLiteSession' } });
-    const results = await screen.findByRole('region', { name: 'Search results' }, { timeout: 3000 });
-    const hit = await within(results).findByRole('button', { name: /OpenAI Agents SDK · 07 Memory across turns/ });
-    expect(within(hit).getByText(/SQLiteSession/)).toBeTruthy();
-    fireEvent.click(hit);
-    expect(current(screen.getByRole('region', { name: 'OpenAI Agents SDK' }))).toMatch(/07 Memory across turns/);
-    fireEvent.change(screen.getByLabelText(/Search every example/), { target: { value: 'zzqqxx nothing' } });
-    expect(await screen.findByText('No example matches every word.', {}, { timeout: 3000 })).toBeTruthy();
-    fireEvent.change(screen.getByLabelText(/Search every example/), { target: { value: 'a' } });
-    await waitFor(() => expect(screen.queryByRole('region', { name: 'Search results' })).toBeNull());
-  });
+  it(
+    'searches the code and opens the example a result points at',
+    async () => {
+      show();
+      fireEvent.change(screen.getByLabelText(/Search every example/), { target: { value: 'SQLiteSession' } });
+      const results = await screen.findByRole('region', { name: 'Search results' }, { timeout: SEARCH_LOAD_MS });
+      const hit = await within(results).findByRole('button', { name: /OpenAI Agents SDK · 07 Memory across turns/ });
+      expect(within(hit).getByText(/SQLiteSession/)).toBeTruthy();
+      fireEvent.click(hit);
+      expect(current(screen.getByRole('region', { name: 'OpenAI Agents SDK' }))).toMatch(/07 Memory across turns/);
+      fireEvent.change(screen.getByLabelText(/Search every example/), { target: { value: 'zzqqxx nothing' } });
+      expect(await screen.findByText('No example matches every word.', {}, { timeout: SEARCH_LOAD_MS })).toBeTruthy();
+      fireEvent.change(screen.getByLabelText(/Search every example/), { target: { value: 'a' } });
+      await waitFor(() => expect(screen.queryByRole('region', { name: 'Search results' })).toBeNull());
+    },
+    2 * SEARCH_LOAD_MS,
+  );
 
   it('opens the framework and example a link names', () => {
     show();
@@ -334,7 +341,7 @@ describe('AgentFrameworksPage', () => {
   it('closes the search results once one is picked', async () => {
     show();
     fireEvent.change(screen.getByLabelText(/Search every example/), { target: { value: 'SQLiteSession' } });
-    const results = await screen.findByRole('region', { name: 'Search results' }, { timeout: 3000 });
+    const results = await screen.findByRole('region', { name: 'Search results' }, { timeout: SEARCH_LOAD_MS });
     fireEvent.click(within(results).getAllByRole('button')[0]);
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Search results' })).toBeNull());
     expect((screen.getByLabelText(/Search every example/) as HTMLInputElement).value).toBe('');

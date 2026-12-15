@@ -259,3 +259,149 @@
 .page-vector-db .vd-rls.some {
   border-color: #f59e0b;
 }
+
+.page-vector-db .vd-indexes {
+  margin-top: 28px;
+}
+.page-vector-db .vd-index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+.page-vector-db .vd-index-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: var(--surface);
+  min-width: 0;
+}
+.page-vector-db .vd-index-card h3 {
+  margin-top: 0;
+}
+.page-vector-db .vd-index-card ul {
+  padding-left: 18px;
+}
+@media (max-width: 760px) {
+  .page-vector-db .vd-index-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Filters, the plans watched changing, and memory sized to the index. */
+.page-vector-db .vd-filters {
+  align-items: center;
+  margin-top: 6px;
+}
+.page-vector-db .vd-filters label {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.page-vector-db .vd-meta-input {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.page-vector-db .vd-chip {
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--ink2);
+}
+.page-vector-db .vd-plan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 12px;
+}
+.page-vector-db .vd-plan {
+  min-width: 0;
+}
+.page-vector-db .vd-plan p {
+  margin: 2px 0 6px;
+}
+.page-vector-db .vd-memory {
+  margin-top: 28px;
+}
+.page-vector-db .vd-memory-bar {
+  position: relative;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--surface2);
+  overflow: hidden;
+}
+.page-vector-db .vd-memory-bar > div {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: color-mix(in srgb, var(--brand) 35%, transparent);
+}
+.page-vector-db .vd-memory-bar > span {
+  position: relative;
+  padding: 0 8px;
+  line-height: 24px;
+}
+.page-vector-db .vd-memory-indexes {
+  columns: 2 240px;
+  padding-left: 18px;
+}
+@media (max-width: 760px) {
+  .page-vector-db .vd-plan-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.page-vector-db .vd-anim {
+  margin-top: 28px;
+}
+.page-vector-db .vd-anim-controls {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.page-vector-db .vd-anim-stage {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  margin-top: 10px;
+}
+.page-vector-db .vd-anim-stage canvas {
+  display: block;
+  width: 100%;
+}
+.page-vector-db .vd-anim-caption {
+  min-height: 3em;
+}
+
+.page-vector-db .vd-lab {
+  margin-top: 28px;
+}
+.page-vector-db .vd-recall td {
+  vertical-align: middle;
+}
+.page-vector-db .vd-recall-bar {
+  position: relative;
+  height: 20px;
+  min-width: 140px;
+  border-radius: 5px;
+  background: var(--surface2);
+  overflow: hidden;
+}
+.page-vector-db .vd-recall-bar > div {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: color-mix(in srgb, var(--brand) 45%, transparent);
+  transition: width 0.9s ease-out;
+}
+.page-vector-db .vd-recall-bar.half > div {
+  background: color-mix(in srgb, var(--good, #16a34a) 45%, transparent);
+}
+.page-vector-db .vd-recall-bar > span {
+  position: relative;
+  padding: 0 8px;
+  font-size: 12px;
+  line-height: 20px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-vector-db .vd-recall-bar > div {
+    transition: none;
+  }
+}

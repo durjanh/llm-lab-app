@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { modelName } from '@/lib/models';
 import { statusService } from '@/services/statusService';
 import {
+  type VectorFilters,
   vectorDbService,
   type VectorAdded,
   type VectorAnswer,
@@ -11,23 +12,17 @@ import {
   type VectorSearchResult,
 } from '@/services/vectorDbService';
 import './vector-db.css';
+import { IndexAnimation } from './IndexAnimation';
+import { VectorIndexes } from './indexes';
+import { badRange, badTags, buildFilters, parseMetadata, tagList } from './filters';
+import { IndexLab } from './lab';
+import { IndexMemory } from './memory';
+import { Plans } from './plans';
 import { errorText, usd } from '@/lib/format';
 
 const kb = (bytes: number) => `${Math.round(bytes / 1024).toLocaleString('en-GB')} KB`;
 const NAME = /^[\w .,()'&-]{1,80}$/;
 const TRUSTED = 'The server (sees everything)';
-/** Comma-separated tags, as the API wants them: lower case, letters, digits and hyphens. */
-const tagList = (raw: string) =>
-  raw
-    .split(',')
-    .map((t) =>
-      t
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9-]+/g, '-'),
-    )
-    .filter(Boolean)
-    .slice(0, 8);
 const readerOrNull = (r: string) => (r === TRUSTED ? null : r);
 
 const LISTS = [
@@ -87,6 +82,14 @@ function Results({
                 {r.source} · chunk {r.chunk}
               </span>
               {r.access && r.access !== 'everyone' && <span className={`vd-access a-${r.access}`}>{r.access}</span>}
+              {(r.region || r.published) && (
+                <span className="small muted">{[r.region, r.published].filter(Boolean).join(' · ')}</span>
+              )}
+              {Object.entries(r.metadata ?? {}).map(([key, value]) => (
+                <span key={key} className="vd-chip small">
+                  {key}: {value}
+                </span>
+              ))}
               {list.key === 'hybrid' && (
                 <span className="small muted">
                   meaning {r.semantic_place ? `#${r.semantic_place}` : '–'}, words{' '}
@@ -136,7 +139,6 @@ export default function VectorDbPage() {
   const [added, setAdded] = useState<VectorAdded | null>(null);
   const [query, setQuery] = useState('How many days of holiday do I get?');
   const [k, setK] = useState(5);
-  const [found, setFound] = useState<VectorSearchResult | null>(null);
   const [hover, setHover] = useState<number | null>(null);
   const [models, setModels] = useState<string[]>([]);
   const [model, setModel] = useState('');
@@ -146,6 +148,21 @@ export default function VectorDbPage() {
   const [docTags, setDocTags] = useState('');
   const [reader, setReader] = useState<string>('Sam (staff)');
   const [filterTags, setFilterTags] = useState('');
+  const [region, setRegion] = useState('');
+  const [since, setSince] = useState('');
+  const [until, setUntil] = useState('');
+  const [metaText, setMetaText] = useState('');
+  const meta = useMemo(() => parseMetadata(metaText), [metaText]);
+  const filters = buildFilters({ tags: filterTags, region, since, until, metadata: meta.metadata });
+  const filterProblem = meta.bad ?? badTags(filterTags) ?? badRange(since, until);
+  // The results shown, what they were searched with (so the answer and the plan without the index are for that
+  // search, whatever the inputs say now), and a number per search, so each gets a fresh plans panel.
+  const [last, setLast] = useState<{
+    found: VectorSearchResult;
+    asked: { collection: string; query: string; k: number; reader: string | null; filters: VectorFilters };
+    id: number;
+  } | null>(null);
+  const found = last?.found ?? null;
 
   const refresh = useCallback(async () => {
     try {
@@ -218,14 +235,27 @@ export default function VectorDbPage() {
   async function search() {
     setAnswer(null);
     const r = await work('Searching…', () =>
-      vectorDbService.search(collection, query.trim(), k, readerOrNull(reader), tagList(filterTags)),
+      vectorDbService.search(collection, query.trim(), k, readerOrNull(reader), filters),
     );
-    if (r) setFound(r);
+    if (r) {
+      setLast((prev) => ({
+        found: r,
+        asked: { collection, query: query.trim(), k, reader: readerOrNull(reader), filters },
+        id: (prev?.id ?? 0) + 1,
+      }));
+    }
   }
 
   async function ask() {
     const r = await work(`Asking ${modelName(model)}…`, () =>
-      vectorDbService.answer(collection, query.trim(), k, model, readerOrNull(reader), tagList(filterTags)),
+      vectorDbService.answer(
+        last!.asked.collection,
+        last!.asked.query,
+        last!.asked.k,
+        model,
+        last!.asked.reader,
+        last!.asked.filters,
+      ),
     );
     if (r) {
       setAnswer(r);
@@ -499,10 +529,34 @@ export default function VectorDbPage() {
               </option>
             ))}
           </select>
-          <button className="btn primary" disabled={!ready || !!busy || !query.trim()}>
+          <button className="btn primary" disabled={!ready || !!busy || !query.trim() || !!filterProblem}>
             Search
           </button>
         </form>
+        <div className="vd-row vd-filters small">
+          <span className="muted">Filters:</span>
+          <select value={region} onChange={(e) => setRegion(e.target.value)} aria-label="Region">
+            <option value="">any region</option>
+            {(status?.regions ?? []).map((r) => (
+              <option key={r}>{r}</option>
+            ))}
+          </select>
+          <label>
+            from <input type="date" value={since} onChange={(e) => setSince(e.target.value)} aria-label="From" />
+          </label>
+          <label>
+            to <input type="date" value={until} onChange={(e) => setUntil(e.target.value)} aria-label="To" />
+          </label>
+          <input
+            className="vd-meta-input"
+            value={metaText}
+            onChange={(e) => setMetaText(e.target.value)}
+            placeholder="metadata: priority=high, product=Billing"
+            aria-label="Metadata"
+            title="Only chunks whose metadata contains all of these (jsonb @>)"
+          />
+          {filterProblem && <span className="vd-bad">{filterProblem}</span>}
+        </div>
         <p className="small muted">
           Try a question that uses different words from the text (“time off a year” against “annual leave”), then one
           that names an exact term. By meaning finds the first; by words finds the second; fused tends to find both.
@@ -545,17 +599,18 @@ export default function VectorDbPage() {
                 pasted into the SQL.
               </p>
             </details>
-            <details className="vd-sql">
-              <summary>How PostgreSQL ran the search by meaning (EXPLAIN)</summary>
-              <pre>{found.plan}</pre>
-              <p className="small muted">
-                With a few hundred chunks, Postgres usually finds the collection’s rows by the ordinary index and sorts
-                them by distance: exact, and quick enough. With many thousands, the plan switches to{' '}
-                <span className="mono">Index Scan using chunks_{found.dims}_embedding</span>, the HNSW graph, which
-                looks at a small part of the table and is approximate: it can miss a close match now and then in
-                exchange for speed.
-              </p>
-            </details>
+            <Plans
+              key={last!.id}
+              found={found}
+              before={() =>
+                vectorDbService.planBefore(
+                  last!.asked.collection,
+                  last!.asked.query,
+                  last!.asked.k,
+                  last!.asked.filters,
+                )
+              }
+            />
           </>
         )}
       </section>
@@ -626,8 +681,10 @@ export default function VectorDbPage() {
           which is why searches never run as one. A graph or a cache built from restricted chunks needs the same care.
         </li>
         <li>
-          <b>The indexes.</b> HNSW (a graph of near neighbours) answers “closest vectors” without reading every row. GIN
-          answers “rows with these words”. An ordinary index narrows to a collection.
+          <b>The indexes, for the whole query.</b> HNSW (a graph of near neighbours) ranks by distance without reading
+          every row. A B-tree on region and date serves those filters; GIN serves the tags, the words and the jsonb
+          metadata (<span className="mono">metadata @&gt; {'{"priority": "high"}'}</span>). An ordinary index narrows to
+          a collection. Load the support tickets sample and filter it to watch each one in the plans.
         </li>
         <li>
           <b>Why fuse.</b> Meaning catches paraphrases but can miss an exact code, name or number; words catch those but
@@ -641,6 +698,12 @@ export default function VectorDbPage() {
           there.
         </li>
       </ul>
+      <IndexAnimation />
+      <VectorIndexes />
+      {db?.running && <IndexMemory database={db} />}
+      {ready && status?.dims && (
+        <IndexLab collections={collections} initial={collection} dims={status.dims} onChanged={() => void refresh()} />
+      )}
       {status?.create_sql && (
         <details className="vd-sql">
           <summary>The table and its indexes</summary>

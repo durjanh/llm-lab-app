@@ -68,6 +68,6 @@ describe('the MCP page', () => {
     render(<McpPage />);
     const ask = await screen.findByRole('button', { name: /Ask/ });
     await act(async () => fireEvent.click(ask));
-    expect(screen.getByText('no API key')).toBeTruthy();
+    expect(await screen.findByText('no API key')).toBeTruthy(); // waits: under load the error can land a moment later
   });
 });
