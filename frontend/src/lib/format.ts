@@ -20,6 +20,14 @@ export const fileSize = (bytes: number) =>
       ? `${(bytes / 2 ** 20).toFixed(1)} MB`
       : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
+/** A size in decimal units, as model and memory sizes are usually quoted: "328 KB", "4.2 MB", "288 MB", "42.9 GB". */
+export const bytesSI = (bytes: number) =>
+  bytes >= 999.5e6 // what would round up to "1000 MB"
+    ? `${(bytes / 1e9).toFixed(1)} GB`
+    : bytes >= 999.5e3
+      ? `${(bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0)} MB`
+      : `${Math.max(1, Math.round(bytes / 1e3))} KB`;
+
 export const usd = (v: number) => `$${v < 0.1 ? v.toFixed(4) : v.toFixed(2)}`;
 
 /** Text made safe to put inside HTML or XML: the three characters that would start or break markup are escaped. */

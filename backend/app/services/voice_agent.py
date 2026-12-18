@@ -31,6 +31,7 @@ import base64
 import collections
 import copy
 import io
+import json
 import logging
 import queue
 import re
@@ -40,6 +41,7 @@ import uuid
 import wave
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from types import SimpleNamespace
 from typing import Any, Iterator
 
 from ..core.errors import ApiError, describe
@@ -47,9 +49,13 @@ from ..gateways.azure_speech_rest import SpeechRest
 from ..gateways.claude import MessageSender
 from ..gateways.local_tts import LocalSynth
 from ..settings import MODELS
-from ..shared import CLAUDE_MODEL, DEFAULT_MODEL, HANDBOOK, PRICES, TOOL_PRICES
+from ..shared import CLAUDE_MODEL, DEFAULT_MODEL, HANDBOOK, TOOL_PRICES
+from .assistant_agent import dump_blocks
+from .helpdesk import CHANGES as HELPDESK_CHANGES
+from .helpdesk import TOOLS as HELPDESK_TOOLS
+from .helpdesk import Helpdesk
 from .history import no_reply
-from .spend import SpendTracker
+from .spend import SpendTracker, partial_usage
 from .voice_heard import Heard, Piece, split_heard
 from .voice_prosody import (LOCAL_VOICES, MAX_EXPRESSIVENESS, TAGS, VOICE_STYLES, Mood, Plan, build_plan, build_ssml,
                             local_speed, parse_tag)
@@ -62,7 +68,9 @@ MAX_TEXT = 1000
 MAX_SPEAK = 400
 MAX_HISTORY = 200
 HISTORY_WINDOW = 24  # messages sent to the model
-MAX_REPLY_TOKENS = 350
+# A spoken reply is a few sentences (the prompt asks for that); the rest is room for the model's thinking, which
+# current models do by default. Found live: at 350, a reply after a tool call was all thinking and said nothing.
+MAX_REPLY_TOKENS = 2000
 MAX_AUDIO_BYTES = 2_000_000
 MAX_AUDIO_S = 30.0
 MAX_PLAYED_MS = 600_000
@@ -120,6 +128,11 @@ def plain(text: str) -> str:
     return re.sub(r"[^\w ]", "", text.lower()).strip()
 
 
+ROLES = ("handbook", "it-helpdesk")
+MAX_TOOL_ROUNDS = 4  # tool calls the model may make in one reply before it must answer
+COMMIT_WAIT_S = 30.0  # how long a speculative reply waits to be committed before a tool that changes something
+
+
 # ----------------------------------------------------------------------------------------------------- settings
 
 @dataclass
@@ -131,6 +144,7 @@ class ConvSettings:
     local_voice: str = "bf_emma"
     tts: str = "azure"  # "azure" or "local"
     model: str = DEFAULT_MODEL
+    role: str = "handbook"  # "handbook": Maya answers from the staff handbook; "it-helpdesk": Sam, with tools
 
     def as_dict(self) -> dict[str, Any]:
         return dict(self.__dict__)
@@ -156,6 +170,8 @@ def clean_settings(raw: dict[str, Any], base: ConvSettings) -> ConvSettings:
             out.tts = value
         elif key == "model" and value in MODELS:
             out.model = value
+        elif key == "role" and value in ROLES:
+            out.role = value
         else:
             raise ApiError(422, "invalid_setting", f"{key} is not allowed or is out of range.")
     return out
@@ -286,6 +302,8 @@ class ReplyJob:
         if event["type"] == "audio":
             self.sent.add(event["index"])
             self.marks.setdefault("audio_sent", self.svc.clock())
+        elif event["type"] == "tool":  # logged only now: a speculative reply that was dropped did nothing
+            self.svc.helpdesk.record(self.s.id, event["name"], event["result"])
         event["speculative"] = False
         self.s.emit(event, self.svc.clock())
 
@@ -341,33 +359,68 @@ class ReplyJob:
     def _stream(self) -> None:
         if self.svc.spend.over_budget:
             raise ApiError(402, "over_budget", "The spending cap for this session has been reached.")
-        messages = build_messages(self.history, self.user_text)
-        params = {"model": self.settings.model, "max_tokens": MAX_REPLY_TOKENS, "system": SYSTEM, "messages": messages}
-        chunker, head, decided, final = Chunker(), "", False, None
-        try:
-            with self.svc.claude.stream(**params) as stream:
-                for delta in stream.text_stream:
-                    if self.halt.is_set():
-                        break
-                    self.marks.setdefault("first_token", self.svc.clock())
-                    if not decided:
-                        head += delta
-                        tag, rest, decided = parse_tag(head)
+        messages: list[dict[str, Any]] = build_messages(self.history, self.user_text)
+        desk = self.svc.helpdesk if self.settings.role == "it-helpdesk" else None
+        system = desk.system(self.s.id) if desk else SYSTEM
+        chunker, head, decided = Chunker(), "", False
+        for round_ in range(MAX_TOOL_ROUNDS + 1):
+            params: dict[str, Any] = {"model": self.settings.model, "max_tokens": MAX_REPLY_TOKENS, "system": system,
+                                      "messages": messages, "output_config": {"effort": "low"}}  # quick to speak
+            if desk is not None:
+                params["tools"] = HELPDESK_TOOLS  # always: the history holds tool calls, which need their tools
+                if round_ == MAX_TOOL_ROUNDS:
+                    params["tool_choice"] = {"type": "none"}  # the last round must answer, not call more
+            lead, lead_done, final, before = "", round_ == 0 or not decided, None, len(self.text)
+            try:
+                with self.svc.claude.stream(**params) as stream:
+                    for delta in stream.text_stream:
+                        if self.halt.is_set():
+                            break
+                        self.marks.setdefault("first_token", self.svc.clock())
                         if not decided:
-                            continue
-                        self._decide_plan(tag)
-                        delta = rest
-                    self._add_text(chunker, delta)
-                else:
-                    final = stream.get_final_message()
-        except Exception:
-            self.svc.estimate_charge(self.settings.model, messages, self.text)
-            raise
-        if final is None:  # stopped from outside: the stream never finished, so its usage is not known
-            self.svc.estimate_charge(self.settings.model, messages, self.text)
-            return
-        self.svc.spend.charge(final, self.settings.model)
-        self.stop_reason = getattr(final, "stop_reason", None)
+                            head += delta
+                            tag, rest, decided = parse_tag(head)
+                            if not decided:
+                                continue
+                            self._decide_plan(tag)
+                            delta = rest
+                        elif not lead_done:  # a later round may start with a style tag again: never speak it
+                            lead += delta
+                            _, rest, lead_done = parse_tag(lead)
+                            if not lead_done:
+                                continue
+                            delta = (" " if self.text and not self.text.endswith(" ") else "") + rest
+                        self._add_text(chunker, delta)
+                    else:
+                        final = stream.get_final_message()
+            except Exception:
+                self.svc.charge_partial(params, len(self.text) - before)
+                raise
+            if final is None:  # stopped from outside: the stream never finished, so its usage is not known
+                self.svc.charge_partial(params, len(self.text) - before)
+                return
+            self.svc.spend.charge(final, self.settings.model)
+            self.stop_reason = getattr(final, "stop_reason", None)
+            if desk is None or self.stop_reason != "tool_use" or self.halt.is_set():
+                break
+            results = []
+            for block in final.content:
+                if getattr(block, "type", "") != "tool_use":
+                    continue
+                if self.halt.is_set() or self.cancelled:
+                    return  # the caller talked over the reply: its remaining tools do not run
+                if block.name in HELPDESK_CHANGES and not self._wait_committed():
+                    return  # cancelled while still speculative: a change must never come from words not yet final
+                result = desk.run(self.s.id, block.name, dict(block.input or {}), record=False)
+                self.emit({"type": "tool", "name": block.name, "input": dict(block.input or {}), "result": result},
+                          force=True)  # it ran: a committed reply shows and logs it even if it is talked over
+                results.append({"type": "tool_result", "tool_use_id": block.id, "content": json.dumps(result),
+                                "is_error": bool(result.get("error"))})
+            # Thinking goes back too, so the next round keeps its reasoning; blank text does not: the API refuses it
+            said = [b for b in dump_blocks(final) if b["type"] != "text" or b["text"].strip()]
+            messages = messages + [{"role": "assistant", "content": said},
+                                   {"role": "user", "content": results}]
+            system = desk.system(self.s.id)
         if not decided and not self.halt.is_set():
             tag, rest, _ = parse_tag(head + " ")
             self._decide_plan(tag)
@@ -380,6 +433,18 @@ class ReplyJob:
         if not self.text.strip():
             raise RuntimeError(no_reply(final)[1:-1] if self.stop_reason else "The model sent an empty reply.")
         self.marks["llm_done"] = self.svc.clock()
+
+    def _wait_committed(self) -> bool:
+        """A speculative reply waits for its turn to be committed before it may change anything; False if it was
+        cancelled (the caller went on speaking). Raises if it waited too long, so the page says why nothing was said."""
+        deadline = time.monotonic() + COMMIT_WAIT_S
+        while not self.committed:
+            if self.halt.is_set() or self.cancelled:
+                return False
+            if time.monotonic() > deadline:
+                raise RuntimeError("The turn was not confirmed in time, so nothing was changed. Please say it again.")
+            self.halt.wait(0.02)
+        return not self.halt.is_set()
 
     def _add_text(self, chunker: Chunker, delta: str) -> None:
         self.text += delta
@@ -467,8 +532,9 @@ def build_messages(history: list[dict[str, Any]], new_user: str | None = None) -
 class VoiceAgentService:
     def __init__(self, claude: MessageSender, spend: SpendTracker, rest: SpeechRest | None, local: LocalSynth | None,
                  defaults: ConvSettings | None = None, max_conversations: int = 20, clock=None, autopoll: bool = True,
-                 heartbeat_s: float = 10.0):
+                 heartbeat_s: float = 10.0, helpdesk: Helpdesk | None = None):
         self.claude, self.spend, self.rest, self.local = claude, spend, rest, local
+        self.helpdesk = helpdesk
         self.defaults = checked_defaults(defaults or ConvSettings())
         self.max_conversations, self.autopoll, self.heartbeat_s = max_conversations, autopoll, heartbeat_s
         self._clock = clock
@@ -515,6 +581,8 @@ class VoiceAgentService:
             cid = uuid.uuid4().hex[:12]
             session = Session(cid, settings, now)
             self.sessions[cid] = session
+        if settings.role == "it-helpdesk" and self.helpdesk is not None:
+            self.helpdesk.open(cid)
         if evicted:
             self.close(evicted.id)
         self._start_ticker()
@@ -537,6 +605,8 @@ class VoiceAgentService:
         with s.lock:
             s.settings = clean_settings(raw, s.settings)
             s.detector.settings = TurnSettings(s.settings.end_silence_ms, s.settings.eager_threshold)
+            if s.settings.role == "it-helpdesk" and self.helpdesk is not None:
+                self.helpdesk.open(cid)
             return s.settings.as_dict()
 
     def close(self, cid: str) -> None:
@@ -544,6 +614,8 @@ class VoiceAgentService:
             s = self.sessions.pop(cid, None)
         if s is None:
             return
+        if self.helpdesk is not None:
+            self.helpdesk.end(cid)  # the call centre counts the call as finished
         with s.lock:
             s.closed = True
             for job in list(s.jobs):
@@ -985,14 +1057,10 @@ class VoiceAgentService:
         return {"text": text, "spoken_as": spoken, "plan": plan.as_dict(), "tts": settings.tts, "tts_ms": round(self.clock() - started),
                 "duration_ms": round(wav_duration_ms(wav)), "audio": base64.b64encode(wav).decode()}
 
-    def estimate_charge(self, model: str, messages: list[dict[str, str]], out: str) -> None:
-        """A stream that was stopped or failed never gives its usage: charge an estimate (four characters a token)."""
-        price = PRICES.get(model)
-        if not price:
-            return
-        tokens_in = (len(SYSTEM) + sum(len(m["content"]) for m in messages)) / 4
-        cost = (tokens_in * price["input"] + len(out) / 4 * price["output"]) / 1_000_000
-        self.spend.charge_usd(cost, f"{model} (voice reply stopped early, estimated)")
+    def charge_partial(self, params: dict[str, Any], chars: int) -> None:
+        """A stream that was stopped or failed never gives its usage: charge the estimate every page uses."""
+        self.spend.charge(SimpleNamespace(model=params["model"], usage=partial_usage(params, chars), id=None),
+                          params["model"])
 
 
 def check_wav(wav: bytes) -> float:

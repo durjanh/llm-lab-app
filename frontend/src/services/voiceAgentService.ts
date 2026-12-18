@@ -8,6 +8,8 @@ export interface VoiceSettings {
   local_voice: string;
   tts: 'azure' | 'local';
   model: string;
+  /** handbook: answers from the staff handbook; it-helpdesk: the IT helpdesk, with tools. */
+  role?: 'handbook' | 'it-helpdesk';
 }
 
 export interface Plan {
@@ -103,6 +105,14 @@ export type VoiceEvent =
       tts: string;
     })
   | (Base & { type: 'sentence'; reply_id: string; index: number; text: string })
+  | (Base & {
+      type: 'tool';
+      reply_id: string;
+      turn: number;
+      name: string;
+      input: Record<string, unknown>;
+      result: Record<string, unknown>;
+    })
   | (Base & {
       type: 'audio';
       reply_id: string;

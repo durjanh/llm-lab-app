@@ -12,9 +12,10 @@ import queue
 import threading
 import uuid
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from typing import Any
 
-from ..core.errors import describe
+from ..core.errors import ApiError, describe
 
 
 class Run:
@@ -127,3 +128,67 @@ class RunStreamer:
         finally:
             run.cancel()
             self.registry.remove(run.id)
+
+
+class RunGuard:
+    """One run at a time on something that cannot be shared, such as the GPU. Whoever holds the guard can cancel the
+    run that has it, so a page told it is busy can do what the message says."""
+
+    def __init__(self, busy: str):
+        self.busy = busy
+        self.current: Run | None = None
+        self._lock = threading.Lock()
+
+    def locked(self) -> bool:
+        return self._lock.locked()
+
+    def acquire(self) -> bool:
+        return self._lock.acquire(blocking=False)
+
+    def release(self) -> None:
+        self._lock.release()
+
+    def refuse_if_busy(self) -> None:
+        if self.locked():  # a quick answer; the lock itself is taken by the run, when it starts
+            raise ApiError(409, "busy", self.busy)
+
+    @contextmanager
+    def hold(self, run: Run | None = None) -> Iterator[Run]:
+        """Holds the guard for a short job that is not streamed, or one step of `run`. Raises if it is busy."""
+        if not self.acquire():
+            raise ApiError(409, "busy", self.busy)
+        with self._held(run or Run()) as held:
+            yield held
+
+    @contextmanager
+    def _held(self, run: Run) -> Iterator[Run]:
+        self.current = run
+        try:
+            yield run
+        finally:
+            self.current = None
+            self.release()
+
+    def stream(self, streamer: RunStreamer | None, work: Callable[[Run], None]) -> Iterator[str]:
+        """Runs `work`, streamed. The lock is taken when the stream starts, not before: a page gone before that would
+        otherwise leave it held, and every later run refused, until a restart."""
+        if streamer is None:
+            raise ApiError(503, "not_configured", "Streaming is not set up on this server.")
+        self.refuse_if_busy()
+        run = Run()
+
+        def guarded() -> None:
+            if not self.acquire():
+                run.publish({"type": "error", "message": self.busy})
+                return
+            with self._held(run):
+                work(run)
+
+        return streamer.lines(run, guarded)
+
+    def cancel(self) -> dict[str, Any]:
+        run = self.current
+        if run is None:
+            return {"cancelled": False}
+        run.cancel()
+        return {"cancelled": True}

@@ -71,6 +71,7 @@ export const MENU_COLUMNS: Partial<Record<(typeof GROUPS)[number], Record<string
       'agent-frameworks',
       'context-engineering',
       'context-window',
+      'history-compression',
       'agent-memory',
       'memory-stores',
       'harness',
@@ -88,6 +89,8 @@ export const MENU_COLUMNS: Partial<Record<(typeof GROUPS)[number], Record<string
       'code-graph',
       'tabular',
       'lora',
+      'quantisation',
+      'kernels',
       'image-to-3d',
       'mlops',
       'data-integration',
@@ -111,6 +114,7 @@ export const MENU_COLUMNS: Partial<Record<(typeof GROUPS)[number], Record<string
       'songbird',
       'fitness-coach',
       'voice-agent',
+      'it-helpdesk',
     ],
     // Business-style agents, split from the demos above so neither column runs the length of the screen.
     'Agents at work': [
@@ -349,6 +353,15 @@ export const PAGES: PageDef[] = [
     Component: lazy(() => import('./context-engineering/ContextEngineeringPage')),
   },
   {
+    id: 'history-compression',
+    path: '/history-compression',
+    title: 'Compressing Chat History',
+    label: 'Compressing chat history',
+    group: 'Building',
+    bodyClass: 'lab',
+    Component: lazy(() => import('./history-compression/HistoryCompressionPage')),
+  },
+  {
     id: 'agent-memory',
     path: '/agent-memory',
     title: 'Agent Memory',
@@ -582,6 +595,15 @@ export const PAGES: PageDef[] = [
     bodyClass: 'lab',
     Component: lazy(() => import('./voice-agent/VoiceAgentPage')),
   },
+  {
+    id: 'it-helpdesk',
+    path: '/it-helpdesk',
+    title: 'AI Voice Agent on the IT Helpdesk',
+    label: 'IT helpdesk voice agent',
+    group: 'Building',
+    bodyClass: 'lab',
+    Component: lazy(() => import('./it-helpdesk/ItHelpdeskPage')),
+  },
 
   {
     id: 'delivery',
@@ -710,6 +732,24 @@ export const PAGES: PageDef[] = [
     group: 'Building',
     bodyClass: 'lab',
     Component: lazy(() => import('./lora/LoraPage')),
+  },
+  {
+    id: 'quantisation',
+    path: '/quantisation',
+    title: 'Serving in Four Bits',
+    label: 'Serving in four bits',
+    group: 'Building',
+    bodyClass: 'lab',
+    Component: lazy(() => import('./quantisation/QuantisationPage')),
+  },
+  {
+    id: 'kernels',
+    path: '/kernels',
+    title: 'GPU Kernels with an Agent',
+    label: 'GPU kernels with an agent',
+    group: 'Building',
+    bodyClass: 'lab',
+    Component: lazy(() => import('./kernels/KernelsPage')),
   },
   {
     id: 'image-to-3d',

@@ -41,3 +41,4 @@ def test_the_containers_hooks_cover_runs_the_shop_and_voice(tmp_path):
                               generated_dir=tmp_path / "generated"), client=Fake([]))
     names = [h.name for h in app.state.container.lifecycle()]
     assert names[0] == "Runs in progress" and any("shop" in n for n in names) and names[-1] == "Voice replies"
+    assert "The fine-tuned model's endpoint" in names

@@ -1,0 +1,87 @@
+.page-it-helpdesk .hd-bad {
+  color: var(--bad);
+}
+.page-it-helpdesk .hd-grid {
+  display: grid;
+  grid-template-columns: minmax(300px, 1fr) minmax(320px, 1.2fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .page-it-helpdesk .hd-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.page-it-helpdesk .hd-call h2,
+.page-it-helpdesk .hd-desk h2 {
+  margin-top: 0;
+}
+.page-it-helpdesk h3 {
+  margin: 16px 0 6px;
+  font-size: 15px;
+}
+.page-it-helpdesk .hd-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 8px 0;
+}
+.page-it-helpdesk .hd-input {
+  flex: 1;
+}
+.page-it-helpdesk .hd-phase {
+  font-size: 13px;
+  color: var(--muted);
+}
+.page-it-helpdesk .hd-phase.listening,
+.page-it-helpdesk .hd-phase.hearing,
+.page-it-helpdesk .hd-phase.speaking {
+  color: var(--good);
+}
+.page-it-helpdesk .hd-lines {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.page-it-helpdesk .hd-lines li {
+  margin: 4px 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--soft);
+}
+.page-it-helpdesk .hd-lines li.agent {
+  background: var(--brand-soft);
+}
+.page-it-helpdesk .hd-tools li.no b {
+  color: var(--bad);
+}
+.page-it-helpdesk .hd-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.page-it-helpdesk .hd-tiles div {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+}
+.page-it-helpdesk .hd-tiles b {
+  font-size: 20px;
+}
+.page-it-helpdesk .hd-tiles span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.page-it-helpdesk .hd-live {
+  color: var(--good);
+  font-size: 11px;
+  font-weight: 600;
+}
+.page-it-helpdesk .hd-incidents li,
+.page-it-helpdesk .hd-facts li {
+  margin: 4px 0;
+}

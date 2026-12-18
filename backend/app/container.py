@@ -40,6 +40,11 @@ from .services.lab_failover import FailoverGateway
 from .services.memory_stores import MemoryStores
 from .services.image_to_3d import ImageTo3DService
 from .services.lora import LoraService
+from .services.lora_serving import LoraServing
+from .services.helpdesk import Helpdesk
+from .services.history_compression import HistoryCompression
+from .services.kernels import KernelLab
+from .services.quant_bench import QuantBench
 from .services.planning_patterns import PlanningPatternsService
 from .services.cognitive_core import CognitiveCoreService
 from .services.cowork import CoworkService
@@ -153,6 +158,11 @@ class Container:
     scans: ScanService
     tabular: TabularService
     lora: LoraService
+    lora_serving: LoraServing
+    quant_bench: QuantBench
+    kernels: KernelLab
+    history_compression: HistoryCompression
+    helpdesk: Helpdesk
     image_to_3d: ImageTo3DService
     agent_memory: AgentMemoryService
     memory_stores: MemoryStores
@@ -207,14 +217,15 @@ class Container:
     def lifecycle(self) -> list[Hook]:
         """What starts with the app and stops with it. Deck and harness runs end at once, so their streams close and
         a Ctrl+C stops the server in seconds; the shop's import stops after its batch (it carries on from there next
-        time) with its embedding worker; voice replies stop paying for model and voice calls, and the local voice
-        server lets go of its port."""
+        time) with its embedding worker; the LoRA lab's endpoint stops serving; voice replies stop paying for model
+        and voice calls, and the local voice server lets go of its port."""
         hooks = [Hook("Runs in progress", stop=self._end_runs)]
         if self.shop is not None:
             hooks.append(Hook("The shop's import and embedding worker", start=self.shop.start, stop=self.shop.shutdown))
         if self.cowork is not None:
             hooks.append(Hook("Cowork's scheduled tasks", start=self.cowork.start_scheduler,
                               stop=self.cowork.stop_scheduler))
+        hooks.append(Hook("The fine-tuned model's endpoint", stop=self.lora_serving.shutdown))
         hooks.append(Hook("Voice replies", stop=self.voice_agent.shutdown))
         return hooks
 
@@ -296,6 +307,9 @@ class Container:
         assistant = AssistantService(claude, spend, registry, streamer, ChatStore(settings.generated_dir / "assistant"),
                                      settings, McpServers(settings.generated_dir / "assistant" / "mcp.json",
                                                           StreamableHttpMcp(), {settings.port, *settings.extra_ports}))
+        lora = LoraService(settings.generated_dir / "lora", streamer)
+        quant_bench = QuantBench(lora, streamer)
+        helpdesk = Helpdesk(settings.generated_dir / "helpdesk")
         return cls(
             settings=settings,
             spend=spend,
@@ -339,7 +353,7 @@ class Container:
                 ConvSettings(end_silence_ms=settings.voice_agent_end_silence_ms,
                              eager_threshold=settings.voice_agent_eager_threshold, voice=settings.voice_agent_voice,
                              expressiveness=settings.voice_agent_expressiveness),
-                settings.voice_agent_max_conversations, heartbeat_s=settings.heartbeat_s),
+                settings.voice_agent_max_conversations, heartbeat_s=settings.heartbeat_s, helpdesk=helpdesk),
             model_failover=ModelFailoverService(
                 direct, spend, streamer, history or store_from_settings(settings),  # it routes its own calls
                 router,
@@ -373,7 +387,12 @@ class Container:
                                    store=settings.generated_dir / "pentest" / "targets.json"),
             red_team=RedTeamService(claude, spend, settings.generated_dir / "red-team", streamer),
             tabular=TabularService(claude, spend, settings.generated_dir / "tabular", streamer),
-            lora=LoraService(settings.generated_dir / "lora", streamer),
+            lora=lora,
+            lora_serving=LoraServing(lora, streamer),
+            quant_bench=quant_bench,
+            history_compression=HistoryCompression(claude, spend, quant_bench, streamer),
+            helpdesk=helpdesk,
+            kernels=KernelLab(claude, spend, settings.generated_dir / "kernels", lora, streamer),
             image_to_3d=ImageTo3DService(settings.generated_dir / "image-to-3d", streamer),
             agent_memory=AgentMemoryService(claude, spend, settings.generated_dir / "agent-memory-lab"),
             memory_stores=memory_stores,

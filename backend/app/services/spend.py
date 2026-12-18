@@ -13,6 +13,7 @@ from ..core.telemetry import CallLog
 from ..shared import PRICES, cost_usd
 
 log = logging.getLogger("llm_lab")
+BUDGET_OUT = "The session's budget has run out. Restart the server with a higher --budget to continue."
 MARGIN = 1.1  # the estimate is padded by this
 CHARS_PER_TOKEN = 4
 CHARS_PER_OUTPUT_TOKEN = 3  # replies cut off part-way are estimated cautiously: never short of what was used

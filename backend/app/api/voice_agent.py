@@ -30,6 +30,7 @@ class Settings(BaseModel):
     local_voice: str | None = Field(default=None, max_length=30)
     tts: Literal["azure", "local"] | None = None
     model: str | None = Field(default=None, max_length=80)
+    role: Literal["handbook", "it-helpdesk"] | None = None  # the IT helpdesk role adds tools
 
 
 class SpeechStart(BaseModel):

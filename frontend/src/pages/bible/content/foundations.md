@@ -508,10 +508,58 @@
   **A:** Memory and storage. Full fine-tuning needs the weights, gradients and optimiser state for every parameter. LoRA trains well under 1% of them, so it fits on a laptop, and the adapter is a small file you can swap per task. The page works out the memory for full, LoRA and QLoRA from each model's shape.
 - **Q:** How do you know the training worked and is not memorising?
   **A:** Code writes 400 emails with their right answers, trains on 340 and scores 40 of the held-out ones: valid JSON, exactly the right keys, each field, and every field. A model never grades another model here.
+- **Q:** What changes between a checkpoint and an endpoint?
+  **A:** Three things. Package it: fold the adapter into the weights, pin the weights, tokenizer, chat template and runtime versions, and check streaming, batching and output parsing before any traffic. Choose a serving configuration for the hardware: precision, batching (and, for big models, tensor or pipeline parallelism) and the KV cache. Then replay representative traffic at rising concurrency and measure quality, time to first token, P90 interactivity (tokens a second for one user) and total throughput. On my Mac's GPU, batching took total throughput from about 370 to 2,900 tokens a second while each user's speed fell from 100 to about 60; without the KV cache one user got 36.
+- **Q:** Why serve in FP4 rather than FP8, and what does VR-SparseQuant add?
+  **A:** Decoding is limited by memory bandwidth, so half the bytes per weight is up to twice the tokens per GPU, and half the memory leaves room for more KV cache. Plain FP4 has only 8 magnitudes, so it works with small blocks that share a scale, calibration, and sensitive layers kept higher. VR-SparseQuant stores activations as two 2:4 sparse FP4 streams on two grids: the first keeps the values too large for the fine grid, the second fills gaps or corrects the first, so each quartet gets four 4-bit values where rounding error is largest. On my 135M model, one sparse stream broke the task (0% right) while two streams beat dense FP4 on activation error.
+- **Q:** How does a hosted platform compare with running vLLM yourself?
+  **A:** vLLM, SGLang and TensorRT-LLM are inference engines: continuous batching, a paged KV cache, prefix caching, speculative decoding and parallelism, on GPUs you run. A hosted platform such as Nebius Token Factory runs engines like these for you and adds fine-tuning jobs, autoscaling and billing. Running the engine yourself gives control and can be cheaper at steady high load; a hosted platform trades that for no operations work, within its models and settings.
 - **Q:** How do you share an adapter?
   **A:** Publish it to Hugging Face with a model card. The page writes the card from the adapter's own scores, uploads only the weights, the config and the card, names the base model by its Hub id rather than a local folder, and keeps it private unless you choose otherwise.
 
-**What I built:** `examples/lora/` (`run_lora.py` trains and scores in its own PyTorch environment; `lora_data.py` holds the task, scoring and memory arithmetic with no PyTorch, so the backend uses it too; `publish_adapter.py` uploads). The backend runs one training run at a time and streams the loss to the page.
+**What I built:** `examples/lora/` (`run_lora.py` trains and scores in its own PyTorch environment; `lora_data.py` holds the task, scoring and memory arithmetic with no PyTorch, so the backend uses it too; `publish_adapter.py` uploads; `serve_lora.py` packages an adapter and serves it as an OpenAI-compatible endpoint with request batching on the GPU). The backend runs one training run at a time and streams the loss to the page, then replays held-out traffic against the endpoint and draws throughput against P90 interactivity for each serving configuration.
+
+## Serving in Four Bits (`/quantisation`)
+
+**In one line:** what storing a model's weights and activations in 4-bit floats costs in quality, measured with the recipes from Nebius's VR-SparseQuant work, and how one projection's speed depends on how many tokens each call multiplies.
+
+**Key terms**
+
+- **FP4 (E2M1)**: a 4-bit float with eight magnitudes (0 to 6). Values share a scale in small groups (16 in NVFP4), so each group gets its own range.
+- **W4A16, W4A4**: 4-bit weights with 16-bit activations, or both in 4 bits.
+- **2:4 sparsity**: two of every four values kept. Blackwell's compact FP4 keeps adjacent pairs (6 masks per 8 values); Rubin lets each quartet choose its own two (36).
+- **VR-SparseQuant**: activations as two 2:4 sparse FP4 streams on two grids, so each quartet gets four 4-bit values where rounding error is largest, with smoothing and groups of 32.
+- **Smoothing (SmoothQuant)**: divide each input channel by a factor and multiply the weight's column by it; the same product, but activation outliers move into the weights, which take them better.
+- **Call shape**: tokens per multiply. Decoding sends about one per user (memory-bound); prefill sends thousands (compute-bound).
+
+**Questions they could ask**
+
+- **Q:** Why does dense W4A4 lose so much more than W4A16?
+  **A:** Activations have outliers: a few channels far larger than the rest. With one scale per group, the outlier sets the scale and the small values round to zero. Weights are better behaved. Smoothing moves the outliers into the weights, and two streams give the small values a finer grid. On SmolLM2, dense W4A4 raised perplexity from 22.8 to 32.5, and the VR-SparseQuant recipe held it at 28.1, the same as W4A16. The per-layer calibration chose p = 0.85 and 0.4, the two values on Nebius's slides.
+- **Q:** Where does the speed of a 4-bit format come from, and when does it not help?
+  **A:** At decode sizes a projection reads its weights and does little arithmetic, so fewer bytes per weight means faster tokens. At prefill sizes arithmetic dominates, so it depends on the tensor cores' rate for the format. On my Mac's GPU, one projection ran at 0.15 TFLOP/s with one token a call and 15 TFLOP/s with 8,192.
+
+**What I built:** `examples/lora/bench_quant.py` (perplexity recipes and call-shape timings, in the LoRA environment, with the endpoint's encoder from `serve_lora.py`), `services/quant_bench.py` and the page, which streams each result and sets Nebius's published numbers beside the ones measured here.
+
+## GPU Kernels with an Agent (`/kernels`)
+
+**In one line:** the model writes GPU kernels for four classic operations, and a fixed harness checks every output position and times each one against PyTorch on my Mac's GPU, after the workflow Nebius used for its GPU MODE first places.
+
+**Key terms**
+
+- **Kernel**: the code one GPU operation runs on thousands of threads at once.
+- **Threadgroup and SIMD group**: threads that share fast memory and can wait for each other; a SIMD group is 32 threads that run in step and can sum or scan across themselves in one instruction.
+- **Reduction, scan, map, histogram**: the four patterns. Sum everything; running totals; one output per input; counting into bins, where threads collide on the same bin.
+- **Harness**: the fixed code that compiles a candidate, checks it against a reference at every position and size, and times it, so nothing unproven is ranked.
+
+**Questions they could ask**
+
+- **Q:** How do you stop an agent from cheating or breaking things when it writes kernels?
+  **A:** The harness is fixed and the agent only submits kernel source and a plan of thread counts written in n. The plan is parsed, not run. The harness checks every output position, at several sizes, before it times anything, and it runs in a separate process with no keys and a time limit. A shader can only read and write the buffers it is given.
+- **Q:** Why is a multi-block scan harder on Apple GPUs than on NVIDIA's?
+  **A:** Each block needs the total of the blocks before it. NVIDIA kernels pass totals forward in one pass by having later blocks wait for earlier ones, which relies on blocks making progress together. Apple does not promise that, so a block waiting for another could hang. The safe design is reduce-then-scan over two or three dispatches.
+
+**What I built:** `examples/kernels/` (the boards in plain Python, and the harness, which uses PyTorch's Metal compiler), `services/kernels.py` (the agent loop: the model's answer, the harness's verdict, the feedback for the next round, the budget checked before each call, and the leaderboard) and the page.
 
 ## Tabular Foundation Models (`/tabular`)
 

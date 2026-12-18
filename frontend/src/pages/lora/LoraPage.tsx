@@ -12,7 +12,9 @@ import {
   type LoraResult,
   type LoraTryResult,
 } from '@/services/loraService';
+import HostedFineTuning from './HostedFineTuning';
 import PublishAdapter from './PublishAdapter';
+import ServeAdapter from './ServeAdapter';
 import './lora.css';
 import { errorText } from '@/lib/format';
 
@@ -593,6 +595,10 @@ export default function LoraPage() {
           </p>
         </section>
       )}
+
+      {info?.ready && <ServeAdapter adapters={adapters} system={info.system} />}
+
+      <HostedFineTuning />
 
       <h2>Memory: full fine-tuning, LoRA and QLoRA</h2>
       <p className="small">

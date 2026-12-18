@@ -143,7 +143,110 @@ export interface Published {
   account: string;
 }
 
-/** Fine-tuning with LoRA on this machine: train, score before and after, and try an adapter. */
+/** One check run on a package before any traffic: what it checks, whether it held, and what it guards against. */
+export interface PackageCheck {
+  name: string;
+  ok: boolean;
+  detail: string;
+  guards: string;
+}
+
+export interface LoraPackage {
+  adapter_id: string;
+  model: string;
+  base_model: string;
+  files: { name: string; sha256: string; bytes: number }[];
+  runtime: Record<string, string>;
+  checks: PackageCheck[];
+  ok: boolean;
+  created: number | null;
+}
+
+export type PackageEvent =
+  | { type: 'run'; run_id: string }
+  | { type: 'progress'; step: string }
+  | { type: 'file'; name: string; sha256: string; bytes: number }
+  | ({ type: 'check' } & PackageCheck)
+  | { type: 'result'; model: string; ok: boolean; files?: number; bytes?: number; seconds?: number }
+  | { type: 'done'; adapter_id: string }
+  | { type: 'error'; message: string };
+
+/** How the endpoint serves: where, at what precision, how many requests a batch may hold, and the KV cache. */
+export interface ServeConfig {
+  device: 'gpu' | 'cpu';
+  dtype: 'float32' | 'float16' | 'bfloat16';
+  max_batch: number;
+  kv_cache: 'full' | 'off';
+  /** Number formats, simulated: values rounded as the format would round them, then computed at `dtype`. */
+  weights: 'as-trained' | 'fp4';
+  activations: 'as-trained' | 'fp4' | 'paired-4-8' | 'elementwise-2-4' | 'vr-sparsequant';
+  /** VR-SparseQuant's fine grid, as a share of the coarse one. */
+  p: number;
+}
+
+export interface ServeStatus {
+  state: 'stopped' | 'starting' | 'running' | 'failed';
+  message?: string;
+  adapter_id?: string;
+  config?: ServeConfig;
+  model?: string;
+  device?: string;
+  weight_error?: number | null; // mean relative error the rounding put into each layer's weights
+  base_url: string;
+  port: number;
+  ready: boolean;
+  packages: LoraPackage[];
+  batches: { size: number; tokens: number; seconds: number; waited_ms: number }[];
+}
+
+export type ServeChatEvent =
+  | { type: 'delta'; text: string; ms: number }
+  | {
+      type: 'done';
+      ttft_ms: number | null;
+      ms: number;
+      itl_ms: number | null;
+      tokens: number;
+      prompt_tokens: number;
+      tok_s: number | null;
+      finish_reason: string | null;
+      model: string;
+      parsed: Record<string, string> | null;
+    }
+  | { type: 'error'; message: string };
+
+/** One concurrency level of a replay, measured as AgentX measures a serving system. */
+export interface ReplaySummary {
+  config: ServeConfig;
+  concurrency: number;
+  requests: number;
+  errors: number;
+  wall_s: number;
+  ttft_p50_ms: number | null;
+  ttft_p90_ms: number | null;
+  latency_p50_ms: number | null;
+  itl_p90_ms: number | null;
+  interactivity_p90: number | null; // tokens a second for one user, after the first token
+  tok_s_output: number | null;
+  tok_s_total: number | null; // prompt and generated tokens a second, over all requests
+  requests_per_s: number | null;
+  all_fields: number;
+  valid_json: number;
+  batches: number;
+  mean_batch: number | null;
+  max_batch_seen: number | null;
+}
+
+export type ReplayEvent =
+  | { type: 'run'; run_id: string }
+  | { type: 'progress'; step: string }
+  | { type: 'request'; concurrency: number; i: number; done: number; of: number; ok?: boolean; error?: string }
+  | ({ type: 'summary' } & ReplaySummary)
+  | { type: 'done' }
+  | { type: 'error'; message: string };
+
+/** Fine-tuning with LoRA on this machine: train, score before and after, try an adapter, then package it, serve it
+    as an OpenAI-compatible endpoint and replay traffic against it. */
 export class LoraService {
   constructor(private readonly client: ApiClient = api) {}
 
@@ -185,6 +288,38 @@ export class LoraService {
 
   remove(adapterId: string): Promise<{ deleted: string }> {
     return this.client.delete(`/api/lora/adapters/${encodeURIComponent(adapterId)}`);
+  }
+
+  /** Folds the adapter into the weights, pins every file and checks the package, streamed. */
+  package(adapterId: string, onEvent: (e: PackageEvent) => void, signal?: AbortSignal): Promise<void> {
+    return this.client.stream(`/api/lora/adapters/${encodeURIComponent(adapterId)}/package`, {}, onEvent, signal);
+  }
+
+  serveStatus(): Promise<ServeStatus> {
+    return this.client.get('/api/lora/serve');
+  }
+
+  serveStart(adapterId: string, config: ServeConfig): Promise<ServeStatus> {
+    return this.client.post('/api/lora/serve', { adapter_id: adapterId, ...config });
+  }
+
+  serveStop(): Promise<ServeStatus> {
+    return this.client.delete('/api/lora/serve');
+  }
+
+  /** One email through the endpoint, streamed as it is written. */
+  serveChat(email: string, onEvent: (e: ServeChatEvent) => void, signal?: AbortSignal): Promise<void> {
+    return this.client.stream('/api/lora/serve/chat', { email }, onEvent, signal);
+  }
+
+  /** Held-out emails through the endpoint at each concurrency level, measured. */
+  replay(requests: number, levels: number[], onEvent: (e: ReplayEvent) => void, signal?: AbortSignal): Promise<void> {
+    return this.client.stream('/api/lora/serve/replay', { requests, levels }, onEvent, signal);
+  }
+
+  /** The training set as conversational JSONL, saved as a file, for a hosted fine-tuning job. */
+  saveTrainingJsonl(): Promise<void> {
+    return this.client.saveFile('/api/lora/training.jsonl', 'lora-email-task.jsonl');
   }
 }
 

@@ -1,0 +1,97 @@
+.page-history-compression .hc-bad {
+  color: var(--bad);
+}
+.page-history-compression .hc-step {
+  margin: 16px 0;
+}
+.page-history-compression .hc-step h2 {
+  margin-top: 0;
+}
+.page-history-compression .hc-step h3 {
+  margin: 20px 0 6px;
+  font-size: 15px;
+}
+.page-history-compression .hc-table td {
+  vertical-align: top;
+}
+.page-history-compression .hc-spark {
+  width: 120px;
+  height: 28px;
+}
+.page-history-compression .hc-spark polyline {
+  fill: none;
+  stroke: var(--s1);
+  stroke-width: 1.5;
+}
+.page-history-compression .hc-ok {
+  color: var(--good);
+  font-weight: 600;
+  text-align: center;
+}
+.page-history-compression .hc-no {
+  color: var(--bad);
+  text-align: center;
+}
+.page-history-compression .hc-row,
+.page-history-compression .hc-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: flex-end;
+  margin: 10px 0;
+}
+.page-history-compression .hc-form > label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+.page-history-compression .hc-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font-size: 13px;
+}
+.page-history-compression .hc-checks legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+.page-history-compression .hc-kv {
+  font-size: 15px;
+  margin: 8px 0;
+}
+.page-history-compression .hc-pre {
+  white-space: pre-wrap;
+  font-size: 12px;
+  background: var(--soft);
+  padding: 8px;
+  border-radius: 6px;
+}
+.page-history-compression .hc-bars {
+  margin: 14px 0;
+  max-width: 760px;
+}
+.page-history-compression .hc-bar {
+  display: grid;
+  grid-template-columns: minmax(180px, 2fr) 3fr minmax(130px, auto);
+  gap: 10px;
+  align-items: center;
+  margin: 6px 0;
+}
+.page-history-compression .hc-track {
+  height: 14px;
+  background: var(--soft);
+  border-radius: 4px;
+}
+.page-history-compression .hc-track i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--s1);
+}
+.page-history-compression .hc-facts li {
+  margin: 4px 0;
+}

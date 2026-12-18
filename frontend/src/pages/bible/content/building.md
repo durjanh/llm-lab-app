@@ -100,6 +100,28 @@
 
 **What I built:** the page is a scripted step-through of three scenarios (one call, two parallel calls with one failure, several steps with approval) that shows the exact request JSON and a chart of input tokens per call, estimated at four characters per token. `python/06_agent_loop.py` is the manual loop with is_error results, an email allow-list and a human approval prompt, and `07_tool_runner.py` does the same with the SDK tool runner.
 
+## Compressing Chat History (`/history-compression`)
+
+**In one line:** nine ways to shrink what an application resends each turn, measured on one conversation for tokens, prompt-cache reuse, cost and which planted facts survive, then the KV cache inside the model and what compressing it costs.
+
+**Key terms**
+
+- **Truncation and sliding windows**: drop old messages; cheap and simple, and they forget the start of the conversation.
+- **Rolling and hierarchical summaries**: the model rewrites older messages as a summary, once or in layers.
+- **Retrieval**: keep the older messages that match the question.
+- **LLMLingua-style pruning**: a small model drops the tokens it finds most predictable.
+- **Prompt cache**: the provider keeps its work on the start of a request; only an identical start is reused.
+- **KV cache**: the keys and values every token leaves in every layer; it grows with every token served. StreamingLLM keeps the first few tokens (attention sinks) and a window; H2O keeps the most attended-to tokens; quantisation keeps every token in fewer bits.
+
+**Questions they could ask**
+
+- **Q:** Why can truncating history make a chat more expensive, not less?
+  **A:** Prompt caching reuses only an identical start of a request. An append-only history starts the same every turn, so most of it is read from the cache at a tenth of the price or less. Dropping the oldest messages changes the start every turn, so nothing is reused, and writing to the cache costs more than plain input. On my 25-turn test, keeping everything with caching cost about a fifth of keeping everything without it, and less than truncating.
+- **Q:** What happens if you evict old tokens from the KV cache?
+  **A:** A plain sliding window fails badly, because attention leans on the first few tokens whatever they say. On SmolLM2 with a 128-token budget, perplexity went from 11.1 to 45.3 with a window, 24.5 with four sink tokens kept, and 22.4 keeping the most attended-to tokens; an 8-bit cache cost nothing measurable for half the memory.
+
+**What I built:** `services/history_compression.py` (the nine algorithms as plain functions, the per-turn simulation and the graded probes), `services/history_data.py` (the conversation and probes), a KV-cache job and a pruning job in `examples/lora/bench_quant.py`, and the page.
+
 ## Context Engineering (`/context-engineering`)
 
 **In one line:** the context window is the model's entire world on each call, so you choose what goes in, in what order, and what is left out.
@@ -1045,6 +1067,27 @@
   **A:** Code does every sum through a tool, and a reply is sent back when a number in it is in no record it read and no sum code worked out. On the local model it once wrote "covers the gap exactly" for 16 of 18 batches with every number genuine, so a shortlist that leaves a gap must now say by how much.
 
 **What I built:** an invented procurement channel with a Sourcing Analyst agent, six tools, live plan and steps, a capacity widget backed by the same code as the agent's sums, and an admin centre with on and off, record scopes, posts of its own and the activity log. On Claude, GPT or the local model; nothing is ordered.
+
+## IT Helpdesk Voice Agent (`/it-helpdesk`)
+
+**In one line:** a voice agent that holds the conversation and does the work in the same call on an invented IT helpdesk, with the desk's rules in code and the call centre beside it.
+
+**Key terms**
+
+- **Function calling on a call**: the model asks for a tool mid-reply, the result comes back, and it carries on speaking from it.
+- **Verification before action**: nothing about an account is said or done until the caller has proved who they are; three failed checks go to a person.
+- **Duplicate suppression**: when a major incident is already live, a caller with the same problem is added to it instead of a new ticket.
+- **Warm transfer**: the engineer receives a summary, so the caller does not repeat themselves.
+- **First-contact resolution, handle time**: the figures a service desk is run on.
+
+**Questions they could ask**
+
+- **Q:** Why enforce the rules in code rather than in the prompt?
+  **A:** A prompt is advice; a model can be talked round or simply slip. The tools themselves refuse an unverified caller, count failed checks, never return a password, and link tickets to live incidents, so the worst a confused model can do is ask again.
+- **Q:** What is special about tools in a voice agent?
+  **A:** Timing. A voice agent starts replying before the caller has finished, and drops the reply if they go on. A tool that only reads can run at once, but one that changes something must wait until the turn has really ended, or the agent could reset a password on words the caller then took back.
+
+**What I built:** `services/helpdesk.py` (the directory, incidents, knowledge, tools, rules and the call centre's figures), a helpdesk role in `services/voice_agent.py` (tools in the streamed reply, up to four rounds, changes held until the turn is committed), and the page, which reuses the voice agent's hook.
 
 ## Voice Agent (`/voice-agent`)
 

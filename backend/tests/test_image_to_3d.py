@@ -202,7 +202,7 @@ def test_the_same_holds_for_lora(tmp_path: Path) -> None:
     lora = LoraService(tmp_path / "lora", RunStreamer(RunRegistry(), 0.05), venv_python=python, runner=FakeRunner())
     unread = lora.train(dict(CONFIG))
     del unread
-    assert not lora._busy.locked()
+    assert not lora.gpu.locked()
     assert json.loads(list(lora.train(dict(CONFIG)))[-1])["type"] == "done"
 
 

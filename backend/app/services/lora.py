@@ -24,7 +24,7 @@ from typing import Any, Callable, Iterator
 from ..core.child_env import HF, child_env, run_json_lines
 from ..core.errors import ApiError
 from ..shared import ROOT
-from .runs import Run, RunStreamer
+from .runs import Run, RunGuard, RunStreamer
 
 FOLDER = ROOT / "examples" / "lora"
 SETUP = "cd examples/lora && python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt"
@@ -36,7 +36,10 @@ MODELS = {
     "HuggingFaceTB/SmolLM2-135M-Instruct": "SmolLM2 135M Instruct (Apache 2.0, 270 MB)",
     "HuggingFaceTB/SmolLM2-360M-Instruct": "SmolLM2 360M Instruct (Apache 2.0, 720 MB)",
 }
-TRAINING_BUSY = "A training run is already going. Wait for it, or cancel it."
+# One GPU, one run on it at a time: training, packaging, a replay, a measurement or a kernel check share this lock
+# (LoraService.gpu), so no run's timings or memory are spoiled by another's.
+GPU_BUSY = ("The GPU is busy with another run (training, packaging, a replay, a measurement or a kernel check). "
+            "Wait for it, or cancel it.")
 ADAPTER_ID = re.compile(r"^[0-9a-f]{12}$")
 
 Runner = Callable[[list[str], str, Callable[[dict], None], threading.Event, float], int]
@@ -70,6 +73,33 @@ def subprocess_runner(argv: list[str], job: str, on_line: Callable[[dict], None]
 hub_runner = functools.partial(subprocess_runner, extra_env=HF)
 
 
+def run_job(runner: Runner, argv: list[str], job: str, run: Run, timeout_s: float, what: str,
+            cancelled: str = "Cancelled.") -> dict[str, Any] | None:
+    """Runs one job in the LoRA environment, passing its events on. Returns its result, or None once the page has been
+    told why there is none (cancelled, failed, or the environment would not start)."""
+    got: dict[str, Any] = {}
+
+    def on_line(event: dict) -> None:
+        if event.get("type") in ("result", "error"):
+            got.update(event)
+        if event.get("type") != "error":
+            run.publish(event)
+
+    try:
+        code = runner(argv, job, on_line, run.cancelled, timeout_s)
+    except OSError as exc:
+        run.publish({"type": "error", "message": f"Could not start the LoRA environment: {exc}"})
+        return None
+    if run.cancelled.is_set():
+        run.publish({"type": "error", "message": cancelled})
+        return None
+    if got.get("type") != "result":
+        run.publish({"type": "error", "message": got.get("message")
+                     or f"{what} stopped (exit code {code}). See the backend log."})
+        return None
+    return got
+
+
 class LoraService:
     def __init__(self, root: Path, streamer: RunStreamer | None = None, venv_python: Path | None = None,
                  runner: Runner | None = None):
@@ -80,8 +110,7 @@ class LoraService:
         self._publishing = threading.Lock()
         self.runner = runner or subprocess_runner
         self.hub_runner = runner or hub_runner
-        self._busy = threading.Lock()
-        self._current: Run | None = None
+        self.gpu = RunGuard(GPU_BUSY)  # shared with the serving, bench, kernel and history labs
 
     @property
     def adapters_dir(self) -> Path:
@@ -95,7 +124,7 @@ class LoraService:
         train, test = data.dataset()
         apple = sys.platform == "darwin" and platform.machine() == "arm64"
         return {
-            "ready": self.python.exists(), "setup": SETUP, "busy": self._busy.locked(),
+            "ready": self.python.exists(), "setup": SETUP, "busy": self.gpu.locked(),
             "models": [{"id": k, "label": v, **{key: data.ARCHITECTURES[k][key]
                                                  for key in ("params", "hidden", "layers", "intermediate", "kv")}}
                        for k, v in MODELS.items()],
@@ -141,67 +170,34 @@ class LoraService:
 
     def train(self, config: dict[str, Any]) -> Iterator[str]:
         """A training run, streamed: progress, the scores before, each step's loss, the scores after, the result."""
-        if self.streamer is None:
-            raise ApiError(503, "not_configured", "Streaming is not set up on this server.")
         self._ready()
         if config.get("model_id") not in MODELS:
             raise ApiError(400, "invalid_request", f"Choose one of: {', '.join(MODELS)}.")
         if not config.get("targets") or any(t not in data.TARGETS for t in config["targets"]):
             raise ApiError(400, "invalid_request", f"Target modules must come from: {', '.join(data.TARGETS)}.")
-        if self._busy.locked():  # a quick answer; the lock itself is taken by the work, below
-            raise ApiError(409, "busy", TRAINING_BUSY)
-        run = Run()
         adapter_id = uuid.uuid4().hex[:12]
         out_dir = self.adapters_dir / adapter_id
         job = json.dumps({"action": "train", **config, "models_dir": str(self.models_dir), "out_dir": str(out_dir),
                           "eval_n": 40})
 
-        def work() -> None:
-            # Taken here, not before streaming: the stream starts its work only when the response is first read, so a
-            # page gone before that would have left the lock held, and every later request refused, until a restart.
-            if not self._busy.acquire(blocking=False):
-                run.publish({"type": "error", "message": TRAINING_BUSY})
-                return
-            self._current = run
-            got: dict[str, Any] = {}
+        def work(run: Run) -> None:
+            got = None
             try:
                 self.models_dir.mkdir(parents=True, exist_ok=True)
                 out_dir.mkdir(parents=True, exist_ok=True)
                 run.publish({"type": "progress", "step": "Starting the training environment"})
-
-                def on_line(event: dict) -> None:
-                    if event.get("type") in ("result", "error"):
-                        got.update(event)
-                    if event.get("type") != "error":
-                        run.publish(event)
-
-                try:
-                    code = self.runner([str(self.python), str(self.script)], job, on_line, run.cancelled,
-                                       RUN_TIMEOUT_S)
-                except OSError as exc:
-                    run.publish({"type": "error", "message": f"Could not start the training environment: {exc}"})
-                    return
-                if run.cancelled.is_set():
-                    run.publish({"type": "error", "message": "Cancelled. Nothing was saved."})
-                elif got.get("type") != "result":
-                    run.publish({"type": "error", "message": got.get("message")
-                                 or f"Training stopped (exit code {code}). See the backend log."})
-                else:
+                got = run_job(self.runner, [str(self.python), str(self.script)], job, run, RUN_TIMEOUT_S, "Training",
+                              "Cancelled. Nothing was saved.")
+                if got is not None:
                     run.publish({"type": "done", "adapter_id": adapter_id})
             finally:
-                if got.get("type") != "result":
+                if got is None:
                     shutil.rmtree(out_dir, ignore_errors=True)
-                self._current = None
-                self._busy.release()
 
-        return self.streamer.lines(run, work)
+        return self.gpu.stream(self.streamer, work)
 
     def cancel(self) -> dict[str, Any]:
-        run = self._current
-        if run is None:
-            return {"cancelled": False}
-        run.cancel()
-        return {"cancelled": True}
+        return self.gpu.cancel()
 
     def try_email(self, email: str, adapter_id: str | None) -> dict[str, Any]:
         """The base model's answer to one email, and the adapter's, side by side."""
@@ -212,15 +208,11 @@ class LoraService:
             folder = self._adapter(adapter_id)
             job["adapter_dir"] = str(folder)
             job["model_id"] = json.loads((folder / "result.json").read_text()).get("model_id") or job["model_id"]
-        if not self._busy.acquire(blocking=False):
-            raise ApiError(409, "busy", "A training run is using the GPU. Try again when it has finished.")
         got: dict[str, Any] = {}
-        try:
+        with self.gpu.hold() as run:
             self.runner([str(self.python), str(self.script)], json.dumps(job),
                         lambda e: got.update(e) if e.get("type") in ("result", "error") else None,
-                        threading.Event(), TRY_TIMEOUT_S)
-        finally:
-            self._busy.release()
+                        run.cancelled, TRY_TIMEOUT_S)
         if got.get("type") != "result":
             raise ApiError(502, "lora_failed", got.get("message") or "The model did not answer. See the backend log.")
         return {k: got[k] for k in ("base", "adapter", "base_json", "adapter_json")} | {"model_id": job["model_id"]}

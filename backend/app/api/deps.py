@@ -37,6 +37,11 @@ from ..services.image_to_3d import ImageTo3DService
 from ..services.lab_failover import FailoverGateway
 from ..services.memory_stores import MemoryStores
 from ..services.lora import LoraService
+from ..services.lora_serving import LoraServing
+from ..services.helpdesk import Helpdesk
+from ..services.history_compression import HistoryCompression
+from ..services.kernels import KernelLab
+from ..services.quant_bench import QuantBench
 from ..services.whiteboard import WhiteboardService
 from ..services.token_counter import TokenCounterService
 from ..services.medassist_phone import MedAssistPhone
@@ -224,6 +229,26 @@ def tabular(c: Container = Depends(container)) -> TabularService:
 
 def lora(c: Container = Depends(container)) -> LoraService:
     return c.lora
+
+
+def lora_serving(c: Container = Depends(container)) -> LoraServing:
+    return c.lora_serving
+
+
+def quant_bench(c: Container = Depends(container)) -> QuantBench:
+    return c.quant_bench
+
+
+def kernels(c: Container = Depends(container)) -> KernelLab:
+    return c.kernels
+
+
+def history_compression(c: Container = Depends(container)) -> HistoryCompression:
+    return c.history_compression
+
+
+def helpdesk(c: Container = Depends(container)) -> Helpdesk:
+    return c.helpdesk
 
 
 def image_to_3d(c: Container = Depends(container)) -> ImageTo3DService:

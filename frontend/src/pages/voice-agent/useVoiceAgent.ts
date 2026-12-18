@@ -45,6 +45,14 @@ export interface BargeIn {
   cut: boolean;
 }
 
+/** A tool the agent used during a reply (the helpdesk role), with what it was given and what came back. */
+export interface ToolCall {
+  turn: number;
+  name: string;
+  input: Record<string, unknown>;
+  result: Record<string, unknown>;
+}
+
 export type Mode = 'always' | 'hold';
 export type Phase = 'off' | 'starting' | 'listening' | 'hearing' | 'thinking' | 'speaking';
 
@@ -63,6 +71,7 @@ export function useVoiceAgent(info: VoiceInfo | null) {
   const [latency, setLatency] = useState<LatencyRow[]>([]);
   const [stats, setStats] = useState<LatencyStats>({ turns: 0, median_ms: null, p95_ms: null });
   const [bargeIns, setBargeIns] = useState<BargeIn[]>([]);
+  const [tools, setTools] = useState<ToolCall[]>([]);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [level, setLevel] = useState(0);
   const [mode, setMode] = useState<Mode>('always');
@@ -222,6 +231,9 @@ export function useVoiceAgent(info: VoiceInfo | null) {
             },
           ]);
           void refreshHistory();
+          break;
+        case 'tool':
+          setTools((t) => [...t, { turn: e.turn, name: e.name, input: e.input, result: e.result }]);
           break;
         case 'error':
           setError(e.message);
@@ -384,6 +396,7 @@ export function useVoiceAgent(info: VoiceInfo | null) {
     latency,
     stats,
     bargeIns,
+    tools,
     history,
     level,
     mode,

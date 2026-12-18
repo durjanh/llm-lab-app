@@ -128,7 +128,7 @@ def test_a_failed_run_keeps_nothing_and_bad_settings_are_refused(tmp_path: Path)
     client, service = make(tmp_path, FakeRunner(fail=True))
     got = events(client.post("/api/lora/train", headers=LAB, json=CONFIG))
     assert got[-1] == {"type": "error", "message": "RuntimeError: out of memory"}
-    assert service.adapters() == [] and not service._busy.locked()
+    assert service.adapters() == [] and not service.gpu.locked()
     assert client.post("/api/lora/train", headers=LAB, json={**CONFIG, "targets": ["lm_head"]}).status_code == 400
     assert client.post("/api/lora/train", headers=LAB, json={**CONFIG, "model_id": "gpt2"}).status_code == 400
     assert client.post("/api/lora/train", headers=LAB, json={**CONFIG, "steps": 5000}).status_code in (400, 422)
@@ -142,11 +142,11 @@ def test_one_run_at_a_time_and_cancel_stops_it(tmp_path: Path) -> None:
     t = threading.Thread(target=lambda: first.update(r=client.post("/api/lora/train", headers=LAB, json=CONFIG)))
     t.start()
     for _ in range(100):
-        if service._busy.locked():
+        if service.gpu.locked():
             break
         threading.Event().wait(0.02)
     second = client.post("/api/lora/train", headers=LAB, json=CONFIG)
-    assert second.status_code == 409 and "already" in second.json()["error"]["message"]
+    assert second.status_code == 409 and "GPU is busy" in second.json()["error"]["message"]
     assert client.post("/api/lora/cancel", headers=LAB).json() == {"cancelled": True}
     hold.set()
     t.join(5)
@@ -334,3 +334,41 @@ def test_a_child_that_exits_before_reading_its_job_is_not_a_crash(tmp_path: Path
     code = lora_module.subprocess_runner([sys.executable, "-c", "import sys; sys.exit(3)"], "x" * 5_000_000,
                                          lambda e: None, threading.Event(), 30)
     assert code == 3
+
+
+def test_trying_an_email_waits_for_the_gpu(tmp_path: Path) -> None:
+    client, service = make(tmp_path, FakeRunner())
+    service.gpu.acquire()  # a replay, a measurement or a kernel check is on the GPU
+    try:
+        r = client.post("/api/lora/try", headers=LAB, json={"email": "My kettle came broken.", "adapter_id": None})
+        assert r.status_code == 409 and "GPU is busy" in r.json()["error"]["message"]
+    finally:
+        service.gpu.release()
+
+
+def test_any_lab_can_cancel_the_run_that_holds_the_gpu(tmp_path: Path) -> None:
+    from backend.app.services.quant_bench import QuantBench
+
+    started, seen = threading.Event(), []
+
+    def runner(argv: list[str], job: str, on_line: Callable[[dict], None], cancelled: threading.Event,
+               timeout_s: float) -> int:
+        started.set()
+        cancelled.wait(5)  # a long measurement, until it is cancelled
+        return -9
+
+    _, service = make(tmp_path, runner)
+    bench = QuantBench(service, service.streamer, runner)
+    measuring = threading.Thread(target=lambda: seen.extend(bench.run({"model": "smollm2-135m", "action": "shapes"})))
+    measuring.start()
+    assert started.wait(5)
+    assert service.cancel() == {"cancelled": True}  # found in simplify: the LoRA page could not stop a measurement
+    measuring.join(5)
+    assert "Cancelled." in "".join(seen) and not service.gpu.locked() and service.cancel() == {"cancelled": False}
+
+
+def test_a_stray_folder_among_the_adapters_is_not_listed(tmp_path: Path) -> None:
+    _, service = make(tmp_path, lambda *a: 0)
+    (service.adapters_dir / "notes").mkdir(parents=True)
+    (service.adapters_dir / "0123456789ab").mkdir()  # an adapter's id, but its training never finished
+    assert service.adapters() == []
