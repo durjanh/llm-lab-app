@@ -16,6 +16,7 @@
 | `coverage.sh` | Every area's tests with coverage (or the areas named), then fails on any line changed since `BASE` (default `origin/main`) that no test runs; `--report` lists them. Runs `ci.py --coverage`, so an unchanged area reuses its kept report. |
 | `ci_fix.py` | The CI-fixing agent's helper for `.github/workflows/ci-fix.yml`: counts the branch's fix rounds, builds the agent's prompt from the failed log, refuses changes to the CI and deleted tests, and writes the pull request comment. |
 | `eval_gate.py` | Runs an `/eval-harness` dataset (its JSON, from the page) on one or more models and exits 1 when the gate fails, for CI: `python tools/eval_gate.py ds.json --model claude-haiku-5-5 --threshold 0.9 [--baseline RUN_ID]`. Uses the backend's harness and `.env`, keeps the run with the page's, and makes paid calls up to `--budget`. |
+| `software_maps.py` | Takes the snapshot of GitHub and Hugging Face that `/software-eras` draws, into the page's `data/` folder, which is committed: the 3,000 most starred repositories with their topics, and about 13,000 models with the models they were made from. Reads public listings without an account, at GitHub's ten searches a minute (about four minutes; `models` alone takes ten seconds). Safe to run again: a file is replaced only by a complete new one. Entries marked as adult are left out. |
 | `export_gpt2_explainer.py` | Rebuilds the GPT-2 model with its internals exposed (below). |
 
 # The shop's database

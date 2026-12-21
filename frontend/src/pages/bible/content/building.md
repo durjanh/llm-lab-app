@@ -759,6 +759,28 @@
 
 **What I built:** a four-pass indexer (files, parsing, imports, calls), seven graph tools for the model, a force-laid graph with filters and focus, cached in `generated/code-graph/`.
 
+## Software 1.0, 2.0 and 3.0 (`/software-eras`)
+
+**In one line:** three ways to program, by what you write: code for a computer, weights for a neural network, and prompts for a language model.
+
+**Key terms**
+
+- **Software 1.0, 2.0, 3.0**: Andrej Karpathy's names. A person writes the steps; a person collects examples and training finds the weights; a person says what they want in English.
+- **Zero-shot and few-shot**: a prompt with only an instruction, or with a few worked examples as well. Examples cost tokens on every call.
+- **Jaccard similarity**: what two sets share over everything either has. Community detection (Louvain, Leiden) then finds groups with more links inside than chance would give.
+- **Model lineage**: which model another was made from, as a fine-tune, an adapter, a quantisation or a merge.
+
+**Questions they could ask**
+
+- **Q:** When would you not use a prompt?
+  **A:** When the answer must be exact, or the same every time, write code. When the task is narrow, measured and run millions of times, a small trained model is cheaper and quicker. A prompt wins when the task is easier to describe than to label, and it still needs tests.
+- **Q:** Do few-shot examples always help?
+  **A:** No. On this page's reviews Haiku 5.5 got 24 of 24 with no examples and the same with three, at twice the cost. They help with an odd format, a fine distinction or a smaller model, so measure both.
+- **Q:** Why do word rules and bag-of-words fail on the same reviews?
+  **A:** Both score words one at a time, so "not bad at all" and "wonderful, it died on the first day" mislead them. Order and context carry the meaning, and a language model reads those.
+
+**What I built:** the three classifiers on one test set, a map of 3,000 GitHub projects (similarity, communities, layout and drawing, all in the browser) and an atlas of 13,000 models from their stated lineage, from a snapshot one script refreshes.
+
 ## Vector Database (`/vector-db`)
 
 **In one line:** PostgreSQL with pgvector, run yourself: chunks searched by meaning, by words and both fused, with the SQL shown and access enforced by row-level security.

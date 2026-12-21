@@ -223,6 +223,14 @@ export const CARDS: Record<Section, LabCard[]> = {
       needs: 'Needs the backend and a model',
     },
     {
+      path: '/software-eras',
+      num: 'Lab 128',
+      title: 'Software 1.0, 2.0 and 3.0',
+      text: 'One job done with rules, with trained weights and with a prompt. Then a map of 3,000 GitHub projects as countries, and an atlas of 13,000 models by what each was made from.',
+      decides: 'when to write code, train a model or write a prompt.',
+      needs: 'Runs in your browser; the prompt needs the backend and a model',
+    },
+    {
       path: '/tabular',
       num: 'Lab 82',
       title: 'Tabular foundation models',

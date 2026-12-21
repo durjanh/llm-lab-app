@@ -44,6 +44,7 @@ from .services.lora_serving import LoraServing
 from .services.helpdesk import Helpdesk
 from .services.history_compression import HistoryCompression
 from .services.kernels import KernelLab
+from .services.software_eras import SoftwareEras
 from .services.quant_bench import QuantBench
 from .services.planning_patterns import PlanningPatternsService
 from .services.cognitive_core import CognitiveCoreService
@@ -161,6 +162,7 @@ class Container:
     lora_serving: LoraServing
     quant_bench: QuantBench
     kernels: KernelLab
+    software_eras: SoftwareEras
     history_compression: HistoryCompression
     helpdesk: Helpdesk
     image_to_3d: ImageTo3DService
@@ -393,6 +395,7 @@ class Container:
             history_compression=HistoryCompression(claude, spend, quant_bench, streamer),
             helpdesk=helpdesk,
             kernels=KernelLab(claude, spend, settings.generated_dir / "kernels", lora, streamer),
+            software_eras=SoftwareEras(claude, spend),
             image_to_3d=ImageTo3DService(settings.generated_dir / "image-to-3d", streamer),
             agent_memory=AgentMemoryService(claude, spend, settings.generated_dir / "agent-memory-lab"),
             memory_stores=memory_stores,

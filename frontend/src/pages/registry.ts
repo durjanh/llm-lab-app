@@ -87,6 +87,7 @@ export const MENU_COLUMNS: Partial<Record<(typeof GROUPS)[number], Record<string
       'graphrag',
       'semantic-cache',
       'code-graph',
+      'software-eras',
       'tabular',
       'lora',
       'quantisation',
@@ -768,6 +769,15 @@ export const PAGES: PageDef[] = [
     group: 'Building',
     bodyClass: 'lab',
     Component: lazy(() => import('./code-graph/CodeGraphPage')),
+  },
+  {
+    id: 'software-eras',
+    path: '/software-eras',
+    title: 'Software 1.0, 2.0 and 3.0',
+    label: 'Software 1.0, 2.0 and 3.0',
+    group: 'Building',
+    bodyClass: 'lab',
+    Component: lazy(() => import('./software-eras/SoftwareErasPage')),
   },
   {
     id: 'brain-check',

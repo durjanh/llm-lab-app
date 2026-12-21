@@ -225,7 +225,7 @@ def test_a_client_that_goes_mid_stream_cancels_its_row(server: Server) -> None:
 
         def __call__(self, batch: list[Any]) -> int:
             self.request = batch[0]
-            for _ in range(2000):  # up to 20 s, so a loaded machine notices the client went before it ends
+            for _ in range(2000):  # up to 20 s: far longer than noticing the client went takes
                 if batch[0].cancelled.is_set():
                     return 0
                 batch[0].push("x" * 4096)
@@ -240,7 +240,9 @@ def test_a_client_that_goes_mid_stream_cancels_its_row(server: Server) -> None:
             body = json.dumps(chat(stream=True)).encode()
             sock.sendall(b"POST /v1/chat/completions HTTP/1.1\r\nHost: 127.0.0.1:%d\r\nContent-Type: application/json"
                          b"\r\nContent-Length: %d\r\n\r\n" % (s.port, len(body)) + body)
-            sock.recv(100)
+            seen = b""
+            while b"xxxx" not in seen:  # until decoding has begun: one that goes sooner is never decoded at all
+                seen = seen[-4:] + sock.recv(4096)
         for _ in range(1000):  # up to 10 s: under coverage's load the request can take a while to arrive
             if slow.request is not None and slow.request.cancelled.is_set():
                 break

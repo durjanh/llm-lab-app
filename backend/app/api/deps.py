@@ -41,6 +41,7 @@ from ..services.lora_serving import LoraServing
 from ..services.helpdesk import Helpdesk
 from ..services.history_compression import HistoryCompression
 from ..services.kernels import KernelLab
+from ..services.software_eras import SoftwareEras
 from ..services.quant_bench import QuantBench
 from ..services.whiteboard import WhiteboardService
 from ..services.token_counter import TokenCounterService
@@ -241,6 +242,10 @@ def quant_bench(c: Container = Depends(container)) -> QuantBench:
 
 def kernels(c: Container = Depends(container)) -> KernelLab:
     return c.kernels
+
+
+def software_eras(c: Container = Depends(container)) -> SoftwareEras:
+    return c.software_eras
 
 
 def history_compression(c: Container = Depends(container)) -> HistoryCompression:

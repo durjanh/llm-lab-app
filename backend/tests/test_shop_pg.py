@@ -255,12 +255,14 @@ def test_the_worker_wakes_on_notify_and_stops_cleanly(pg):
     worker = EmbedWorker(lambda: pg, FakeEmbedder(), poll_s=30.0)  # a poll would take 30 s: only NOTIFY is quick
     worker._model_checked = time.time()
     worker.start()
-    time.sleep(0.5)
-    pg.add_product({**D.generate_product(900), "id": "notified"})
-    deadline = time.time() + 10
-    while owner(pg, "SELECT embed_state FROM {s}.products WHERE id = 'notified'")[0][0] != "done":
-        assert time.time() < deadline, "the worker did not wake on the notification"
-        time.sleep(0.1)
+    deadline = time.time() + 15  # half the time a poll would take
+    woken, sent = "SELECT count(*) FROM {s}.products WHERE id LIKE 'notified-%' AND embed_state = 'done'", 0
+    while not owner(pg, woken)[0][0]:
+        assert time.time() < deadline, "the worker did not wake on a notification"
+        # One sent before the worker is listening is missed, which a busy machine can make happen: send another
+        pg.add_product({**D.generate_product(900 + sent), "id": f"notified-{sent}"})
+        sent += 1
+        time.sleep(0.5)
     started = time.time()
     assert worker.stop(timeout_s=35) and time.time() - started < 35
 
