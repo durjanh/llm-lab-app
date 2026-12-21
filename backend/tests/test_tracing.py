@@ -294,6 +294,25 @@ def test_the_exporters_sign_in_with_entra_id_not_the_key(monkeypatch: pytest.Mon
         assert type(kw["credential"]).__name__ == "DefaultAzureCredential"
 
 
+def test_a_malformed_connection_string_keeps_tracing_here_and_says_why(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A connection string the exporter rejects (here one with no key) must not stop the backend starting."""
+    import types
+
+    def reject(**kw: Any) -> None:
+        raise ValueError("Instrumentation key cannot be none or empty.")
+
+    module = types.ModuleType("azure.monitor.opentelemetry.exporter")
+    module.AzureMonitorTraceExporter = module.AzureMonitorMetricExporter = reject  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "azure.monitor.opentelemetry.exporter", module)
+    otel = Otel("x", "IngestionEndpoint=https://example.invalid/")
+    assert "not a connection string Application Insights accepts" in otel.azure
+    assert "Instrumentation key cannot be none or empty" in otel.azure
+    with otel.tracer.start_as_current_span("still traced"):
+        pass
+    assert [s["name"] for s in otel.store.all()] == ["still traced"]
+    otel.shutdown()
+
+
 def test_the_second_service_is_called_over_real_http(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from backend.app.services.tracing import TracingLab
 

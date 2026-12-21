@@ -79,8 +79,11 @@ def azure_exporters(connection_string: str) -> tuple[Any, Any] | str:
     except ImportError:
         return "Install azure-monitor-opentelemetry-exporter to send telemetry to Application Insights."
     credential = DefaultAzureCredential()  # the role it needs: Monitoring Metrics Publisher on the resource
-    return (AzureMonitorTraceExporter(connection_string=connection_string, credential=credential),
-            AzureMonitorMetricExporter(connection_string=connection_string, credential=credential))
+    try:
+        return (AzureMonitorTraceExporter(connection_string=connection_string, credential=credential),
+                AzureMonitorMetricExporter(connection_string=connection_string, credential=credential))
+    except ValueError as exc:  # a malformed connection string: keep tracing here rather than fail to start
+        return f"APPLICATIONINSIGHTS_CONNECTION_STRING is not a connection string Application Insights accepts ({exc})"
 
 
 class Otel:
