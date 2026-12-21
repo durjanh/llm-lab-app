@@ -120,6 +120,10 @@ class EnvSettings:
     hotel_sms_to: str = ""
     hotel_email_to: str = ""
     hotel_email_sender: str = ""
+    # OpenTelemetry (/tracing): the service's name in every trace, and where to send them. The connection string says
+    # which Application Insights resource; the export signs in with your Azure login, not the key inside it.
+    otel_service_name: str = "llm-lab-backend"
+    applicationinsights_connection_string: str = ""
     # Aftercare's real phone call (backend/app/services/aftercare_phone.py), through the same Communication Services
     # resource: AFTERCARE_CALLER_ID is a number you bought in it, AFTERCARE_CALL_TO your own phone, and
     # AFTERCARE_CALLBACK_URL the public address of your backend (a dev tunnel) where the call's events arrive.
@@ -278,6 +282,8 @@ class EnvSettings:
             hotel_sms_to=get("HOTEL_SMS_TO", "").strip(),
             hotel_email_to=get("HOTEL_EMAIL_TO", "").strip(),
             hotel_email_sender=get("HOTEL_EMAIL_SENDER", "").strip(),
+            otel_service_name=get("OTEL_SERVICE_NAME", "").strip() or cls.otel_service_name,
+            applicationinsights_connection_string=get("APPLICATIONINSIGHTS_CONNECTION_STRING", "").strip(),
             aftercare_caller_id=get("AFTERCARE_CALLER_ID", "").strip(),
             medassist_phone_patient=get("MEDASSIST_PHONE_PATIENT") or cls.medassist_phone_patient,
             medassist_phone_token=get("MEDASSIST_PHONE_TOKEN", "").strip(),

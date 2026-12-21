@@ -86,17 +86,19 @@ const CONTAINERS: Task[] = [
 
 const DATA_SERVICES: Task[] = [
   t(G3, 'Connect to Azure Cosmos DB for NoSQL by using the SDK and run queries', 'product', [
+    ['Azure services: the Cosmos DB client, point reads and queries', '/azure-services#cosmos'],
     ['Data integration: choosing a store', `${DATA}#stores`],
   ]),
   t(
     G3,
     'Optimize query performance and Request Units (RUs) consumption by using indexing policies and consistency levels',
-    'product',
+    'explained',
     [
+      ['Azure services: partition keys, projection, indexing and consistency in RU', '/azure-services#cosmos'],
       ['Vector database: Cosmos DB vector indexes and their request units', `${VEC}#diskann`],
       ['Data integration: choosing a store', `${DATA}#stores`],
     ],
-    'Vector indexes are explained; ordinary indexing policies and consistency levels are practised in Azure.',
+    'A model of the charges runs in the browser; the real charge is read from each response in Azure.',
   ),
   t(
     G3,
@@ -170,6 +172,7 @@ const DATA_SERVICES: Task[] = [
     'Implement Azure Managed Redis data operations, including caching, expiration, and invalidation',
     'part',
     [
+      ['Azure services: cache-aside, expiry and invalidating with a version', '/azure-services#redis'],
       ['AI stack: Redis as memory, with a TTL', STACK],
       ['Semantic cache: what to cache and when to drop it', '/semantic-cache'],
     ],
@@ -189,8 +192,11 @@ const CONNECT: Task[] = [
     G6,
     'Queue and process back-end operations by using Azure Service Bus, including dead-letter queue handling, messages, topics, and subscriptions',
     'explained',
-    [['Data integration: queues, streams, webhooks and batch', `${DATA}#messaging`]],
-    'Queues and the dead-letter path are explained; Service Bus itself is practised in Azure.',
+    [
+      ['Azure services: peek-lock, a lost lock, idempotence and dead letters', '/azure-services#service-bus'],
+      ['Data integration: queues, streams, webhooks and batch', `${DATA}#messaging`],
+    ],
+    'Queues, locks and the dead-letter path run as a model in the browser; Service Bus itself is practised in Azure.',
   ),
   t(
     G6,
@@ -210,23 +216,39 @@ const SECURE: Task[] = [
     G8,
     'Secure secrets by using Azure Key Vault, including rotation and retrieval',
     'product',
-    [['Foundry operations: managed identity and security settings', '/foundry-operations']],
-    'The lab is keyless (Entra sign-in and managed identity), so it has no secrets to keep in a vault.',
+    [
+      ['Azure services: who can read a secret, and rotating it without failures', '/azure-services#key-vault'],
+      ['Foundry operations: managed identity and security settings', '/foundry-operations'],
+    ],
+    'The lab is keyless, so it keeps no secret in a vault; the access models and rotation run as a model in the browser.',
   ),
-  t(G8, 'Store and retrieve app configuration information by using Azure App Configuration', 'product', []),
+  t(G8, 'Store and retrieve app configuration information by using Azure App Configuration', 'explained', [
+    [
+      'Azure services: labels, Key Vault references, the sentinel and feature flags',
+      '/azure-services#app-configuration',
+    ],
+  ]),
   t(
     G9,
     'Trace distributed systems by using OpenTelemetry SDKs',
-    'explained',
+    'part',
     [
-      ['Monitoring and traces: the same thing in OpenTelemetry', '/observability'],
+      ['Tracing, KQL and alerts: this backend’s spans, traceparent and an orphan', '/tracing'],
+      ['Monitoring and traces: every model call', '/observability'],
       ['Agent frameworks: 10 tracing', '/agent-frameworks'],
     ],
-    'The lab records its own traces and maps each field to OpenTelemetry’s names; it does not send them to a collector.',
+    'The backend traces every request and model call with the OpenTelemetry SDK. Sending them to Application Insights needs its connection string and the Azure Monitor exporter.',
   ),
-  t(G9, 'Write KQL queries to analyze logs and metrics', 'product', [
-    ['Foundry operations: metrics from Azure Monitor', '/foundry-operations'],
-  ]),
+  t(
+    G9,
+    'Write KQL queries to analyze logs and metrics',
+    'part',
+    [
+      ['Tracing, KQL and alerts: KQL and an alert rule on your own telemetry', '/tracing'],
+      ['Foundry operations: metrics from Azure Monitor', '/foundry-operations'],
+    ],
+    'A part of KQL runs in the browser over the same tables; the full language runs in Log Analytics.',
+  ),
 ];
 
 const AI200: Exam = {
@@ -321,8 +343,9 @@ const AI200: Exam = {
         then build a Service Bus queue, an Event Grid subscription and a function app with triggers and bindings.
       </li>
       <li>
-        <b>Secure and monitor:</b> <a href="/observability">Monitoring and traces</a>, then Key Vault, App
-        Configuration, the OpenTelemetry distro and KQL in Log Analytics.
+        <b>Secure and monitor:</b> <a href="/tracing">Tracing, KQL and alerts</a> and{' '}
+        <a href="/observability">Monitoring and traces</a>, then Key Vault, App Configuration, and the same queries in
+        Log Analytics.
       </li>
     </ul>
   ),

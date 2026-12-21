@@ -79,6 +79,8 @@ class Settings:
     hotel_sms_to: str = ""
     hotel_email_to: str = ""
     hotel_email_sender: str = ""
+    otel_service_name: str = "llm-lab-backend"
+    applicationinsights_connection_string: str = ""
     # Azure Language in Foundry Tools, for the review dashboard. Signed in with your Azure login; empty means offline.
     azure_language_endpoint: str = ""
     azure_media_endpoint: str = ""
@@ -158,6 +160,8 @@ class Settings:
             hotel_sms_to=env.hotel_sms_to,
             hotel_email_to=env.hotel_email_to,
             hotel_email_sender=env.hotel_email_sender,
+            otel_service_name=env.otel_service_name,
+            applicationinsights_connection_string=env.applicationinsights_connection_string,
             aftercare_caller_id=env.aftercare_caller_id,
             aftercare_call_to=env.aftercare_call_to,
             aftercare_callback_url=env.aftercare_callback_url,

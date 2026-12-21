@@ -1,0 +1,103 @@
+.lab main.page-azure-services {
+  max-width: 1080px;
+}
+.page-azure-services > section.card {
+  margin-top: 18px;
+}
+.page-azure-services .card h2 {
+  margin-top: 0;
+}
+.page-azure-services h3 {
+  margin: 18px 0 8px;
+  font-size: 16px;
+}
+.page-azure-services .az-nav {
+  margin: 12px 0;
+}
+.page-azure-services .az-bad {
+  color: var(--bad);
+}
+.page-azure-services .az-good {
+  color: var(--good);
+}
+.page-azure-services .az-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  align-items: center;
+  margin: 8px 0;
+}
+.page-azure-services .az-row input[type='range'] {
+  display: block;
+  width: 200px;
+}
+.page-azure-services .az-table th,
+.page-azure-services .az-table td {
+  padding: 5px 14px 5px 0;
+  text-align: left;
+  vertical-align: top;
+}
+.page-azure-services .az-minutes {
+  display: grid;
+  grid-template-columns: repeat(30, 1fr);
+  gap: 2px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+.page-azure-services .az-minutes li {
+  height: 22px;
+  border-radius: 3px;
+  font-size: 11px;
+  line-height: 22px;
+  text-align: center;
+  color: #fff;
+}
+.page-azure-services .az-minutes li.ok {
+  background: color-mix(in srgb, var(--good) 70%, transparent);
+}
+.page-azure-services .az-minutes li.bad {
+  background: var(--bad);
+}
+.page-azure-services .az-log {
+  margin: 8px 0;
+  padding-left: 18px;
+}
+.page-azure-services .az-parts {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  height: 90px;
+  max-width: 320px;
+  margin: 12px 0;
+}
+.page-azure-services .az-parts span {
+  flex: 1;
+  min-height: 16px;
+  border-radius: 4px 4px 0 0;
+  background: var(--brand);
+  color: #fff;
+  font-size: 11px;
+  text-align: center;
+}
+.page-azure-services .az-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+.page-azure-services .az-tiles li {
+  padding: 8px 12px;
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+}
+.page-azure-services .az-tiles b {
+  font-size: 20px;
+}
+@media (max-width: 700px) {
+  .page-azure-services .az-minutes {
+    grid-template-columns: repeat(15, 1fr);
+  }
+}

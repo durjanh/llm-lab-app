@@ -781,6 +781,29 @@
 
 **What I built:** the three classifiers on one test set, a map of 3,000 GitHub projects (similarity, communities, layout and drawing, all in the browser) and an atlas of 13,000 models from their stated lineage, from a snapshot one script refreshes.
 
+## Azure Services for AI Backends (`/azure-services`)
+
+**In one line:** where an AI backend keeps its secrets, settings, cached answers, records and queued work, and how each fails.
+
+**Key terms**
+
+- **Access policies and Azure RBAC**: Key Vault's two permission models. Under access policies, anyone who can change the vault can grant themselves its secrets; under RBAC that needs permission to assign roles.
+- **Sentinel**: one App Configuration key the app watches; it reloads every setting only when the sentinel changes, so a set of edits lands together.
+- **Cache-aside**: look in the cache, and on a miss compute the answer and store it with a TTL. A version in the key retires a whole family at once.
+- **Request Unit**: Cosmos DB's charge for any operation; a point read by id and partition key is the cheapest lookup.
+- **Peek-lock**: a receiver holds a message for the lock duration; work that outlasts the lock is delivered again, so handlers must be idempotent.
+
+**Questions they could ask**
+
+- **Q:** The key is rotated and the app fails for an hour. Why?
+  **A:** It cached the key and kept sending the revoked one. Refresh on a rejection and retry, or rotate with two keys so the old one stays valid until every consumer has moved.
+- **Q:** How do you choose a partition key?
+  **A:** One with many values that the commonest query filters on, such as the customer: it spreads the data and keeps that query in one partition. A few-valued key like a category makes hot partitions.
+- **Q:** A slow model call is processed twice from a queue. What happened, and what is the fix?
+  **A:** The lock ran out, so the message was redelivered while the first receiver was still working. Renew the lock for the work's length, and make the handler idempotent, because delivery is at least once.
+
+**What I built:** five models of the services' behaviour in TypeScript, each with controls to break it and the keyless Python that does it in Azure, linked from the AI-200 exam map.
+
 ## Vector Database (`/vector-db`)
 
 **In one line:** PostgreSQL with pgvector, run yourself: chunks searched by meaning, by words and both fused, with the SQL shown and access enforced by row-level security.

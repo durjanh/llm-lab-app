@@ -42,6 +42,7 @@ from ..services.helpdesk import Helpdesk
 from ..services.history_compression import HistoryCompression
 from ..services.kernels import KernelLab
 from ..services.software_eras import SoftwareEras
+from ..services.tracing import TracingLab
 from ..services.quant_bench import QuantBench
 from ..services.whiteboard import WhiteboardService
 from ..services.token_counter import TokenCounterService
@@ -246,6 +247,10 @@ def kernels(c: Container = Depends(container)) -> KernelLab:
 
 def software_eras(c: Container = Depends(container)) -> SoftwareEras:
     return c.software_eras
+
+
+def tracing(c: Container = Depends(container)) -> TracingLab:
+    return c.tracing
 
 
 def history_compression(c: Container = Depends(container)) -> HistoryCompression:

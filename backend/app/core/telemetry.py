@@ -2,9 +2,10 @@
 part of the lab asked, and whether it failed or fell back. Counts and timings only: no prompt or reply text is kept.
 
 Three pieces work together. RequestContext (ASGI middleware) gives each request an area ("diet"), a route and a trace
-id, held in context variables so the work a request starts carries them. TimedClient wraps the SDK client and times
-each create() and stream(), and records the ones that fail. SpendTracker.charge, which every reply already passes
-through, writes the finished call to the CallLog with the latency the client measured.
+id, held in context variables so the work a request starts carries them; with OpenTelemetry (core/otel.py) the request
+is a server span, and the trace id is that span's, continued from a caller's traceparent header. TimedClient wraps the
+SDK client and times each create() and stream(), and records the ones that fail. SpendTracker.charge, which every reply
+already passes through, writes the finished call to the CallLog with the latency the client measured.
 """
 from __future__ import annotations
 
@@ -16,10 +17,12 @@ import time
 import uuid
 from collections import deque
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 MAX_CALLS = 2000  # kept in memory and in the file; older calls are dropped
 MATCH_WINDOW_S = 30.0  # a stream's latency is paired with a charge made this soon after, on the same thread
+# The tracing page's own reads, which would fill it, and its drill, which plays the users rather than the service
+UNTRACED = ("/api/telemetry/tables", "/api/telemetry/status", "/api/telemetry/drill", "/api/telemetry/clear")
 
 _area: contextvars.ContextVar[str] = contextvars.ContextVar("llm_lab_area", default="background")
 
@@ -70,23 +73,76 @@ def current() -> dict[str, str]:
 
 
 class RequestContext:
-    """ASGI middleware: names the area, route and trace of each /api request for everything it goes on to do."""
+    """ASGI middleware: names the area, route and trace of each /api request for everything it goes on to do. Given
+    OpenTelemetry, each /api request is also a server span: it joins the trace in an incoming traceparent header, and
+    the response carries its own traceparent, so the caller can find it."""
 
-    def __init__(self, app: Any):
-        self.app = app
+    def __init__(self, app: Any, otel: Any = None):
+        self.app, self.otel = app, otel
 
     async def __call__(self, scope: dict, receive: Any, send: Any) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        area, route = route_shape(scope.get("path", ""))
-        tokens = (_area.set(area), _route.set(f"{scope.get('method', '')} {route}".strip()),
-                  _trace.set(uuid.uuid4().hex[:12]))
+        path = scope.get("path", "")
+        area, route = route_shape(path)
+        method_route = f"{scope.get('method', '')} {route}".strip()
+        span = None
+        if self.otel is not None and path.startswith("/api/") and path not in UNTRACED:
+            span = self._start(scope, area, method_route)
+        trace_id = f"{span.get_span_context().trace_id:032x}" if span else uuid.uuid4().hex[:12]
+        tokens = (_area.set(area), _route.set(method_route), _trace.set(trace_id))
         try:
-            await self.app(scope, receive, send)
+            if span is None:
+                await self.app(scope, receive, send)
+            else:
+                await self._traced(span, scope, receive, send)
         finally:
             for var, token in zip((_area, _route, _trace), tokens):
                 var.reset(token)
+
+    def _start(self, scope: dict, area: str, method_route: str) -> Any:
+        """The request's server span, joined to the trace in an incoming traceparent header if there is one."""
+        from opentelemetry.trace import SpanKind
+
+        headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])}
+        return self.otel.tracer.start_span(method_route or "request", context=self.otel.extract(headers),
+                                           kind=SpanKind.SERVER, attributes={
+                                               "http.request.method": scope.get("method", ""),
+                                               "http.route": method_route.partition(" ")[2], "app.area": area})
+
+    async def _traced(self, span: Any, scope: dict, receive: Any, send: Any) -> None:
+        from opentelemetry.trace import Status, StatusCode
+
+        from .otel import attach, detach
+
+        token = attach(span)
+        ids = span.get_span_context()
+        status: list[int | None] = [None]  # until the response starts: a request cancelled first has none
+
+        async def sending(message: dict) -> None:
+            if message["type"] == "http.response.start":
+                status[0] = message["status"]
+                message.setdefault("headers", [])
+                ours = f"00-{ids.trace_id:032x}-{ids.span_id:016x}-{ids.trace_flags:02x}"  # W3C traceparent
+                message["headers"] = [*message["headers"], (b"traceparent", ours.encode())]
+            await send(message)
+
+        try:
+            await self.app(scope, receive, sending)
+        except Exception as exc:
+            span.record_exception(exc)
+            status[0] = status[0] or 500  # the server's error page answers with 500 after this, outside the span
+            raise
+        finally:
+            if status[0] is None:
+                span.set_attribute("app.cancelled", True)  # the client went first: not a server failure
+            else:
+                span.set_attribute("http.response.status_code", status[0])
+                if status[0] >= 500:
+                    span.set_status(Status(StatusCode.ERROR))
+            span.end()
+            detach(token)
 
 
 class CallLog:
@@ -99,6 +155,7 @@ class CallLog:
         self._calls: deque[dict[str, Any]] = deque(maxlen=limit)
         self._lock = threading.Lock()
         self._appended = 0
+        self.listeners: list[Callable[[dict[str, Any]], None]] = []  # told of each call (OpenTelemetry's spans)
         if path and path.exists():
             try:
                 for line in path.read_text().splitlines()[-limit:]:
@@ -113,6 +170,8 @@ class CallLog:
         with self._lock:
             self._calls.append(entry)
             self._write(entry)
+        for listener in self.listeners:
+            listener(entry)
         return entry
 
     def _write(self, entry: dict[str, Any]) -> None:

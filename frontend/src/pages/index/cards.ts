@@ -231,6 +231,14 @@ export const CARDS: Record<Section, LabCard[]> = {
       needs: 'Runs in your browser; the prompt needs the backend and a model',
     },
     {
+      path: '/azure-services',
+      num: 'Lab 130',
+      title: 'Azure services for AI backends',
+      text: 'Key Vault, App Configuration, Redis, Cosmos DB and Service Bus as models you can push until they break: a rotated key, a stale cached answer, a hot partition, a lost message lock.',
+      decides: 'where secrets, settings, cached answers, records and queued work belong, and what each costs when it goes wrong.',
+      needs: 'Runs in your browser',
+    },
+    {
       path: '/tabular',
       num: 'Lab 82',
       title: 'Tabular foundation models',
@@ -561,6 +569,14 @@ export const CARDS: Record<Section, LabCard[]> = {
       text: 'Every model call the lab makes, with its model, tokens, cost, time and page, arriving as it happens.',
       decides: 'what to record about each call, and how to find where the money goes.',
       needs: 'Needs the backend',
+    },
+    {
+      path: '/tracing',
+      num: 'Lab 129',
+      title: 'Tracing, KQL and alerts',
+      text: 'This backend’s own OpenTelemetry: follow one request across two services, find an orphaned trace, ask questions in KQL and turn the answers into an alert.',
+      decides: 'how to find where a slow or failing request went wrong, and how to hear about it first.',
+      needs: 'Runs on a recorded sample; your own traffic needs the backend (free)',
     },
     {
       path: '/effort-and-cost',

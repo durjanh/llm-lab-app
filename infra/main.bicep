@@ -73,6 +73,7 @@ output AZURE_OPENAI_REGION string = location
 output AZURE_OPENAI_DEPLOYMENT_TYPE string = 'global'
 output AZURE_OPENAI_EMBEDDING_DEPLOYMENT string = lab.outputs.embeddingDeployment
 output AZURE_SEARCH_ENDPOINT string = lab.outputs.searchEndpoint
+output APPLICATIONINSIGHTS_CONNECTION_STRING string = lab.outputs.insightsConnectionString
 output FOUNDRY_PROJECT_ENDPOINT string = lab.outputs.projectEndpoint
 output FOUNDRY_MODEL string = lab.outputs.foundryModel
 output AZURE_LANGUAGE_ENDPOINT string = lab.outputs.languageEndpoint

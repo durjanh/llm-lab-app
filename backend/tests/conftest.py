@@ -8,6 +8,7 @@ os.environ["LLM_LAB_LOCAL_MODEL"] = ""
 os.environ["AZURE_OPENAI_DEPLOYMENTS"] = ""
 os.environ["MEDASSIST_SMS_TO"] = ""  # never a real text from a test
 os.environ["AFTERCARE_CALL_TO"] = ""  # nor a real call
+os.environ["APPLICATIONINSIGHTS_CONNECTION_STRING"] = ""  # nor telemetry sent to the real Application Insights
 
 import pytest  # noqa: E402
 

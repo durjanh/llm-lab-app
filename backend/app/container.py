@@ -102,7 +102,9 @@ from .services.medassist import MedAssistService
 from .shared import medassist_sms
 from .services.harness import HarnessService
 from .services.messages import MessagesService
+from .core.otel import Otel
 from .core.telemetry import CallLog, TimedClient
+from .services.tracing import TracingLab
 from .services.observability import ObservabilityService
 from .gateways.azure_speech_rest import AzureSpeechRest
 from .services.video_translate import VideoTranslateService
@@ -163,6 +165,8 @@ class Container:
     quant_bench: QuantBench
     kernels: KernelLab
     software_eras: SoftwareEras
+    otel: Otel
+    tracing: TracingLab
     history_compression: HistoryCompression
     helpdesk: Helpdesk
     image_to_3d: ImageTo3DService
@@ -229,6 +233,7 @@ class Container:
                               stop=self.cowork.stop_scheduler))
         hooks.append(Hook("The fine-tuned model's endpoint", stop=self.lora_serving.shutdown))
         hooks.append(Hook("Voice replies", stop=self.voice_agent.shutdown))
+        hooks.append(Hook("Telemetry still to send", stop=self.otel.shutdown))
         return hooks
 
     def _end_runs(self) -> None:
@@ -245,6 +250,9 @@ class Container:
               history: ConversationStore | None = None, team: AgentTeam | None = None) -> "Container":
         # Every model call is timed by the client wrapper and written to the call log when it is charged.
         calls = CallLog(settings.generated_dir / "observability" / "calls.jsonl")
+        # ...and becomes an OpenTelemetry span inside the request that made it (core/otel.py)
+        otel = Otel(settings.otel_service_name, settings.applicationinsights_connection_string)
+        calls.listeners.append(otel.model_call)
         # Every call is checked against its consumer's policy first; a consumer with no policy is only counted.
         locator = Locator(settings.azure_openai_region, deployment_type=settings.azure_openai_deployment_type)  # where each model runs: residency rules and /sovereign-ai
         control = ControlLayer(settings.generated_dir / "control-layer", lambda: list(MODELS), where=locator)
@@ -396,6 +404,8 @@ class Container:
             helpdesk=helpdesk,
             kernels=KernelLab(claude, spend, settings.generated_dir / "kernels", lora, streamer),
             software_eras=SoftwareEras(claude, spend),
+            otel=otel,
+            tracing=TracingLab(otel, settings.port),
             image_to_3d=ImageTo3DService(settings.generated_dir / "image-to-3d", streamer),
             agent_memory=AgentMemoryService(claude, spend, settings.generated_dir / "agent-memory-lab"),
             memory_stores=memory_stores,

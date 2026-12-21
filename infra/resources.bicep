@@ -17,6 +17,8 @@ var aiName = 'ai-${environmentName}-${token}'
 var mediaName = 'ai-${environmentName}-media-${token}'
 var speechName = 'speech-${environmentName}-${token}'
 var searchName = 'srch-${environmentName}-${token}'
+var logName = 'log-${environmentName}-${token}'
+var insightsName = 'appi-${environmentName}-${token}'
 
 // The models the labs use, in the main account. Deployed one at a time: an account takes one change at a time.
 var models = [
@@ -103,6 +105,33 @@ resource speech 'Microsoft.CognitiveServices/accounts@2025-06-01' = {
     customSubDomainName: speechName
     disableLocalAuth: true
     publicNetworkAccess: 'Enabled'
+  }
+}
+
+// --- Application Insights for /tracing: the backend's OpenTelemetry, and Entra ID only, like the rest of the lab. Capped at
+// 0.1 GB a day (about 3 GB a month at most, within the 5 GB a month free, which the billing account's workspaces
+// share); past the cap, data is dropped until the next day without a warning ---
+
+resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
+  name: logName
+  location: location
+  tags: tags
+  properties: {
+    sku: { name: 'PerGB2018' }
+    retentionInDays: 30
+    workspaceCapping: { dailyQuotaGb: json('0.1') }
+  }
+}
+
+resource insights 'Microsoft.Insights/components@2020-02-02' = {
+  name: insightsName
+  location: location
+  tags: tags
+  kind: 'web'
+  properties: {
+    Application_Type: 'web'
+    WorkspaceResourceId: logs.id
+    DisableLocalAuth: true // telemetry is accepted only with an Entra token, never the key in the connection string
   }
 }
 
@@ -234,6 +263,13 @@ var role = {
   searchServiceContributor: '7ca78c08-252a-4471-8644-bb5ff32d4ba0'
   reader: 'acdd72a7-3385-48ef-bd42-f606fba81ae7'
   searchIndexDataReader: '1407120a-92aa-4202-b7e9-c0e197c71c8f'
+  monitoringMetricsPublisher: '3913510d-42f4-4e42-8a64-420c390055eb' // sends telemetry to Application Insights
+}
+
+resource insightsRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(insights.id, principalId, role.monitoringMetricsPublisher)
+  scope: insights
+  properties: { principalId: principalId, principalType: principalType, roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.monitoringMetricsPublisher) }
 }
 
 resource aiRoles 'Microsoft.Authorization/roleAssignments@2022-04-01' = [for r in [role.openAiUser, role.speechUser, role.cognitiveServicesUser, role.foundryUser]: {
@@ -285,6 +321,7 @@ output languageEndpoint string = 'https://${aiName}.cognitiveservices.azure.com'
 output projectEndpoint string = 'https://${aiName}.services.ai.azure.com/api/projects/${project.name}'
 output mediaEndpoint string = 'https://${mediaName}.cognitiveservices.azure.com'
 output searchEndpoint string = 'https://${searchName}.search.windows.net'
+output insightsConnectionString string = insights.properties.ConnectionString
 output chatDeployments string = 'gpt-5.4-mini'
 output embeddingDeployment string = 'text-embedding-3-small'
 output foundryModel string = 'gpt-5.4-mini'

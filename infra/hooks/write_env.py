@@ -22,7 +22,7 @@ KEYS = ["AZURE_OPENAI_ENDPOINT", "AZURE_OPENAI_DEPLOYMENTS", "AZURE_OPENAI_REGIO
         "AZURE_MEDIA_ENDPOINT", "AZURE_AI_RESOURCE_ID", "AZURE_MEDIA_RESOURCE_ID", "AZURE_SPEECH_REGION",
         "AZURE_SPEECH_RESOURCE_ID", "AZURE_SPEECH_FALLBACK_RESOURCE_ID",
         "LLM_LAB_SESSIONS_ENDPOINT", "LLM_LAB_SESSIONS_SCOPE", "ORDER_API_URL", "MEDASSIST_SMS_ENDPOINT",
-        "MEDASSIST_REMINDERS_TABLE"]
+        "MEDASSIST_REMINDERS_TABLE", "APPLICATIONINSIGHTS_CONNECTION_STRING"]
 MARK = "# Written by azd (infra/hooks/write_env.py): the lab's Azure resources"
 # LLM_LAB_SANDBOX is yours to choose, so it is not written: docker for the container on this machine
 # (tools/sandbox.sh), or sessions for the Azure one at LLM_LAB_SESSIONS_ENDPOINT, which is written.

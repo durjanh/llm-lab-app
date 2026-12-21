@@ -122,7 +122,8 @@ def create_app(settings: Settings | None = None, client: Any = None, browser: An
     # No body is read past the app's ceiling, which sits above the largest upload any page sends (a 200 MB video to
     # translate). Routes that take less declare it themselves (`openapi_extra=limit(...)` on a LimitedRoute router).
     app.add_middleware(BodyLimit, default=MAX_BODY_BYTES)
-    app.add_middleware(RequestContext)  # outermost: names each request's area and trace for the call log
+    # outermost: names each request's area and trace for the call log, and makes it an OpenTelemetry server span
+    app.add_middleware(RequestContext, otel=app.state.container.otel)
 
     if settings.models_dir.is_dir():
         app.mount("/models", StaticFiles(directory=settings.models_dir), name="models")

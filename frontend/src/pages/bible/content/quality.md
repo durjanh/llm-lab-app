@@ -320,6 +320,28 @@
 
 **What I built:** a call log in `generated/observability/calls.jsonl` (capped), written by a timed wrapper round the client, with the area taken from the route; and the page's metrics, log and traces, mapped to OpenTelemetry and Foundry tracing.
 
+## Tracing, KQL and Alerts (`/tracing`)
+
+**In one line:** the backend's own OpenTelemetry, followed across two services, queried in KQL and turned into an alert.
+
+**Key terms**
+
+- **Trace, span, operation id**: one request is a trace; each unit of work in it is a span with its own id and its parent's; every span shares the trace id, which Application Insights calls the operation id.
+- **traceparent**: the W3C header that carries the trace across a service boundary. The caller writes it; the receiver must read it, or its work starts an orphaned trace.
+- **Span kinds and tables**: server spans land in AppRequests, client and custom spans in AppDependencies, exceptions in AppExceptions, counters in AppMetrics.
+- **Lookback and frequency**: an alert rule counts rows over the lookback, every frequency. Failures split across two windows can stay under the threshold in both.
+
+**Questions they could ask**
+
+- **Q:** A trace looks shorter than the request took. What do you check?
+  **A:** For an orphan: a downstream service that started its own trace because the context was not passed on or not read. Look for its work under another operation id at the same time. Then check sampling before deciding a span was never sent.
+- **Q:** What do you record on a span?
+  **A:** Facts for an incident, such as the model, top-k and token counts, never prompts, replies or secrets: anyone who can query the telemetry can read them. Keep attribute values few, because each distinct value is a separate series.
+- **Q:** Why might an alert for more than five failures in five minutes miss six?
+  **A:** Checked every five minutes, three can fall in each window. Checking more often over the same lookback catches them, at more cost; or alert on a rate, or on the signal closest to the cause.
+
+**What I built:** OpenTelemetry in the backend (`core/otel.py`): request and model-call spans, traceparent in and out, counters, and an optional Azure Monitor exporter signed in with Entra ID; a free two-service answer API to trace; and a page with waterfalls, a KQL engine in TypeScript and an alert evaluator.
+
 ## LLMOps and CI/CD (`/llmops`)
 
 **In one line:** how an AI change gets from a pull request to production safely: version everything that can change an answer, gate early on tests and evals, build one image, scale on the right signal, and prove a change with a fair A/B test.
