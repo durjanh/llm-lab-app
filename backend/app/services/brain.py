@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from ..core.errors import ApiError, to_api_error
+from ..core.files import write_atomic
 from ..gateways.claude import ClaudeGateway
 from ..shared import DEFAULT_MODEL, text_of
 from .spend import SpendTracker
@@ -351,7 +352,7 @@ class BrainCheckService:
                      "clock": check["clock"]["score"] if check["clock"] else None,
                      "animals": len(animals), "outcome": outcome["key"]}
             self.root.mkdir(parents=True, exist_ok=True)
-            (self.root / f"{user}.json").write_text(json.dumps(earlier + [entry], indent=1))
+            write_atomic(self.root / f"{user}.json", json.dumps(earlier + [entry], indent=1), mode=0o644)
         check["result"] = result
         return result
 

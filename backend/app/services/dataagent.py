@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from ..core.errors import ApiError, to_api_error
+from ..core.files import write_atomic
 from ..gateways.claude import ClaudeGateway
 from ..shared import DEFAULT_MODEL, cost_usd
 from . import data_model as dm
@@ -215,14 +216,14 @@ class DataAgentService:
             tiles = d.setdefault(str(viewer.company_id), {}).setdefault(dashboard, [])
             tiles.append(tile)
             self.folder.mkdir(parents=True, exist_ok=True)
-            self.dash_file.write_text(json.dumps(d))
+            write_atomic(self.dash_file, json.dumps(d), mode=0o644)
             return len(tiles)
 
     def delete_dashboard(self, name: str, viewer: dm.Viewer) -> dict[str, Any]:
         with self._lock:
             d = self._all_dashboards()
             d.get(str(viewer.company_id), {}).pop(name, None)
-            self.dash_file.write_text(json.dumps(d))
+            write_atomic(self.dash_file, json.dumps(d), mode=0o644)
         return self.dashboards(viewer)
 
     def tile_data(self, dashboard: str, viewer: dm.Viewer) -> list[dict]:

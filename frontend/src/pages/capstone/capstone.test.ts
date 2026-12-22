@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mulberry32 } from '../tuning/gp';
+import { mulberry32 } from '@/lib/random';
 import {
   BLACK_BOXES,
   EMPTY,

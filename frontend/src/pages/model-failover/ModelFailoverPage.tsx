@@ -265,8 +265,18 @@ function StepView({ step }: { step: FailoverStep }) {
   );
 }
 
-function Breaker({ pool, fetchedAt, now }: { pool: Pool; fetchedAt: number; now: number }) {
-  const left = Math.max(0, pool.retry_in_s - (now - fetchedAt) / 1000);
+/** A pool's breaker. An open one counts down to its retry with a clock of its own, so only this badge redraws each
+    second, not the whole page. */
+export function Breaker({ pool, fetchedAt }: { pool: Pool; fetchedAt: number }) {
+  const [now, setNow] = useState(Date.now());
+  const open = pool.state === 'open';
+  useEffect(() => {
+    if (!open) return;
+    const tick = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(tick);
+  }, [open]);
+  // A clock stopped while the breaker was closed may be older than the latest fetch
+  const left = Math.max(0, pool.retry_in_s - (Math.max(now, fetchedAt) - fetchedAt) / 1000);
   const state = pool.state === 'open' && left <= 0 ? 'half-open' : pool.state;
   return (
     <span className={`mf-state mf-${state}`}>
@@ -311,7 +321,6 @@ export default function ModelFailoverPage() {
   const [router, setRouter] = useState<RouterStatus | null>(null);
   const [lab, setLab] = useState<LabFailover | null>(null);
   const [fetchedAt, setFetchedAt] = useState(Date.now());
-  const [now, setNow] = useState(Date.now());
   const [convs, setConvs] = useState<ConversationSummary[]>([]);
   const [current, setCurrent] = useState<string | null>(null);
   const [view, setView] = useState<ConversationView | null>(null);
@@ -390,7 +399,6 @@ export default function ModelFailoverPage() {
       })
       .catch((e) => setError(errorText(e)));
     loadList();
-    const tick = setInterval(() => setNow(Date.now()), 1000);
     svc
       .catalog()
       .then(takeCatalog)
@@ -400,7 +408,6 @@ export default function ModelFailoverPage() {
       refreshCatalog();
     }, 3000);
     return () => {
-      clearInterval(tick);
       clearInterval(poll);
       abort.current?.abort();
     };
@@ -707,7 +714,7 @@ export default function ModelFailoverPage() {
             {router?.pools.map((p) => (
               <div key={p.name} className="mf-pool">
                 <div>
-                  <Badge model={p.name} /> <Breaker pool={p} fetchedAt={fetchedAt} now={now} />{' '}
+                  <Badge model={p.name} /> <Breaker pool={p} fetchedAt={fetchedAt} />{' '}
                   <span className="small muted">{p.note}</span>
                 </div>
                 <div className="small muted">

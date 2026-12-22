@@ -32,6 +32,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Callable
 
 from ..core.errors import ApiError, to_api_error
+from ..core.files import write_atomic
 from ..gateways.claude import ClaudeGateway
 from ..shared import DEFAULT_MODEL, ROOT, text_of
 from .spend import SpendTracker
@@ -660,10 +661,10 @@ class CodeGraphService:
     def _save(self, graph_id: str, label: str, graph: dict) -> dict[str, Any]:
         folder = self.root / graph_id
         folder.mkdir(parents=True, exist_ok=True)
-        (folder / "graph.json").write_text(json.dumps(graph))
+        write_atomic(folder / "graph.json", json.dumps(graph), mode=0o644)
         meta = {"id": graph_id, "label": label, "files": graph["files"], "counts": graph["counts"],
                 "edge_counts": graph["edge_counts"], "took_s": graph["took_s"], "notes": graph["notes"], "at": int(time.time())}
-        (folder / "meta.json").write_text(json.dumps(meta))
+        write_atomic(folder / "meta.json", json.dumps(meta), mode=0o644)
         with self._lock:
             self._cache[graph_id] = GraphIndex(graph, self._src(graph_id))
         return meta

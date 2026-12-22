@@ -1,4 +1,4 @@
-import { mulberry32 } from '../tuning/gp';
+import { mulberry32 } from '@/lib/random';
 import type { Tables } from './kql';
 
 /* Telemetry for the page when there is no backend to trace, as on the public site: two hours of an answer API in front

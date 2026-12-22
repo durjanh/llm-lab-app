@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { auc, aucByDensity, aucWithin, calibrate, calibrationBins, cohort, policy, rng, type Woman } from './cohort';
+import { auc, aucByDensity, aucWithin, calibrate, calibrationBins, cohort, policy, type Woman } from './cohort';
+import { mulberry32 as rng } from '@/lib/random';
 
 describe('the invented cohort', () => {
   it('is the same for the same seed, and near published rates', () => {

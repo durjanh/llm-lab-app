@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { acquisition, cholesky, fitGP, mulberry32, normCdf, samplePosterior, solveLower, solveUpper } from './gp';
+import { mulberry32 } from '@/lib/random';
+import { acquisition, cholesky, fitGP, normCdf, samplePosterior, solveLower, solveUpper } from './gp';
 import {
   bayesSearch,
   fullTraining,

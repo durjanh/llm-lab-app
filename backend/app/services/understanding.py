@@ -303,8 +303,7 @@ class UnderstandingService:
         r = self._tools().chat(MODEL, [{"role": "user", "content": [{"type": "text", "text": prompt}, *parts]}], **params)
         text = r["choices"][0]["message"]["content"] or ""
         u = r.get("usage") or {}
-        cost = self.spend.charge_usd((u.get("prompt_tokens", 0) * PRICES[MODEL]["input"]
-                                      + u.get("completion_tokens", 0) * PRICES[MODEL]["output"]) / 1e6, MODEL)
+        cost = self.spend.charge_chat(r, MODEL)
         out: dict[str, Any] = {"task": task, "text": text, "prompt": prompt, "seconds": round(time.perf_counter() - started, 1),
                                "tokens": {"input": u.get("prompt_tokens"), "output": u.get("completion_tokens")},
                                "cost_usd": round(cost, 6), "spent_usd": self.spend.spent_usd}

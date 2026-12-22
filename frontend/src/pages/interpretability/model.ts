@@ -4,6 +4,7 @@
   group fairness metrics and calibration. All of it is deterministic, so the tests cover the numbers the page shows.
 */
 
+import { mulberry32 } from '@/lib/random';
 export const FEATURES = ['income', 'debt', 'years', 'missed'] as const;
 export type Feature = (typeof FEATURES)[number];
 export type Group = 'North' | 'South';
@@ -31,18 +32,6 @@ export const FEATURE_INFO: Record<Feature, { label: string; unit: string; min: n
   missed: { label: 'Missed payments', unit: 'in 2 years', min: 0, max: 5, step: 1 },
 };
 
-/** A small seeded random number generator (mulberry32), so every run of the page shows the same people. */
-export function rng(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 const round = (x: number, d: number) => Math.round(x * 10 ** d) / 10 ** d;
 export const sigmoid = (z: number) => 1 / (1 + Math.exp(-z));
@@ -63,7 +52,7 @@ function trueRepay(a: Omit<Applicant, 'repaid' | 'id' | 'group'>): number {
 
 /** 600 invented applicants. South has lower incomes and more renters (fewer years at one address). */
 export function makePopulation(n = 600, seed = 21): Applicant[] {
-  const r = rng(seed);
+  const r = mulberry32(seed);
   const missedDist = [0.58, 0.2, 0.11, 0.06, 0.03, 0.02];
   const out: Applicant[] = [];
   for (let id = 0; id < n; id++) {
@@ -150,7 +139,7 @@ export function permutationImportance(rows: Applicant[] = POPULATION, repeats = 
   return FEATURES.map((feature, fi) => {
     const drops: number[] = [];
     for (let k = 0; k < repeats; k++) {
-      const r = rng(seed * 100 + fi * 10 + k);
+      const r = mulberry32(seed * 100 + fi * 10 + k);
       const col = rows.map((a) => a[feature]);
       for (let i = col.length - 1; i > 0; i--) {
         const j = Math.floor(r() * (i + 1));

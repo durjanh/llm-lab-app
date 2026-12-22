@@ -19,6 +19,7 @@ from pathlib import Path, PurePath
 from typing import Any
 
 from ..core.errors import ApiError
+from ..core.files import write_atomic
 
 IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
                ".gif": "image/gif"}
@@ -233,7 +234,7 @@ class SiteUploads:
             (folder / name).write_bytes(raw)
             meta = {"name": name, "media_type": media_type, "kind": what, "size": len(raw), "created": time.time(),
                     "caller": caller}
-            (folder / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+            write_atomic(folder / "meta.json", json.dumps(meta), mode=0o644)
             saved.append(Upload(upload_id, name, media_type, what, len(raw), folder / name))
         return saved
 

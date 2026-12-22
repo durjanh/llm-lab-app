@@ -1,4 +1,5 @@
 import axios, { type AxiosInstance, type AxiosRequestConfig } from 'axios';
+import { downloadBlob } from '@/lib/download';
 
 /** A failed call to the lab backend, carrying the server's own message. */
 export class ApiError extends Error {
@@ -70,12 +71,7 @@ export class ApiClient {
 
   /** Fetches a file and saves it in the browser. A plain link could not send the lab header. */
   async saveFile(path: string, name: string): Promise<void> {
-    const url = URL.createObjectURL(await this.blob(path));
-    const a = Object.assign(document.createElement('a'), { href: url, download: name });
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadBlob(await this.blob(path), name);
   }
 
   /**

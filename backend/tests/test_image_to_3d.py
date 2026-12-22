@@ -140,7 +140,7 @@ def test_one_run_at_a_time_and_a_cancel_keeps_nothing(tmp_path: Path) -> None:
     t = threading.Thread(target=lambda: first.update(r=post(client)))
     t.start()
     for _ in range(100):
-        if service._busy.locked():
+        if service.guard.locked():
             break
         threading.Event().wait(0.02)
     assert post(client).status_code == 409
@@ -148,7 +148,7 @@ def test_one_run_at_a_time_and_a_cancel_keeps_nothing(tmp_path: Path) -> None:
     hold.set()
     t.join(5)
     assert events(first["r"])[-1] == {"type": "error", "message": "Cancelled. Nothing was saved."}
-    assert service.results() == [] and not service._busy.locked()
+    assert service.results() == [] and not service.guard.locked()
 
 
 def test_the_child_gets_no_lab_keys(monkeypatch, tmp_path: Path) -> None:
@@ -188,7 +188,7 @@ def test_a_stream_never_read_leaves_no_lock_behind(tmp_path: Path) -> None:
     _, service = make(tmp_path, FakeIdol())
     unread = service.generate(PNG, {"mode": "real", "seed": 1, "steps": 10, "num_gaussians": 65_536})
     del unread  # never iterated, as when the client disconnects before the body is sent
-    assert not service._busy.locked()
+    assert not service.guard.locked()
     lines = list(service.generate(PNG, {"mode": "real", "seed": 1, "steps": 10, "num_gaussians": 65_536}))
     assert json.loads(lines[-1])["type"] == "done"
 

@@ -2,17 +2,7 @@
    the promotion gate and the retraining decision. Pure functions with a seeded random source, so the page and the
    tests see the same numbers. */
 
-/** A small seeded random source (mulberry32), so every simulation is repeatable. */
-export function rng(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+import { mulberry32 } from '@/lib/random';
 
 /** A normally distributed draw (Box–Muller). */
 export function normal(rand: () => number, mean = 0, sd = 1): number {
@@ -91,8 +81,8 @@ export function spendSamples(
   n = 2000,
   seed = 7,
 ): { reference: number[]; current: number[] } {
-  const r1 = rng(seed);
-  const r2 = rng(seed + 1);
+  const r1 = mulberry32(seed);
+  const r2 = mulberry32(seed + 1);
   const reference = Array.from({ length: n }, () => Math.max(0, normal(r1, 42, 12)));
   const current = Array.from({ length: n }, () => Math.max(0, normal(r2, 42 + shift, 12 * spread)));
   return { reference, current };
@@ -212,7 +202,7 @@ const DATES = ['2026-03-31', '2026-04-30', '2026-05-31', '2026-06-30'];
  * latest snapshot hands the model the outcome; joining as of the label date does not.
  */
 export function pitDemo(n = 3000, seed = 11): PitResult {
-  const r = rng(seed);
+  const r = mulberry32(seed);
   const asOf: number[] = [];
   const latest: number[] = [];
   const churned: boolean[] = [];
@@ -306,7 +296,7 @@ function errors(r: () => number, k: number, p: number): number {
 export function simulateRollout(i: RolloutInput): RolloutResult {
   const minutes = i.minutes ?? 30;
   const rpm = i.requestsPerMinute ?? 600;
-  const r = rng(i.seed ?? 3);
+  const r = mulberry32(i.seed ?? 3);
   const start = Math.min(100, Math.max(0, i.startShare)) / 100;
   let share = i.strategy === 'shadow' ? 0 : i.strategy === 'blue-green' ? 1 : start;
   let rolledBackAt: number | null = null;

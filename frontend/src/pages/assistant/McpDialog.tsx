@@ -3,6 +3,7 @@ import { assistantService as svc, type McpServer, type McpServerPatch } from '@/
 import { checkMcpForm, type McpForm } from './helpers';
 import { Icon } from './parts';
 import { errorText } from '@/lib/format';
+import { useEscape } from '@/lib/useEscape';
 
 /* Managing the person's MCP servers: add one (the backend connects and lists its tools before keeping it), check it
    again, switch it on or off, ask before each call, edit it, or delete it. A token goes to the backend once and is
@@ -240,14 +241,8 @@ export function McpDialog({
   );
   const box = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    box.current?.focus();
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useEscape(onClose);
+  useEffect(() => box.current?.focus(), []);
 
   const replace = (next: McpServer) => onServers(servers.map((s) => (s.id === next.id ? next : s)));
   const editing = mode.kind === 'edit' ? servers.find((s) => s.id === mode.id) : undefined;

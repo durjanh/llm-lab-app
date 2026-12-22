@@ -100,8 +100,21 @@ class SpendTracker:
         if u is None:
             return 0.0
         cached = getattr(getattr(u, "input_tokens_details", None), "cached_tokens", 0) or 0
-        usage = SimpleNamespace(input_tokens=u.input_tokens - cached, cache_read_input_tokens=cached,
-                                cache_creation_input_tokens=0, output_tokens=u.output_tokens)
+        return self._charge_split(u.input_tokens, cached, u.output_tokens, model)
+
+    def charge_chat(self, response: dict, model: str) -> float:
+        """Charges a Chat Completions reply (Azure OpenAI's, as a dict), whose prompt tokens include the cached ones.
+        Nothing is charged for a reply without usage."""
+        u = response.get("usage")
+        if not u:
+            return 0.0
+        cached = (u.get("prompt_tokens_details") or {}).get("cached_tokens", 0) or 0
+        return self._charge_split(u.get("prompt_tokens", 0), cached, u.get("completion_tokens", 0), model)
+
+    def _charge_split(self, input_tokens: int, cached: int, output_tokens: int, model: str) -> float:
+        """Charges a reply from an API that counts cached tokens inside its input tokens, as Claude counts them apart."""
+        usage = SimpleNamespace(input_tokens=input_tokens - cached, cache_read_input_tokens=cached,
+                                cache_creation_input_tokens=0, output_tokens=output_tokens)
         return self.charge(SimpleNamespace(usage=usage), model) or 0.0
 
     def charge_usd(self, cost: float, what: str) -> float:

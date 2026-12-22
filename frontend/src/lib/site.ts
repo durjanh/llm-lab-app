@@ -1,5 +1,6 @@
 /* Small helpers shared by the page scripts: DOM shortcuts, number formatting, the model
  * loading card, tooltips and copy buttons. The navigation and theme now live in React. */
+import { mulberry32 } from './random';
 import { applyTheme, getTheme, setTheme } from './theme';
 
 const esc = (s: unknown): string =>
@@ -11,17 +12,6 @@ const $ = (s: string, r: ParentNode = document): any => r.querySelector(s);
 const $$ = (s: string, r: ParentNode = document): any[] => [...r.querySelectorAll(s)];
 const pct = (v: number, d = 1): string => (v * 100).toFixed(d) + '%';
 const fmtInt = (n: number): string => Math.round(n).toLocaleString('en-GB');
-
-/** Deterministic random numbers, so demos look the same on every visit. */
-function mulberry32(a: number): () => number {
-  return function () {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 type Phase = 'download' | 'preparing' | 'init';
 export interface ModelGateOptions {

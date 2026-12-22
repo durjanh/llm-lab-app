@@ -14,6 +14,7 @@ The rates are illustrative, chosen to sit near published figures (about 1.5% of 
 five years of a normal screen; questionnaire models near 0.62 AUC, image models near 0.7 to 0.78), not fitted to any
 real study. */
 
+import { gaussian, mulberry32 } from '@/lib/random';
 export const YEARS = 5;
 export const DENSITY = ['A', 'B', 'C', 'D'] as const;
 const DENSITY_SHARE = [0.1, 0.4, 0.4, 0.1];
@@ -24,24 +25,6 @@ const AGE_EFFECT = 0.03; // per year from 55
 const IMAGE_EFFECT = 0.75; // per standard deviation of the hidden image signal
 const BASE_HAZARD = 0.0018; // a year, at the average of everything else
 const MISSED_BOOST = 3; // how strongly an already-present cancer shows to the image model
-
-/** A small seeded random number generator (mulberry32), so every run is the same. */
-export function rng(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** A standard normal draw (Box-Muller). */
-function normal(r: () => number): number {
-  const u = Math.max(r(), 1e-12);
-  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r());
-}
 
 function pick(r: () => number, shares: number[]): number {
   let x = r();
@@ -75,14 +58,14 @@ export interface CohortOptions {
 
 /** The invented cohort, with both models' scores for every woman. */
 export function cohort({ size = 20000, seed = 11, missedShare = 0.3, site }: CohortOptions = {}): Woman[] {
-  const r = rng(seed);
+  const r = mulberry32(seed);
   const noise = 0.6 + (site?.scannerNoise ?? 0);
   const incidence = site?.incidence ?? 1;
   return Array.from({ length: size }, () => {
     const age = 40 + Math.floor(r() * 35);
     const density = pick(r, DENSITY_SHARE);
     const family = r() < FAMILY_SHARE;
-    const signal = normal(r);
+    const signal = gaussian(r);
     const known = AGE_EFFECT * (age - 55) + DENSITY_EFFECT[density] + (family ? FAMILY_EFFECT : 0);
     const hazard = BASE_HAZARD * incidence * Math.exp(known + IMAGE_EFFECT * signal);
     let year = 0;
@@ -90,7 +73,7 @@ export function cohort({ size = 20000, seed = 11, missedShare = 0.3, site }: Coh
     const missed = year === 1 && r() < missedShare;
     // The questionnaire model knows the known risks, slightly mis-weighted, as real ones are.
     const questionnaire = 0.8 * known;
-    const image = known + IMAGE_EFFECT * (signal + noise * normal(r)) + (missed ? MISSED_BOOST : 0);
+    const image = known + IMAGE_EFFECT * (signal + noise * gaussian(r)) + (missed ? MISSED_BOOST : 0);
     return { age, density, family, year, missed, questionnaire, image };
   });
 }

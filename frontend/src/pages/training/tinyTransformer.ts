@@ -1,7 +1,9 @@
 /* A tiny decoder-only transformer with hand-written backpropagation, small enough to train live in the browser.
  * Token and position embeddings, then 1 or 2 pre-norm blocks (causal multi-head self-attention, a ReLU MLP,
  * residual connections), a final layer norm and an untied output layer. All weights live in one flat
- * Float64Array. The file has no imports, so Node can run it directly for the gradient check. */
+ * Float64Array. Its only import is the shared seeded generator, so a run with the same seed draws the same model. */
+
+import { gaussian, mulberry32 } from '@/lib/random';
 
 export interface Config {
   V: number; // vocabulary size
@@ -123,22 +125,7 @@ function layout(c: Config): Offsets {
   return { E, P, L, gf, bf, U, bu, n };
 }
 
-function gauss(rand: () => number): number {
-  const u = Math.max(rand(), 1e-12);
-  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand());
-}
-
-/** Seeded random numbers (mulberry32), so a run can be repeated exactly. */
-export function seeded(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export const seeded = mulberry32;
 
 /** Number of weights a model of this shape has. */
 export function paramCount(c: Config): number {
@@ -151,7 +138,7 @@ export function create(c: Config, rand: () => number): Model {
   const off = layout(c);
   const p = new Float64Array(off.n);
   const fill = (at: number, size: number, std: number) => {
-    for (let i = 0; i < size; i++) p[at + i] = gauss(rand) * std;
+    for (let i = 0; i < size; i++) p[at + i] = gaussian(rand) * std;
   };
   const { V, T, d, F } = c;
   fill(off.E, V * d, 0.3);
@@ -653,7 +640,7 @@ export function gradCheck(seed = 1): { params: number; maxRelError: number; ok: 
   const rand = seeded(seed);
   const cfg: Config = { V: 5, T: 6, d: 6, layers: 2, heads: 2, F: 8 };
   const M = create(cfg, rand);
-  for (let i = 0; i < M.p.length; i++) M.p[i] += 0.2 * gauss(rand); // move away from the start, so nothing is exactly zero
+  for (let i = 0; i < M.p.length; i++) M.p[i] += 0.2 * gaussian(rand); // move away from the start, so nothing is exactly zero
   const set = [0, 1].map(() => inductionExample(cfg.V, cfg.T, rand));
   const lossOf = () => set.reduce((s, ex) => s + accumulate(M, ex.x, ex.y, 0), 0);
   M.g.fill(0);

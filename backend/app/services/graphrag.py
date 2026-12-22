@@ -14,16 +14,15 @@ The model extracts, summarises and writes; code merges, finds the communities, w
 """
 from __future__ import annotations
 
-import contextvars
 import json
 import re
 import time
 from collections import Counter
 from collections.abc import Callable, Iterator
-from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from ..core.errors import ApiError, to_api_error
+from ..core.parallel import run_parallel
 from ..gateways.claude import ClaudeGateway
 from ..gateways.graph_store import GraphStore, walk_sql
 from ..gateways.local_embeddings import LocalEmbedder, LocalEmbeddingsUnavailable
@@ -299,9 +298,7 @@ class GraphRagService:
                 return exc
         if self.workers <= 1:
             return [safe(j) for j in jobs]
-        with ThreadPoolExecutor(self.workers) as pool:
-            futures = [pool.submit(contextvars.copy_context().run, safe, j) for j in jobs]
-            return [f.result() for f in futures]
+        return run_parallel([lambda j=j: safe(j) for j in jobs], self.workers)[0]
 
     # ----- status and samples -----
 

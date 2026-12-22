@@ -1,4 +1,5 @@
-import { fitGP, gaussian, mulberry32, suggest, type Acquisition } from './gp';
+import { gaussian, mulberry32 } from '@/lib/random';
+import { fitGP, suggest, type Acquisition } from './gp';
 
 /*
   The tuning page's simulations, on invented functions in the unit square. Lower is better for the validation loss

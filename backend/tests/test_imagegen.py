@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import io
+import json
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +15,7 @@ from backend.app.core.errors import ApiError
 from backend.app.main import create_app
 from backend.app.services import imagegen as imagegen_module
 from backend.app.settings import Settings
+from backend.app.shared import PRICES
 from backend.tests.test_api import LAB, FakeClient
 
 
@@ -75,3 +77,22 @@ def test_bad_references_and_missing_configuration(tmp_path: Path) -> None:
     assert api.post("/api/imagegen/edit", json={"prompt": "x", "images": ["../../etc/passwd"]}, headers=LAB).status_code == 400
     assert api.post("/api/imagegen/edit", json={"prompt": "x", "images": ["sample:ceiling"]}, headers=LAB).status_code == 404
     assert lab(tmp_path, None).post("/api/imagegen/generate", json={"prompt": "x"}, headers=LAB).status_code == 503
+
+
+class CheckingTools(FakeTools):
+    """Answers the brand check with every rule passed, as Chat Completions does, with cached tokens in the prompt."""
+
+    def chat(self, model: str, messages: list[dict], **kw: Any) -> dict:
+        checks = [{"rule": r, "passes": True, "evidence": "none seen"} for r in imagegen_module.BRAND_RULES]
+        return {"choices": [{"message": {"content": json.dumps({"checks": checks})}}],
+                "usage": {"prompt_tokens": 1000, "completion_tokens": 100, "prompt_tokens_details": {"cached_tokens": 400}}}
+
+
+def test_a_brand_check_is_charged_by_the_model_that_answered_with_cached_tokens_cheaper(tmp_path: Path) -> None:
+    api = lab(tmp_path, CheckingTools())
+    made = api.post("/api/imagegen/generate", json={"prompt": "a sensor", "n": 1}, headers=LAB).json()["items"][0]
+    r = api.post("/api/imagegen/check", json={"id": made["id"]}, headers=LAB).json()
+    assert len(r["checks"]) == len(imagegen_module.BRAND_RULES) and r["c2pa"]
+    price = PRICES[imagegen_module.CHECK_MODEL]
+    expected = (600 * price["input"] + 400 * price["cache_read"] + 100 * price["output"]) / 1e6
+    assert abs(r["cost_usd"] - round(expected, 6)) < 1e-9

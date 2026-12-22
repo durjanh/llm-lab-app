@@ -241,3 +241,16 @@ def test_graph_tables_against_a_real_pgvector_when_one_is_running() -> None:
         with psycopg.connect(db.url) as conn:  # the 3-number tables exist only for this test
             for t in ("graph_entities_3", "graph_relations_3", "graph_communities_3", "chunks_3"):
                 conn.execute(f"DROP TABLE IF EXISTS {t}")
+
+
+def test_jobs_run_in_threads_and_a_failure_is_returned_not_raised(tmp_path: Path) -> None:
+    """With several workers the jobs go through run_parallel; one that raises comes back as its exception, in order."""
+    _, _, store, graph = make(tmp_path, [])
+    service = GraphRagService(store, graph, FakeEmbedder(), None, SpendTracker(1.0),  # type: ignore[arg-type]
+                              RunStreamer(RunRegistry(), 5.0), workers=2)
+
+    def boom() -> None:
+        raise ValueError("no")
+
+    out = service._parallel([lambda: 1, boom, lambda: 3])
+    assert out[0] == 1 and isinstance(out[1], ValueError) and out[2] == 3

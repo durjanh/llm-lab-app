@@ -1,23 +1,10 @@
 /* Small maths for the deep-learning notebooks: seeded randomness, ranges, activations and data. */
+import { gaussian, mulberry32 } from '@/lib/random';
 import { useEffect, useRef } from 'react';
 
-/** A seeded random number generator, so a demo looks the same each time it loads. */
-export function rng(seed = 1): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export const rng = mulberry32;
 
-/** A normally distributed sample (Box–Muller), from a uniform generator. */
-export function gauss(rand: () => number): number {
-  const u = Math.max(rand(), 1e-12);
-  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand());
-}
+export const gauss = gaussian;
 
 export function linspace(from: number, to: number, n: number): number[] {
   return Array.from({ length: n }, (_, i) => from + ((to - from) * i) / (n - 1));

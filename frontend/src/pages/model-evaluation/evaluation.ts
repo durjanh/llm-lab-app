@@ -1,4 +1,5 @@
-import { cholesky, gaussian, mulberry32, solveLower, solveUpper } from '../tuning/gp';
+import { gaussian, mulberry32 } from '@/lib/random';
+import { cholesky, solveLower, solveUpper } from '../tuning/gp';
 
 /*
   The model evaluation page's calculations, on invented data: a screening test's scores, polynomial fits for

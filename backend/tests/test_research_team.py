@@ -167,6 +167,12 @@ def test_parallel_runs_finish_every_call_before_raising_the_first_failure() -> N
     assert done == [1]
 
 
+def test_parallel_threads_are_named_after_the_caller() -> None:
+    name = lambda: threading.current_thread().name  # noqa: E731
+    assert run_parallel([name], name="assistant-sub")[0][0].startswith("assistant-sub")
+    assert run_parallel([name])[0][0].startswith("parallel")
+
+
 # ---------- manifest ----------
 
 def test_the_manifest_is_written_and_loaded_back(tmp_path: Path) -> None:

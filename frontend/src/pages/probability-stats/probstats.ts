@@ -4,23 +4,7 @@
   functions with a seeded random source, so the page repeats and the tests check what it shows. All data is invented.
 */
 
-/** A small seeded random source (mulberry32). */
-export function rng(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** A standard normal draw by the Box-Muller method. */
-export function normal(r: () => number): number {
-  const u = Math.max(r(), 1e-12);
-  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r());
-}
+import { gaussian, mulberry32 } from '@/lib/random';
 
 export const mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length;
 export function sd(xs: number[], sample = true): number {
@@ -90,7 +74,7 @@ export const normalPdf = (x: number, mu: number, sigma: number) =>
 
 /** Throws n darts at a unit square; the share inside the quarter circle, times 4, estimates π. */
 export function monteCarloPi(n: number, seed = 5): { estimate: number; points: [number, number, boolean][] } {
-  const r = rng(seed);
+  const r = mulberry32(seed);
   let inside = 0;
   const points: [number, number, boolean][] = [];
   for (let i = 0; i < n; i++) {
@@ -107,7 +91,7 @@ export function monteCarloPi(n: number, seed = 5): { estimate: number; points: [
 export const THREE_DICE_OVER_12 = 56 / 216;
 
 export function threeDiceOver12(n: number, seed = 9): number {
-  const r = rng(seed);
+  const r = mulberry32(seed);
   let hits = 0;
   for (let i = 0; i < n; i++) {
     const total = 3 + Math.floor(r() * 6) + Math.floor(r() * 6) + Math.floor(r() * 6);
@@ -229,7 +213,7 @@ export function bootstrapMedian(
   b: number,
   seed = 21,
 ): { medians: number[]; lo: number; hi: number; observed: number } {
-  const r = rng(seed);
+  const r = mulberry32(seed);
   const medians: number[] = [];
   for (let i = 0; i < b; i++) {
     const sample = xs.map(() => xs[Math.floor(r() * xs.length)]);
@@ -255,11 +239,11 @@ export interface Person {
  * higher earners (MNAR, explained by the missing value itself).
  */
 export function survey(mech: Mechanism, seed = 13, n = 400): Person[] {
-  const r = rng(seed);
+  const r = mulberry32(seed);
   const people: Person[] = [];
   for (let i = 0; i < n; i++) {
     const age = 22 + Math.floor(r() * 44);
-    const income = 18 + 0.9 * (age - 22) + normal(r) * 7;
+    const income = 18 + 0.9 * (age - 22) + gaussian(r) * 7;
     const p =
       mech === 'MCAR'
         ? 0.33

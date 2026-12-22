@@ -180,3 +180,28 @@ def test_bad_requests_are_refused(tmp_path: Path) -> None:
                        json={"task": "basket", "patterns": ["react"], "model": "gpt-2"}).status_code in (400, 422)
     info = client.get("/api/planning-patterns/info", headers=LAB).json()
     assert len(info["tasks"]) == len(TASKS) and "check" not in info["tasks"][0] and TASKS_BY_ID["stock"]["flaky"]
+
+
+def test_patterns_run_side_by_side_each_in_the_requests_context(monkeypatch: pytest.MonkeyPatch) -> None:
+    """With parallel on, each chosen pattern runs in its own thread through run_parallel, and the run reports all."""
+    import contextvars
+
+    from backend.app.core import telemetry
+
+    service = PlanningPatternsService(None, SpendTracker(5.0), RunStreamer(RunRegistry(), 5.0),  # type: ignore[arg-type]
+                                      parallel=True)
+    areas: list[str] = []
+
+    def one(name: str, task: Any, model: str, run: Any, budget: Any) -> dict[str, Any]:
+        areas.append(telemetry.current()["area"])
+        return {"pattern": name, "passed": name != "react"}
+
+    monkeypatch.setattr(service, "_one", one)
+    token = telemetry._area.set("planning-patterns")
+    try:
+        lines = [json.loads(line) for line in contextvars.copy_context().run(
+            lambda: list(service.run(TASKS[0]["id"], ["tool_loop", "react"], None, 1.0))) if line.strip()]
+    finally:
+        telemetry._area.reset(token)
+    assert lines[-1]["type"] == "done" and lines[-1]["passed"] == ["tool_loop"]
+    assert areas == ["planning-patterns", "planning-patterns"]

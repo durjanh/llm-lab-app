@@ -6,20 +6,9 @@ and from the teacher's full probabilities, softened by a temperature. The soft t
 about how close each point is to the other classes ("dark knowledge"), so the student learns more from the same few
 points. Everything is seeded, so the same settings always draw the same picture. */
 
+import { mulberry32 } from '@/lib/random';
 export const CLASSES = 3;
 const STUDENT_FEATURES = 3; // x, y and a bias: a straight-line classifier
-
-/** A small seeded random number generator (mulberry32), so every run is the same. */
-export function rng(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 export function softmax(z: number[], temperature = 1): number[] {
   const scaled = z.map((v) => v / temperature);
@@ -46,7 +35,7 @@ export interface Point {
 
 /** `n` points drawn evenly from the square from -1 to 1, labelled by the teacher. */
 export function points(n: number, seed: number): Point[] {
-  const r = rng(seed);
+  const r = mulberry32(seed);
   return Array.from({ length: n }, () => {
     const x = r() * 2 - 1;
     const y = r() * 2 - 1;

@@ -13,10 +13,10 @@ import json
 import math
 import re
 import threading
-from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from ..core.errors import ApiError
+from ..core.parallel import run_parallel
 from ..gateways.azure_language import API_VERSION, LIMITS, TextAnalyzer
 from ..gateways.claude import ClaudeGateway
 from ..shared import DEFAULT_MODEL, LANGUAGE_PRICE_PER_1K_RECORDS, text_of
@@ -122,11 +122,10 @@ class ReviewsService:
                    for i, _ in items}
         sent_as = {i: "en" if code == "(Unknown)" else code for i, code in sent_as.items()}
         docs = [{"id": i, "language": sent_as[i], "text": t} for i, t in items]
-        with ThreadPoolExecutor(max_workers=3) as pool:
-            sentiment, phrases, entities = pool.map(lambda job: self.language.analyze(*job), [
-                ("SentimentAnalysis", docs, {"opinionMining": True}),
-                ("KeyPhraseExtraction", docs, None),
-                ("EntityRecognition", docs, None)])
+        sentiment, phrases, entities = run_parallel([lambda job=job: self.language.analyze(*job) for job in (
+            ("SentimentAnalysis", docs, {"opinionMining": True}),
+            ("KeyPhraseExtraction", docs, None),
+            ("EntityRecognition", docs, None))], 3)[0]
         results = {"LanguageDetection": detected, "SentimentAnalysis": sentiment,
                    "KeyPhraseExtraction": phrases, "EntityRecognition": entities}
 

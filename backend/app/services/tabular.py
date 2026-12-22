@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterator
 
 from ..core.errors import ApiError, to_api_error
+from ..core.files import write_atomic
 from ..gateways.claude import ClaudeGateway
 from ..shared import DEFAULT_MODEL, ROOT, text_of
 from .runs import Run, RunStreamer
@@ -276,7 +277,7 @@ class TabularService:
             w.writerows(rows)
         str_rows = [[str(c) for c in r] for r in rows]
         columns = summarise(header, str_rows)
-        (folder / "meta.json").write_text(json.dumps({"name": name, "columns": columns, "rows": len(rows)}))
+        write_atomic(folder / "meta.json", json.dumps({"name": name, "columns": columns, "rows": len(rows)}), mode=0o644)
         return {"table_id": table_id, "name": name, "rows": len(rows), "columns": columns,
                 "preview": [header] + str_rows[:8]}
 

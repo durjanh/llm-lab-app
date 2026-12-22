@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { accuracy, compare, points, rng, softmax, studentProbs, teacherClass, teacherLogits, train } from './distill';
+import { accuracy, compare, points, softmax, studentProbs, teacherClass, teacherLogits, train } from './distill';
+import { mulberry32 as rng } from '@/lib/random';
 
 describe('distillation', () => {
   it('draws the same numbers from the same seed', () => {

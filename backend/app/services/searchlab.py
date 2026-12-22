@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from ..core.errors import ApiError
+from ..core.files import write_atomic
 from ..gateways.azure_search import AzureSearch
 from ..gateways.foundry_tools import FoundryTools
 from ..shared import LANGUAGE_PRICE_PER_1K_RECORDS, PRICES
@@ -112,7 +113,7 @@ class SearchLabService:
                 extracted[sid] = {"title": title, "modality": modality, "text": text, "analyzer": analyzer}
                 cost += r["cost_usd"]
                 fresh += 1
-            (self.folder / "extracted.json").write_text(json.dumps(extracted))
+            write_atomic(self.folder / "extracted.json", json.dumps(extracted), mode=0o644)
             for pid, title, text in samples.POLICY:
                 extracted[pid] = {"title": title, "modality": "text", "text": f"## {title}\n\n{text}"}
             steps.append({"step": "Extract with Content Understanding", "detail": f"{fresh} files analysed now, "
@@ -252,9 +253,7 @@ class SearchLabService:
         steps, cost = [], 0.0
         for _ in range(4):
             r = tools.chat(CHAT, messages, tools=[tool], max_completion_tokens=600)
-            u = r.get("usage") or {}
-            cost += self.spend.charge_usd((u.get("prompt_tokens", 0) * PRICES[CHAT]["input"]
-                                           + u.get("completion_tokens", 0) * PRICES[CHAT]["output"]) / 1e6, CHAT)
+            cost += self.spend.charge_chat(r, CHAT)
             msg = r["choices"][0]["message"]
             calls = msg.get("tool_calls") or []
             if not calls:

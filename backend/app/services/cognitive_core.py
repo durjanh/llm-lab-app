@@ -20,17 +20,16 @@ arithmetic, and a puzzle with nothing to look up. Code marks every answer; no mo
 """
 from __future__ import annotations
 
-import contextvars
 import json
 import math
 import re
 import threading
 import time
 from collections.abc import Callable, Iterator
-from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from ..core.errors import ApiError, describe, to_api_error
+from ..core.parallel import run_parallel
 from ..gateways.claude import ClaudeGateway
 from ..gateways.core_model import Core, CoreModelUnavailable
 from ..shared import DEFAULT_MODEL, PRICES, text_of
@@ -423,10 +422,8 @@ class CognitiveCoreService:
             if run.cancelled.is_set():
                 break
             if self.parallel and len(chosen) > 1:
-                with ThreadPoolExecutor(max_workers=len(chosen)) as pool:
-                    futures = [pool.submit(contextvars.copy_context().run, self._one, s, question, big, run, budget)
-                               for s in chosen]
-                    results += [f.result() for f in futures]
+                results += run_parallel([lambda s=s: self._one(s, question, big, run, budget) for s in chosen],
+                                        len(chosen))[0]
             else:
                 results += [self._one(s, question, big, run, budget) for s in chosen]
         run.publish({"type": "done", "spent_usd": round(budget.spent, 6), "summary": summarise(results, chosen)})

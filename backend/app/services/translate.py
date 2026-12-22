@@ -15,7 +15,7 @@ from typing import Any
 
 from ..core.errors import ApiError
 from ..gateways.foundry_tools import FoundryTools
-from ..shared import PRICES, TOOL_PRICES
+from ..shared import TOOL_PRICES
 from .spend import SpendTracker
 from .understanding import UnderstandingService
 
@@ -76,11 +76,6 @@ class TranslateService:
     def _charge_chars(self, n: int) -> float:
         return self.spend.charge_usd(n * TOOL_PRICES["translator_per_1m_chars"] / 1e6, "Translator")
 
-    def _charge_model(self, r: dict) -> float:
-        u = r.get("usage") or {}
-        return self.spend.charge_usd((u.get("prompt_tokens", 0) * PRICES[MODEL]["input"]
-                                      + u.get("completion_tokens", 0) * PRICES[MODEL]["output"]) / 1e6, MODEL)
-
     def info(self) -> dict[str, Any]:
         return {"configured": self.tools is not None, "model": MODEL, "samples": SAMPLES, "targets": TARGETS,
                 "glossary": GLOSSARY, "schema": COMPLAINT_SCHEMA, "price_per_m_chars": TOOL_PRICES["translator_per_1m_chars"]}
@@ -113,7 +108,7 @@ class TranslateService:
         r = self._tools().chat(MODEL, [{"role": "system", "content": prompt}, {"role": "user", "content": text}],
                                max_completion_tokens=800)
         return {"to": target, "text": r["choices"][0]["message"]["content"], "ms": round((time.perf_counter() - started) * 1000),
-                "tokens": (r.get("usage") or {}).get("total_tokens"), "cost_usd": round(self._charge_model(r), 6),
+                "tokens": (r.get("usage") or {}).get("total_tokens"), "cost_usd": round(self.spend.charge_chat(r, MODEL), 6),
                 "spent_usd": self.spend.spent_usd}
 
     def transliterate(self, text: str, language: str, from_script: str, to_script: str) -> dict[str, Any]:
@@ -136,7 +131,7 @@ class TranslateService:
                                max_completion_tokens=700,
                                response_format={"type": "json_schema", "json_schema": {"name": "complaint", "schema": COMPLAINT_SCHEMA, "strict": True}})
         return {"entry": json.loads(r["choices"][0]["message"]["content"]), "ms": round((time.perf_counter() - started) * 1000),
-                "cost_usd": round(self._charge_model(r), 6), "spent_usd": self.spend.spent_usd}
+                "cost_usd": round(self.spend.charge_chat(r, MODEL), 6), "spent_usd": self.spend.spent_usd}
 
     def audio(self, question: str) -> dict[str, Any]:
         """The narration through Content Understanding (transcript, speakers, summary), then a question over it."""
@@ -147,5 +142,5 @@ class TranslateService:
                                        {"role": "user", "content": f"Transcript:\n{transcript}\n\nQuestion: {question}"}],
                                max_completion_tokens=300)
         return {"transcript": cu["transcript"], "summary": summary, "answer": r["choices"][0]["message"]["content"],
-                "seconds": cu["seconds"], "cost_usd": round(cu["cost_usd"] + self._charge_model(r), 6),
+                "seconds": cu["seconds"], "cost_usd": round(cu["cost_usd"] + self.spend.charge_chat(r, MODEL), 6),
                 "spent_usd": self.spend.spent_usd}

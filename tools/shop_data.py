@@ -130,8 +130,7 @@ def embed(shop: Shop, retry: bool) -> int:
     """Embeds every pending product: new or changed ones, and those made with another model. With retry, the failed
     ones too. The backend's worker does the same in the background; this is for when it is not running."""
     if not shop.worker.model():
-        print("No embedding model is set: run ./tools/local-model.sh --embed and set LLM_LAB_LOCAL_EMBED_MODEL in "
-              ".env. Products are still found by their words.")
+        print(cli.NO_EMBED_MODEL, "Products are still found by their words.")
         return 1
     if retry:
         print(f"Put {shop.store.retry_failed(None):,} failed product(s) back in the queue.")

@@ -26,13 +26,13 @@ import threading
 import time
 import uuid
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path, PurePosixPath
 from types import SimpleNamespace
 from typing import Any
 
+from ..core.parallel import run_parallel
 from ..shared import CLAUDE_CONTEXT_TOKENS, PRICES, is_local, text_of
 from ..shared import coding_script as C, sandbox_skills as S
 from .assistant_store import (IMAGE_TYPES, MAX_OUTPUT_FILE_BYTES, SKILLS, ChatStore, TooLarge, file_hash, inside,
@@ -902,8 +902,7 @@ class Agent:
             if not isinstance(task, dict) or not str(task.get("brief", "")).strip():
                 return ("Each task needs a brief.", False, None)
             jobs.append((t.next_sub(), str(task["brief"]).strip(), str(task.get("expected_output") or "").strip()))
-        with ThreadPoolExecutor(max_workers=len(jobs), thread_name_prefix="assistant-sub") as pool:
-            finished = list(pool.map(lambda job: self._one_sub(*job), jobs))
+        finished = run_parallel([lambda job=job: self._one_sub(*job) for job in jobs], len(jobs), "assistant-sub")[0]
         # Their files are copied once all have finished, one agent at a time, so two that made the same name cannot
         # overwrite each other.
         reports = []

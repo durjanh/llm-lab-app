@@ -249,7 +249,7 @@ describe('from checkpoint to endpoint', () => {
       onEvent({ type: 'request', concurrency: 4, i: 0, done: 3, of: 32, ok: true });
       return new Promise((_, reject) => signal!.addEventListener('abort', () => reject(new Error('aborted'))));
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Replay' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Replay' })); // back from busy once the first replay ends
     expect(await screen.findByText('C=4: 3 of 32 answered')).toBeTruthy();
     await act(async () => fireEvent.click(await screen.findByRole('button', { name: 'Cancel' })));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Replay' })).toBeTruthy());

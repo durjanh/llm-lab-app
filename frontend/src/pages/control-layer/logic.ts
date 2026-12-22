@@ -1,6 +1,7 @@
 /* The control layer page's arithmetic and wording: money, policy summaries, the policy form, budget burn and the
    lines for pointing a coding agent at the lab. No React here, so all of it is tested directly. */
 import type { ConsumerRow, DayRow, Effort, Policy, ModelWhere, Residency } from '@/services/controlLayerService';
+import { pct } from '@/lib/format';
 
 export const usd = (v: number): string =>
   v === 0 ? '$0' : v < 0.01 ? `$${v.toFixed(5)}` : v < 1 ? `$${v.toFixed(4)}` : `$${v.toFixed(2)}`;
@@ -183,7 +184,6 @@ export function autoRoutingSummary(a: {
   baseline_usd: number;
   saved_usd: number;
 }): { tiers: string; saving: string; notes: string } {
-  const pct = (n: number) => `${Math.round(n * 100)}%`;
   const tiers = (['quick', 'standard', 'deep'] as const)
     .map((t) => `${t} ${pct(a.share[t])} (${a.by_tier[t]})`)
     .join(', ');

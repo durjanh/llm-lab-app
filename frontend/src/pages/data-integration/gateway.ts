@@ -3,6 +3,7 @@
    first and spills over to pay-as-you-go, and a circuit breaker decides what happens when the provisioned backend
    fails. Prices are illustrative, not any provider's list price. */
 
+import { mulberry32 } from '@/lib/random';
 export interface Consumer {
   id: string;
   name: string;
@@ -81,17 +82,6 @@ export interface GatewayResult {
 }
 
 const empty = (): Split => ({ demand: 0, cache: 0, limited: 0, ptu: 0, payg: 0, backend429: 0, failed: 0 });
-
-/** A small seeded generator, so the same settings always give the same run. */
-export function mulberry32(seed: number) {
-  return () => {
-    seed |= 0;
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** Runs twenty minutes of traffic through the gateway. */
 export function simulateGateway(cfg: GatewayConfig, consumers: Consumer[] = CONSUMERS): GatewayResult {

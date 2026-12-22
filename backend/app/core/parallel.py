@@ -9,8 +9,11 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 
-def run_parallel(fns: list[Callable[[], Any]], workers: int = 4) -> tuple[list[Any], float, float]:
-    """Runs the calls at the same time. Returns their results, the wall-clock time and the sum of their own times."""
+def run_parallel(
+    fns: list[Callable[[], Any]], workers: int = 4, name: str = "parallel"
+) -> tuple[list[Any], float, float]:
+    """Runs the calls at the same time. Returns their results, the wall-clock time and the sum of their own times.
+    The threads are named after `name`, so a thread dump says which page's calls they are."""
     durations = [0.0] * len(fns)
 
     def timed(i: int) -> Any:
@@ -21,7 +24,7 @@ def run_parallel(fns: list[Callable[[], Any]], workers: int = 4) -> tuple[list[A
             durations[i] = time.perf_counter() - started
 
     started = time.perf_counter()
-    with ThreadPoolExecutor(max_workers=max(1, min(workers, len(fns)))) as pool:
+    with ThreadPoolExecutor(max(1, min(workers, len(fns))), thread_name_prefix=name) as pool:
         futures = [pool.submit(contextvars.copy_context().run, timed, i) for i in range(len(fns))]
         results, error = [], None
         for f in futures:

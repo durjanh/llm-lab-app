@@ -574,7 +574,7 @@ class Manifest:
 
     def finish_step(self, step: dict[str, Any], result: dict[str, Any], seconds: float) -> None:
         file = f"{step['id']}_{step['agent']}.json"
-        (self.folder / file).write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
+        write_atomic(self.folder / file, json.dumps(result, indent=2, ensure_ascii=False), mode=0o644)  # readable like the manifest
         with self._lock:
             step.update(status="done" if result.get("status") != "failed" else "failed", findings_file=file,
                         seconds=round(seconds, 2), summary=result.get("summary", ""))

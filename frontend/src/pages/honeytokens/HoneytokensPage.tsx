@@ -11,6 +11,7 @@ import {
 import { statusService } from '@/services/statusService';
 import './honeytokens.css';
 import { errorText } from '@/lib/format';
+import { downloadBlob } from '@/lib/download';
 
 /* Honeytokens: fake records planted among other fake records. Nothing about a canary marks it, so when one turns up
    in an email, a log or a reply, you know data left and where from. The data is made on this machine and cannot
@@ -85,12 +86,10 @@ export default function HoneytokensPage() {
 
   function download() {
     if (!info) return;
-    const url = URL.createObjectURL(new Blob([toCsv(info.customers)], { type: 'text/csv' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `fake-customers${info.seed !== null ? `-seed-${info.seed}` : ''}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(
+      new Blob([toCsv(info.customers)], { type: 'text/csv' }),
+      `fake-customers${info.seed !== null ? `-seed-${info.seed}` : ''}.csv`,
+    );
   }
 
   const seedValue = size.seed.trim() === '' ? null : Number(size.seed);

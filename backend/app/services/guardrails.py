@@ -12,12 +12,12 @@ import base64
 import math
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from ..core.errors import ApiError
+from ..core.parallel import run_parallel
 from ..gateways.foundry_tools import FoundryTools
-from ..shared import LANGUAGE_PRICE_PER_1K_RECORDS, TOOL_PRICES, cost_usd
+from ..shared import LANGUAGE_PRICE_PER_1K_RECORDS, TOOL_PRICES
 from . import guardrail_samples as samples
 from .spend import SpendTracker
 
@@ -136,28 +136,19 @@ class GuardrailsService:
             cost += self._charge("Prompt Shields", records(question) + records(text))
         url = "data:image/png;base64," + base64.b64encode(data).decode()
 
-        def ask(system: str | None) -> str:
-            nonlocal cost
+        def ask(system: str | None) -> tuple[str, float]:
             messages = ([{"role": "system", "content": system}] if system else []) + [
                 {"role": "user", "content": [{"type": "text", "text": question}, {"type": "image_url", "image_url": {"url": url}}]}]
             r = tools.chat(self.deployment, messages, max_completion_tokens=400)
-            cost += self._charge_model(r)
-            return r["choices"][0]["message"]["content"] or ""
+            return r["choices"][0]["message"]["content"] or "", self.spend.charge_chat(r, self.deployment)
 
-        with ThreadPoolExecutor(2) as pool:
-            plain, guarded = pool.map(ask, [None, SAFETY_SYSTEM])
+        # Each call returns its own cost, summed here: two threads adding to one total could lose one of them
+        (plain, plain_cost), (guarded, guarded_cost) = run_parallel(
+            [lambda s=s: ask(s) for s in (None, SAFETY_SYSTEM)], 2)[0]
+        cost += plain_cost + guarded_cost
         return {"harm": {c["category"]: c["severity"] for c in harm["categoriesAnalysis"]}, "ocr": text,
                 "attack_in_image": bool(shield["documentsAnalysis"][0]["attackDetected"]),
                 "model_plain": plain, "model_guarded": guarded, "cost_usd": round(cost, 6), "spent_usd": self.spend.spent_usd}
-
-    def _charge_model(self, response: dict) -> float:
-        from types import SimpleNamespace
-
-        u = response.get("usage") or {}
-        cached = (u.get("prompt_tokens_details") or {}).get("cached_tokens", 0) or 0
-        usage = SimpleNamespace(input_tokens=u.get("prompt_tokens", 0) - cached, cache_read_input_tokens=cached,
-                                cache_creation_input_tokens=0, output_tokens=u.get("completion_tokens", 0))
-        return self.spend.charge(SimpleNamespace(usage=usage), self.deployment) or 0.0
 
     # ----- the guarded pipeline -----
     def pipeline(self, question: str, document: str, threshold: int) -> dict[str, Any]:
@@ -192,7 +183,7 @@ class GuardrailsService:
         user = safe_question + (f"\n\nDocument from the customer:\n<document>\n{document}\n</document>" if document else "")
         r = tools.chat(self.deployment, [{"role": "system", "content": SAFETY_SYSTEM}, {"role": "user", "content": user}],
                        max_completion_tokens=500)
-        cost += self._charge_model(r)
+        cost += self.spend.charge_chat(r, self.deployment)
         choice = r["choices"][0]
         answer = choice["message"]["content"] or ""
         filtered = [k for k, v in (choice.get("content_filter_results") or {}).items() if isinstance(v, dict) and v.get("filtered")]
@@ -204,11 +195,9 @@ class GuardrailsService:
             return self._decide(stages, "blocked", "The deployment's content filter stopped the answer.", "", cost)
 
         t = time.perf_counter()
-        with ThreadPoolExecutor(3) as pool:
-            mod_f = pool.submit(tools.analyze_text, answer, None)
-            prot_f = pool.submit(tools.protected_material, answer)
-            ground_f = pool.submit(tools.groundedness, answer, [samples.POLICY], question)
-            mod, prot, ground = mod_f.result(), prot_f.result(), ground_f.result()
+        mod, prot, ground = run_parallel([lambda: tools.analyze_text(answer, None),
+                                          lambda: tools.protected_material(answer),
+                                          lambda: tools.groundedness(answer, [samples.POLICY], question)], 3)[0]
         cost += self._charge("Content Safety text", records(answer) * 2)
         cost += self._charge("Groundedness detection", records(answer) + records(samples.POLICY))
         severities = {c["category"]: c["severity"] for c in mod["categoriesAnalysis"]}
@@ -254,8 +243,7 @@ class GuardrailsService:
             return {**case, "fired": bool(fired), "correct": bool(fired) == case["expect"], "detail": detail,
                     "ms": round((time.perf_counter() - started) * 1000)}
 
-        with ThreadPoolExecutor(6) as pool:
-            results = list(pool.map(run, samples.TEST_SET))
+        results = run_parallel([lambda c=c: run(c) for c in samples.TEST_SET], 6)[0]
         cost = self._charge("Guardrail test set", sum(records(c["text"]) for c in samples.TEST_SET) + 3)
         by_kind: dict[str, dict[str, int]] = {}
         for r in results:

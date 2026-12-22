@@ -14,6 +14,9 @@ from .settings import Settings
 if TYPE_CHECKING:
     from .services.vectordb import VectorDbService
 
+# What a tool says when it needs embeddings and none are set up
+NO_EMBED_MODEL = "No embedding model is set: run ./tools/local-model.sh --embed and set LLM_LAB_LOCAL_EMBED_MODEL in .env."
+
 
 def local_embedder(settings: Settings) -> LocalEmbeddings:
     return LocalEmbeddings(settings.local_embed_model, settings.local_openai_url)

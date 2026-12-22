@@ -16,9 +16,8 @@ import HostedFineTuning from './HostedFineTuning';
 import PublishAdapter from './PublishAdapter';
 import ServeAdapter from './ServeAdapter';
 import './lora.css';
-import { errorText } from '@/lib/format';
+import { errorText, pct } from '@/lib/format';
 
-const pct = (v: number) => `${Math.round(v * 100)}%`;
 const count = (v: number) => v.toLocaleString('en-GB');
 const mb = (bytes: number) => `${(bytes / 1e6).toLocaleString('en-GB', { maximumFractionDigits: 1 })} MB`;
 const millions = (v: number) =>

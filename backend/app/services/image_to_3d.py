@@ -25,7 +25,7 @@ from ..core.child_env import HF, child_env, run_json_lines
 from ..core.errors import ApiError
 from ..core.files import write_atomic
 from ..shared import ROOT
-from .runs import Run, RunStreamer
+from .runs import Run, RunGuard, RunStreamer
 
 FOLDER = ROOT / "examples" / "image-to-3d"
 SETUP = "cd examples/image-to-3d && python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt"
@@ -79,13 +79,12 @@ class ImageTo3DService:
         self.python = venv_python or FOLDER / ".venv" / "bin" / "python"
         self.script = FOLDER / "run_idol.py"
         self.runner = runner or subprocess_runner
-        self._busy = threading.Lock()
-        self._current: Run | None = None
+        self.guard = RunGuard(BUSY)  # one object at a time: Idol takes the whole GPU
 
     def info(self) -> dict[str, Any]:
         apple = sys.platform == "darwin" and platform.machine() == "arm64"
         return {
-            "ready": self.python.exists(), "setup": SETUP, "busy": self._busy.locked(), "gated": GATED,
+            "ready": self.python.exists(), "setup": SETUP, "busy": self.guard.locked(), "gated": GATED,
             "machine": "Apple silicon (Idol runs on its GPU through MPS, without the CUDA-only speed-ups)" if apple
                        else platform.machine(),
             # On a Mac the defaults take about 18 minutes and 24 GB, so the page starts smaller.
@@ -142,21 +141,12 @@ class ImageTo3DService:
             raise ApiError(400, "invalid_request", "Send a PNG, JPEG or WebP photo.")
         if settings["num_gaussians"] not in GAUSSIANS:
             raise ApiError(400, "invalid_request", f"Gaussians must be one of: {', '.join(map(str, GAUSSIANS))}.")
-        if self._busy.locked():  # a quick answer; the lock itself is taken by the work, below
-            raise ApiError(409, "busy", BUSY)
-        run = Run()
         result_id = uuid.uuid4().hex[:12]
         out_dir = self.root / result_id
         source = out_dir / f"source.{kind}"
         job = json.dumps({**settings, "image": str(source), "out_dir": str(out_dir)})
 
-        def work() -> None:
-            # Taken here, not before streaming: the stream starts its work only when the response is first read, so a
-            # page gone before that would have left the lock held, and every later request refused, until a restart.
-            if not self._busy.acquire(blocking=False):
-                run.publish({"type": "error", "message": BUSY})
-                return
-            self._current = run
+        def work(run: Run) -> None:
             got: dict[str, Any] = {}
             saved = False
             try:
@@ -191,14 +181,8 @@ class ImageTo3DService:
             finally:
                 if not saved:  # failed, cancelled or interrupted: leave no half-made folder behind
                     shutil.rmtree(out_dir, ignore_errors=True)
-                self._current = None
-                self._busy.release()
 
-        return self.streamer.lines(run, work)
+        return self.guard.stream(self.streamer, work)
 
     def cancel(self) -> dict[str, Any]:
-        run = self._current
-        if run is None:
-            return {"cancelled": False}
-        run.cancel()
-        return {"cancelled": True}
+        return self.guard.cancel()

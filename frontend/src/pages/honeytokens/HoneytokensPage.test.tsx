@@ -136,9 +136,13 @@ describe('the honeytokens page', () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Make a new list' })));
     expect(gen).toHaveBeenCalledWith(40, 3, 7);
     expect(screen.getByText('Person 9')).toBeTruthy();
+    vi.useFakeTimers();
     fireEvent.click(screen.getByRole('button', { name: 'Download CSV' }));
     expect(urls.create).toHaveBeenCalled();
+    expect(urls.revoke).not.toHaveBeenCalled(); // not before the download starts
+    vi.advanceTimersByTime(1000);
     expect(urls.revoke).toHaveBeenCalledWith('blob:x');
+    vi.useRealTimers();
   });
 
   it('runs the leak test with the chosen scenario, model and guard, and shows the leaked email', async () => {

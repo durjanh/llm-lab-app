@@ -13,17 +13,16 @@ Each pattern runs in its own thread, publishes its steps as they happen, and sto
 from __future__ import annotations
 
 import ast
-import contextvars
 import operator
 import re
 import threading
 import time
 from collections.abc import Callable, Iterator
-from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from typing import Any
 
 from ..core.errors import ApiError, describe, to_api_error
+from ..core.parallel import run_parallel
 from ..gateways.claude import ClaudeGateway
 from ..shared import DEFAULT_MODEL, text_of
 from .runs import Run, RunStreamer
@@ -546,10 +545,8 @@ class PlanningPatternsService:
             run.publish({"type": "started", "task": task_id, "patterns": chosen, "model": model,
                          "budget_usd": budget_usd})
             if self.parallel and len(chosen) > 1:
-                with ThreadPoolExecutor(max_workers=len(chosen)) as pool:
-                    futures = [pool.submit(contextvars.copy_context().run, self._one, name, task, model, run, budget)
-                               for name in chosen]
-                    results = [f.result() for f in futures]
+                results = run_parallel([lambda name=name: self._one(name, task, model, run, budget)
+                                        for name in chosen], len(chosen))[0]
             else:
                 results = [self._one(name, task, model, run, budget) for name in chosen]
             run.publish({"type": "done", "spent_usd": round(budget.spent, 6),

@@ -21,6 +21,7 @@ from typing import Any
 from PIL import Image, ImageDraw
 
 from ..core.errors import ApiError
+from ..core.files import write_atomic
 from ..gateways.foundry_tools import FoundryTools
 from ..shared import IMAGE_INPUT_PRICE_PER_M, PRICES
 from .guardrail_samples import _font
@@ -104,7 +105,7 @@ class ImageGenService:
         image_id = uuid.uuid4().hex[:12]
         (self.folder / f"{image_id}.png").write_bytes(png)
         meta = {**meta, "id": image_id, "c2pa": has_c2pa(png), "bytes": len(png), "made_at": time.strftime("%H:%M:%S")}
-        (self.folder / f"{image_id}.json").write_text(json.dumps(meta))
+        write_atomic(self.folder / f"{image_id}.json", json.dumps(meta), mode=0o644)
         return meta
 
     def gallery(self) -> list[dict]:
@@ -217,8 +218,6 @@ class ImageGenService:
                                                                           {"type": "image_url", "image_url": {"url": url}}]}],
                                max_completion_tokens=700,
                                response_format={"type": "json_schema", "json_schema": {"name": "policy", "schema": POLICY_SCHEMA, "strict": True}})
-        u = r.get("usage") or {}
-        cost = self.spend.charge_usd((u.get("prompt_tokens", 0) * PRICES[CHECK_MODEL]["input"]
-                                      + u.get("completion_tokens", 0) * PRICES[CHECK_MODEL]["output"]) / 1e6, CHECK_MODEL)
+        cost = self.spend.charge_chat(r, CHECK_MODEL)
         return {"checks": json.loads(r["choices"][0]["message"]["content"])["checks"], "c2pa": has_c2pa(png),
                 "cost_usd": round(cost, 6), "spent_usd": self.spend.spent_usd}

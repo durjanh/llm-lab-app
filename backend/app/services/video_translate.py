@@ -28,6 +28,7 @@ from typing import Any, BinaryIO, Callable, Iterator
 from xml.sax.saxutils import escape
 
 from ..core.errors import ApiError
+from ..core.files import write_atomic
 from ..gateways.azure_speech_rest import SpeechRest, SpeechRestError
 from ..shared import translator as shared_translator
 from .runs import Run, RunStreamer
@@ -164,7 +165,7 @@ class VideoTranslateService:
             shutil.rmtree(folder, ignore_errors=True)
             raise
         meta = {"id": vid, "name": Path(name).name[:120], "ext": ext, "bytes": size, "duration_s": round(seconds, 2)}
-        (folder / "meta.json").write_text(json.dumps(meta))
+        write_atomic(folder / "meta.json", json.dumps(meta), mode=0o644)
         self._prune()
         return meta
 
@@ -237,7 +238,7 @@ class VideoTranslateService:
                                           "Azure Speech fast transcription")
             segments, locale = segments_from(raw)
             data = {"segments": segments, "locale": locale, "code": code_of(locale)}
-            transcript.write_text(json.dumps(data, ensure_ascii=False))
+            write_atomic(transcript, json.dumps(data, ensure_ascii=False), mode=0o644)
         segments, source_code = data["segments"], data["code"]
         detected = {"code": source_code, "locale": data["locale"],
                     "name": LANGUAGES[source_code][0] if source_code in LANGUAGES else data["locale"] or "unknown"}
@@ -266,7 +267,7 @@ class VideoTranslateService:
             if chars:
                 cost += self.spend.charge_usd(chars / 1e6 * TRANSLATE_USD_PER_M_CHARS, "Azure Translator")
             saved.parent.mkdir(exist_ok=True)
-            saved.write_text(json.dumps(texts, ensure_ascii=False))
+            write_atomic(saved, json.dumps(texts, ensure_ascii=False), mode=0o644)
         out = [{**s, "text": t} for s, t in zip(segments, texts)]
 
         # Speak, once per language: each phrase in its slot.
@@ -293,7 +294,7 @@ class VideoTranslateService:
                     (vdir / f"{i}.wav").write_bytes(audio)
                     spoken.append({"seconds": round(wav_seconds(audio), 2), "rate": rate})
                 cost += self.spend.charge_usd(chars / 1e6 * TTS_USD_PER_M_CHARS, "Azure neural text to speech")
-                index_file.write_text(json.dumps(spoken))
+                write_atomic(index_file, json.dumps(spoken), mode=0o644)
             for i, (s, v) in enumerate(zip(out, spoken)):
                 s.update({"audio": f"/api/video-translate/media/{vid}/voice/{code}/{i}", "audio_s": v["seconds"],
                           "rate": v["rate"]})

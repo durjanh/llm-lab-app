@@ -6,9 +6,8 @@ import { cognitiveCoreService, type CoreEvent, type CoreInfo, type SetupId } fro
 import { compare, studentClass, teacherClass, type Weights } from './distill';
 import { cellKey, EMPTY, reduce, stepText, verdict, type RunState } from './results';
 import './cognitive-core.css';
-import { errorText } from '@/lib/format';
+import { errorText, pct } from '@/lib/format';
 
-const pct = (v: number) => `${Math.round(v * 100)}%`;
 const COLOURS = ['#e07a5f', '#3d85c6', '#81b29a'];
 
 /** A small model that reasons and looks things up, against a big one that remembers: run, then distilled. */

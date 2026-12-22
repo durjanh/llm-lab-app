@@ -1,4 +1,4 @@
-import { gaussian, mulberry32 } from '../tuning/gp';
+import { gaussian, mulberry32 } from '@/lib/random';
 
 /*
   The capstone's black boxes: invented functions of 2 to 6 inputs, each a sum of Gaussian bumps, some with noise.

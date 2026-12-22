@@ -12,13 +12,12 @@ set on that area refuses the models outside it, and the page shows the refusal b
 """
 from __future__ import annotations
 
-import contextvars
 import time
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from ..core.errors import ApiError, describe
+from ..core.parallel import run_parallel
 from ..shared import text_of
 from .sovereignty import RESIDENCY, Locator
 from .spend import SpendTracker
@@ -54,11 +53,9 @@ class SovereignAIService:
         unknown = [m for m in chosen if m not in self.models()]
         if unknown:
             raise ApiError(400, "invalid_request", f"Not one of the lab's models: {', '.join(unknown)}.")
-        # Each worker runs in a copy of this request's context, so the control layer files the call under this
-        # page's area ("sovereign-ai") and applies its residency rule, not the default area of a bare thread.
-        with ThreadPoolExecutor(max_workers=len(chosen)) as pool:  # side by side, so a slow model does not hold the rest
-            futures = [pool.submit(contextvars.copy_context().run, self._one, task, m) for m in chosen]
-            results = [f.result() for f in futures]
+        # Side by side, so a slow model does not hold the rest. run_parallel keeps this request's context, so the
+        # control layer files each call under this page's area ("sovereign-ai") and applies its residency rule.
+        results = run_parallel([lambda m=m: self._one(task, m) for m in chosen], len(chosen))[0]
         return {"results": results, "spent_usd": round(self.spend.spent_usd, 4)}
 
     def _one(self, task: str, model: str) -> dict[str, Any]:

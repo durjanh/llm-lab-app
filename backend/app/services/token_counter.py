@@ -13,10 +13,10 @@ available, and as a labelled estimate where it is not.
 """
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from ..core.errors import ApiError, to_api_error
+from ..core.parallel import run_parallel
 from ..gateways.claude import MessageSender
 from ..gateways.hf_tokenizers import TokenizerSource
 from ..shared import LOCAL_MODEL, PRICES, count_gpt_tokens
@@ -118,14 +118,14 @@ class TokenCounterService:
                 if m["id"].startswith("gpt-"):  # GPT's framing was measured against Azure's bill (gpt_model.py)
                     request = count_gpt_tokens({"system": system or None, "messages": [{"role": "user", "content": prompt}]})
             else:
-                with ThreadPoolExecutor(max_workers=4) as pool:
-                    a = pool.submit(self._api, m["id"], "a")
-                    p = pool.submit(self._api, m["id"], prompt)
-                    s = pool.submit(self._api, m["id"], system) if system.strip() else None
-                    total = pool.submit(self._api, m["id"], prompt, system)
-                framing = a.result() - 1  # "a" is one token, so the rest is the framing around a message
-                tokens = {"system": s.result() - framing if s else 0, "prompt": p.result() - framing}
-                parts, request = None, total.result()
+                calls = [lambda: self._api(m["id"], "a"), lambda: self._api(m["id"], prompt),
+                         lambda: self._api(m["id"], prompt, system)]
+                if system.strip():
+                    calls.append(lambda: self._api(m["id"], system))
+                a, p, total, *s = run_parallel(calls, 4)[0]
+                framing = a - 1  # "a" is one token, so the rest is the framing around a message
+                tokens = {"system": s[0] - framing if s else 0, "prompt": p - framing}
+                parts, request = None, total
         except ApiError:
             raise
         except Exception as exc:
@@ -146,6 +146,5 @@ class TokenCounterService:
                 return r
             except Exception as exc:  # noqa: BLE001  (one tokenizer failing to download must not hide the others)
                 return {**m, "tokens": None, "error": getattr(exc, "message", None) or str(exc)}
-        with ThreadPoolExecutor(max_workers=6) as pool:
-            return list(pool.map(one, self.catalogue()))
+        return run_parallel([lambda m=m: one(m) for m in self.catalogue()], 6)[0]
 

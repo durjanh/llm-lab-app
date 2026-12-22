@@ -2,6 +2,8 @@
    failure, the autoscaling day, the A/B sample size and significance check, the guardrail verdict and the
    peeking simulation. All figures are invented. */
 
+import { mulberry32 } from '@/lib/random';
+
 // ---------- the release pipeline ----------
 
 export type StageId = 'pr' | 'unit' | 'evals' | 'build' | 'scan' | 'staging' | 'smoke' | 'canary' | 'promote';
@@ -160,18 +162,6 @@ export function verdict(test: ZTest | null, g: Guardrails, limits: GuardrailLimi
   return { decision: broken.length ? 'vetoed' : 'ship', broken };
 }
 
-/** A small seeded random number generator (mulberry32), so a simulation gives the same result every time. */
-export function rng(seed: number): () => number {
-  let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 export interface PeekResult {
   tests: number;
   /** A/A tests called significant at the end only. */
@@ -195,7 +185,7 @@ export function peekingSimulation(
   alpha = 0.05,
   strictAlpha = 0.01,
 ): PeekResult {
-  const rand = rng(seed);
+  const rand = mulberry32(seed);
   const out: PeekResult = { tests, endOnly: 0, daily: 0, dailyStrict: 0 };
   for (let t = 0; t < tests; t++) {
     let sa = 0;

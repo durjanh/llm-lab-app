@@ -4,17 +4,7 @@
   runs repeat exactly and the tests cover what the page shows.
 */
 
-/** A small seeded random number generator (mulberry32). */
-export function rng(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+import { mulberry32 } from '@/lib/random';
 
 /** What a reward of 1 received `steps` from now is worth today. */
 export const discounted = (gamma: number, steps: number) => gamma ** steps;
@@ -91,9 +81,9 @@ const argmax = (xs: number[]) => xs.reduce((best, x, i) => (x > xs[best] ? i : b
  * same visitors: if page C would have signed visitor 412 up, it does so whichever algorithm shows it.
  */
 export function runBandit(algo: BanditAlgo, opts: BanditOptions, seed: number, arms: Arm[] = ARMS): BanditRun {
-  const world = rng(seed);
+  const world = mulberry32(seed);
   const payout: boolean[][] = Array.from({ length: opts.steps }, () => arms.map((a) => world() < a.p));
-  const choose = rng(seed * 31 + 17);
+  const choose = mulberry32(seed * 31 + 17);
   const k = arms.length;
   const pulls = Array(k).fill(0);
   const wins = Array(k).fill(0);
@@ -328,7 +318,7 @@ function pick(Q: number[], epsilon: number, rand: () => number): number {
  * action it will actually take next, exploration included (on-policy).
  */
 export function learn(env: Env, method: 'q' | 'sarsa', o: LearnOptions, seed = 3): LearnResult {
-  const rand = rng(seed);
+  const rand = mulberry32(seed);
   const Q = Array.from({ length: env.rows }, () => Array.from({ length: env.cols }, () => [0, 0, 0, 0]));
   const returns: number[] = [];
   for (let ep = 0; ep < o.episodes; ep++) {

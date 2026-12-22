@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { QUIZ } from './quiz';
+import { mulberry32 as rng } from '@/lib/random';
 import {
   ARMS,
   CLIFF,
@@ -18,7 +19,6 @@ import {
   learn,
   move,
   outcomes,
-  rng,
   runBandit,
   smooth,
   valueIteration,

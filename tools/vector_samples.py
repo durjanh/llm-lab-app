@@ -48,8 +48,7 @@ def main(argv: list[str] | None = None, svc: VectorDbService | None = None) -> i
     def command() -> int:
         s = svc or cli.vector_service(Settings.from_env())
         if not (s.embedder.model or "").strip():
-            print("No embedding model is set: run ./tools/local-model.sh --embed and set LLM_LAB_LOCAL_EMBED_MODEL in "
-                  ".env.", file=sys.stderr)
+            print(cli.NO_EMBED_MODEL, file=sys.stderr)
             return 1
         if args.command == "list":
             for key in SETS:
