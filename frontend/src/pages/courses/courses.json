@@ -1602,6 +1602,966 @@
       "summary": "Databricks courses and certifications in data engineering, machine learning and generative AI."
     },
     {
+      "id": "databricks-cert-data-analyst-associate",
+      "title": "Databricks Certified Data Analyst Associate",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/learn/certification/data-analyst-associate",
+      "level": "intermediate",
+      "cost": "paid",
+      "format": "certification",
+      "topics": ["sql", "data"],
+      "summary": "Associate certification exam: 45 questions in 90 minutes, $200, valid for two years.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-data-analyst"
+        },
+        {
+          "label": "Data agent",
+          "path": "/data-agent"
+        }
+      ]
+    },
+    {
+      "id": "databricks-data-analysis-with-databricks",
+      "title": "Data Analysis with Databricks",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/data-analysis-with-databricks-830",
+      "level": "intermediate",
+      "cost": "paid",
+      "format": "instructor-led, 8 hours",
+      "topics": ["sql", "data"],
+      "summary": "Teaches SQL analytics on Databricks, from ingesting data and writing queries to building dashboards and alerts, and prepares you for the Data Analyst Associate exam.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-data-analyst"
+        },
+        {
+          "label": "Data agent",
+          "path": "/data-agent"
+        }
+      ]
+    },
+    {
+      "id": "databricks-ai-bi-for-data-analysts",
+      "title": "AI/BI for Data Analysts",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/aibi-for-data-analysts-3707",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "self-paced, 2 hours",
+      "topics": ["sql", "data"],
+      "summary": "Shows analysts how to build, publish and run dashboards on governed Unity Catalog data, using filters and Genie.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-data-analyst"
+        },
+        {
+          "label": "Data agent",
+          "path": "/data-agent"
+        }
+      ]
+    },
+    {
+      "id": "databricks-cert-data-engineer-associate",
+      "title": "Databricks Certified Data Engineer Associate",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/learn/certification/data-engineer-associate",
+      "level": "intermediate",
+      "cost": "paid",
+      "format": "certification",
+      "topics": ["data engineering", "spark"],
+      "summary": "Associate certification exam: 45 questions in 90 minutes, $200, valid for two years.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-data-engineer"
+        },
+        {
+          "label": "Data integration",
+          "path": "/data-integration"
+        }
+      ]
+    },
+    {
+      "id": "databricks-data-engineering-with-databricks",
+      "title": "Data Engineering with Databricks",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/data-engineering-with-databricks-911",
+      "level": "intermediate",
+      "cost": "paid",
+      "format": "instructor-led, 16 hours",
+      "topics": ["data engineering", "spark"],
+      "summary": "An entry-level course on ingesting data with Lakeflow Connect, orchestrating with Lakeflow Jobs, building declarative pipelines and applying DevOps practice.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-data-engineer"
+        },
+        {
+          "label": "Data integration",
+          "path": "/data-integration"
+        }
+      ]
+    },
+    {
+      "id": "databricks-data-ingestion-with-lakeflow-connect",
+      "title": "Data Ingestion with Lakeflow Connect",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/data-ingestion-with-lakeflow-connect-1808",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "self-paced, 4 hours",
+      "topics": ["data engineering", "spark"],
+      "summary": "Introduces Lakeflow Connect's standard and managed connectors for loading data from cloud storage, databases and SaaS sources.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-data-engineer"
+        },
+        {
+          "label": "Data integration",
+          "path": "/data-integration"
+        }
+      ]
+    },
+    {
+      "id": "databricks-deploy-workloads-with-lakeflow-jobs",
+      "title": "Deploy Workloads with Lakeflow Jobs",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/deploy-workloads-with-lakeflow-jobs-2978",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "self-paced, 3 hours",
+      "topics": ["data engineering", "spark"],
+      "summary": "Teaches building and scheduling multi-step workflows in Lakeflow Jobs, with conditional tasks, loops and production good practice.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-data-engineer"
+        },
+        {
+          "label": "Data integration",
+          "path": "/data-integration"
+        }
+      ]
+    },
+    {
+      "id": "databricks-devops-essentials-for-databricks",
+      "title": "DevOps Essentials for Databricks",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/devops-essentials-for-data-engineering-3605",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "self-paced, 4 hours",
+      "topics": ["data engineering", "spark"],
+      "summary": "Covers testing, Git and CI/CD practice for data engineers working on Databricks.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-data-engineer"
+        },
+        {
+          "label": "Data integration",
+          "path": "/data-integration"
+        }
+      ]
+    },
+    {
+      "id": "databricks-build-data-pipelines-with-apache-spark-declarative-pipelines",
+      "title": "Build Data Pipelines with Apache Spark Declarative Pipelines",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/build-data-pipelines-with-apache-spark-declarative-pipelines-2971",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "self-paced, 2 hours",
+      "topics": ["data engineering", "spark"],
+      "summary": "Shows new data engineers how to build SQL-based declarative pipelines with data quality rules, scheduling and change data capture.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-data-engineer"
+        },
+        {
+          "label": "Data integration",
+          "path": "/data-integration"
+        }
+      ]
+    },
+    {
+      "id": "databricks-cert-data-engineer-professional",
+      "title": "Databricks Certified Data Engineer Professional",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/learn/certification/data-engineer-professional",
+      "level": "advanced",
+      "cost": "paid",
+      "format": "certification",
+      "topics": ["data engineering", "spark"],
+      "summary": "Professional certification exam: 60 questions in 120 minutes, $200, valid for two years.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-data-engineer-pro"
+        },
+        {
+          "label": "Data integration",
+          "path": "/data-integration"
+        }
+      ]
+    },
+    {
+      "id": "databricks-advanced-data-engineering-with-databricks",
+      "title": "Advanced Data Engineering with Databricks",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/advanced-data-engineering-with-databricks-971",
+      "level": "advanced",
+      "cost": "paid",
+      "format": "instructor-led, 16 hours",
+      "topics": ["data engineering", "spark"],
+      "summary": "A professional-level course on advanced declarative pipelines, data privacy, performance tuning and automated deployment with bundles.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-data-engineer-pro"
+        },
+        {
+          "label": "Data integration",
+          "path": "/data-integration"
+        }
+      ]
+    },
+    {
+      "id": "databricks-advanced-techniques-with-apache-spark-declarative-pipelines",
+      "title": "Advanced Techniques with Apache Spark Declarative Pipelines",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/advanced-techniques-with-apache-spark-declarative-pipelines-2972",
+      "level": "advanced",
+      "cost": "free",
+      "format": "self-paced, 2 hours",
+      "topics": ["data engineering", "spark"],
+      "summary": "Covers advanced design patterns, data quality enforcement and integration for production streaming pipelines.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-data-engineer-pro"
+        },
+        {
+          "label": "Data integration",
+          "path": "/data-integration"
+        }
+      ]
+    },
+    {
+      "id": "databricks-databricks-data-privacy",
+      "title": "Databricks Data Privacy",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/databricks-data-privacy-3764",
+      "level": "advanced",
+      "cost": "free",
+      "format": "self-paced, 3 hours",
+      "topics": ["data engineering", "spark"],
+      "summary": "Teaches data engineers to find, protect, delete and document personal data using Unity Catalog and Delta Lake controls.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-data-engineer-pro"
+        },
+        {
+          "label": "Data integration",
+          "path": "/data-integration"
+        }
+      ]
+    },
+    {
+      "id": "databricks-databricks-performance-optimization",
+      "title": "Databricks Performance Optimization",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/databricks-performance-optimization-2967",
+      "level": "advanced",
+      "cost": "free",
+      "format": "self-paced, 2 hours",
+      "topics": ["data engineering", "spark"],
+      "summary": "Teaches you to diagnose, measure and fix performance bottlenecks and tie the gains to cost.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-data-engineer-pro"
+        },
+        {
+          "label": "Data integration",
+          "path": "/data-integration"
+        }
+      ]
+    },
+    {
+      "id": "databricks-automated-deployment-with-declarative-automation-bundles",
+      "title": "Automated Deployment with Declarative Automation Bundles",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/automated-deployment-with-declarative-automation-bundles-3709",
+      "level": "advanced",
+      "cost": "free",
+      "format": "self-paced, 4 hours",
+      "topics": ["data engineering", "spark"],
+      "summary": "Covers CI/CD basics, then deploying Databricks projects across environments with bundles, VS Code and GitHub Actions.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-data-engineer-pro"
+        },
+        {
+          "label": "Data integration",
+          "path": "/data-integration"
+        }
+      ]
+    },
+    {
+      "id": "databricks-cert-machine-learning-associate",
+      "title": "Databricks Certified Machine Learning Associate",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/learn/certification/machine-learning-associate",
+      "level": "intermediate",
+      "cost": "paid",
+      "format": "certification",
+      "topics": ["machine learning", "mlops"],
+      "summary": "Associate certification exam: 45 questions in 90 minutes, $200, valid for two years.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-ml"
+        },
+        {
+          "label": "MLOps",
+          "path": "/mlops"
+        }
+      ]
+    },
+    {
+      "id": "databricks-machine-learning-with-databricks",
+      "title": "Machine Learning with Databricks",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/machine-learning-with-databricks-2422",
+      "level": "intermediate",
+      "cost": "paid",
+      "format": "instructor-led, 16 hours",
+      "topics": ["machine learning", "mlops"],
+      "summary": "A four-module course on preparing data, developing, deploying and operating machine learning models on Databricks.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-ml"
+        },
+        {
+          "label": "MLOps",
+          "path": "/mlops"
+        }
+      ]
+    },
+    {
+      "id": "databricks-data-preparation-for-machine-learning",
+      "title": "Data Preparation for Machine Learning",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/data-preparation-for-machine-learning-2381",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "self-paced, 4 hours",
+      "topics": ["machine learning", "mlops"],
+      "summary": "Teaches preparing data for traditional machine learning, from exploring Delta tables to reusable Spark ML pipelines and feature stores.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-ml"
+        },
+        {
+          "label": "MLOps",
+          "path": "/mlops"
+        }
+      ]
+    },
+    {
+      "id": "databricks-machine-learning-model-deployment",
+      "title": "Machine Learning Model Deployment",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/machine-learning-model-deployment-2396",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "self-paced, 3 hours",
+      "topics": ["machine learning", "mlops"],
+      "summary": "Teaches three deployment strategies on Databricks: batch inference, pipeline deployment and real-time Model Serving.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-ml"
+        },
+        {
+          "label": "MLOps",
+          "path": "/mlops"
+        }
+      ]
+    },
+    {
+      "id": "databricks-machine-learning-model-development",
+      "title": "Machine Learning Model Development",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/machine-learning-model-development-2391",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "self-paced, 3 hours",
+      "topics": ["machine learning", "mlops"],
+      "summary": "A hands-on course on building traditional ML models, with MLflow tracking, Feature Store and Optuna tuning.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-ml"
+        },
+        {
+          "label": "MLOps",
+          "path": "/mlops"
+        }
+      ]
+    },
+    {
+      "id": "databricks-machine-learning-operations",
+      "title": "Machine Learning Operations",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/machine-learning-operations-2403",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "self-paced, 4 hours",
+      "topics": ["machine learning", "mlops"],
+      "summary": "Introduces MLOps principles and architecture, and managing the model lifecycle with the Model Registry and Unity Catalog.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-ml"
+        },
+        {
+          "label": "MLOps",
+          "path": "/mlops"
+        }
+      ]
+    },
+    {
+      "id": "databricks-cert-machine-learning-professional",
+      "title": "Databricks Certified Machine Learning Professional",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/learn/certification/machine-learning-professional",
+      "level": "advanced",
+      "cost": "paid",
+      "format": "certification",
+      "topics": ["machine learning", "mlops"],
+      "summary": "Professional certification exam: 59 questions in 120 minutes, $200, valid for two years.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-ml-pro"
+        },
+        {
+          "label": "MLOps",
+          "path": "/mlops"
+        }
+      ]
+    },
+    {
+      "id": "databricks-advanced-machine-learning-with-databricks",
+      "title": "Advanced Machine Learning with Databricks",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/advanced-machine-learning-with-databricks-3486",
+      "level": "advanced",
+      "cost": "paid",
+      "format": "instructor-led, 8 hours",
+      "topics": ["machine learning", "mlops"],
+      "summary": "Two modules, Machine Learning at Scale and Advanced Machine Learning Operations, for data scientists and ML practitioners.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-ml-pro"
+        },
+        {
+          "label": "MLOps",
+          "path": "/mlops"
+        }
+      ]
+    },
+    {
+      "id": "databricks-machine-learning-at-scale",
+      "title": "Machine Learning at Scale",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/machine-learning-at-scale-3412",
+      "level": "advanced",
+      "cost": "free",
+      "format": "self-paced, 3 hours",
+      "topics": ["machine learning", "mlops"],
+      "summary": "Teaches how Spark supports ML workloads, with Spark ML, pandas APIs on Spark and scaling Optuna tuning.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-ml-pro"
+        },
+        {
+          "label": "MLOps",
+          "path": "/mlops"
+        }
+      ]
+    },
+    {
+      "id": "databricks-advanced-machine-learning-operations",
+      "title": "Advanced Machine Learning Operations",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/advanced-machine-learning-operations-3481",
+      "level": "advanced",
+      "cost": "free",
+      "format": "self-paced, 4 hours",
+      "topics": ["machine learning", "mlops"],
+      "summary": "Covers CI/CD, environment separation, monitoring and rollout strategies for machine learning systems.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-ml-pro"
+        },
+        {
+          "label": "MLOps",
+          "path": "/mlops"
+        }
+      ]
+    },
+    {
+      "id": "databricks-cert-generative-ai-engineer-associate",
+      "title": "Databricks Certified Generative AI Engineer Associate",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/learn/certification/genai-engineer-associate",
+      "level": "intermediate",
+      "cost": "paid",
+      "format": "certification",
+      "topics": ["generative ai", "rag", "agents"],
+      "summary": "Associate certification exam: 45 questions in 90 minutes, $200, valid for two years.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-genai"
+        },
+        {
+          "label": "Embeddings and RAG",
+          "path": "/embeddings"
+        }
+      ]
+    },
+    {
+      "id": "databricks-ai-engineering-with-databricks",
+      "title": "AI Engineering with Databricks",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/ai-engineering-with-databricks-1980",
+      "level": "intermediate",
+      "cost": "paid",
+      "format": "instructor-led, 16 hours",
+      "topics": ["generative ai", "rag", "agents"],
+      "summary": "A hands-on course for building generative AI applications on Databricks, covering RAG, custom agents, evaluation and deployment.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-genai"
+        },
+        {
+          "label": "Embeddings and RAG",
+          "path": "/embeddings"
+        }
+      ]
+    },
+    {
+      "id": "databricks-building-rag-agents-with-agent-bricks",
+      "title": "Building RAG Agents with Agent Bricks",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/building-rag-agents-with-agent-bricks-5857",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "self-paced, 2 hours",
+      "topics": ["generative ai", "rag", "agents"],
+      "summary": "Teaches building retrieval agents with Genie Agents, AI Functions for document parsing and chunking, and AI Search indexes.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-genai"
+        },
+        {
+          "label": "Embeddings and RAG",
+          "path": "/embeddings"
+        }
+      ]
+    },
+    {
+      "id": "databricks-building-custom-agents-on-databricks",
+      "title": "Building Custom Agents on Databricks",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/building-agentic-applications-on-databricks-5779",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "self-paced, 4 hours",
+      "topics": ["generative ai", "rag", "agents"],
+      "summary": "Teaches building production agent applications with governed tools through Unity Catalog and MCP, in single and multi-agent designs.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-genai"
+        },
+        {
+          "label": "Embeddings and RAG",
+          "path": "/embeddings"
+        }
+      ]
+    },
+    {
+      "id": "databricks-agent-evaluation-on-databricks",
+      "title": "Agent Evaluation on Databricks",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/agent-evaluation-on-databricks-5062",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "self-paced, 2 hours",
+      "topics": ["generative ai", "rag", "agents"],
+      "summary": "Teaches evaluating AI agents with MLflow using built-in, guideline and custom judges, offline and online, with human feedback.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-genai"
+        },
+        {
+          "label": "Embeddings and RAG",
+          "path": "/embeddings"
+        }
+      ]
+    },
+    {
+      "id": "databricks-deploying-and-monitoring-agent-applications-on-databricks",
+      "title": "Deploying and Monitoring Agent Applications on Databricks",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/deploying-and-monitoring-agent-applications-on-databricks-5778",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "self-paced, 4 hours",
+      "topics": ["generative ai", "rag", "agents"],
+      "summary": "Covers deploying agents as Databricks Apps, connecting tools through MCP and monitoring agent quality with MLflow Tracing.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-genai"
+        },
+        {
+          "label": "Embeddings and RAG",
+          "path": "/embeddings"
+        }
+      ]
+    },
+    {
+      "id": "databricks-cert-context-engineer-associate",
+      "title": "Databricks Certified Context Engineer Associate",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/learn/certification/context-engineer-associate",
+      "level": "intermediate",
+      "cost": "paid",
+      "format": "certification",
+      "topics": ["agents", "rag"],
+      "summary": "Associate certification exam: 45 questions in 90 minutes, $200, valid for two years.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-context"
+        },
+        {
+          "label": "Compressing chat history",
+          "path": "/history-compression"
+        }
+      ]
+    },
+    {
+      "id": "databricks-building-reliable-conversational-agents-with-genie",
+      "title": "Building Reliable Conversational Agents with Genie",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/building-reliable-conversational-agents-with-genie-5217",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "self-paced, 4 hours",
+      "topics": ["agents", "rag"],
+      "summary": "Teaches designing, building and maintaining a Genie agent that answers business questions with governed, SQL-backed results.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-context"
+        },
+        {
+          "label": "Compressing chat history",
+          "path": "/history-compression"
+        }
+      ]
+    },
+    {
+      "id": "databricks-get-started-with-databricks-for-data-engineering",
+      "title": "Get Started with Databricks for Data Engineering",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/get-started-with-databricks-for-data-engineering-1511",
+      "level": "beginner",
+      "cost": "free",
+      "format": "self-paced, 2 hours",
+      "topics": ["agents", "rag"],
+      "summary": "Gives beginners the core data engineering workflow, from Unity Catalog and Delta tables to ingestion, medallion pipelines and scheduled jobs.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-context"
+        },
+        {
+          "label": "Compressing chat history",
+          "path": "/history-compression"
+        }
+      ]
+    },
+    {
+      "id": "databricks-get-started-with-data-governance-on-databricks",
+      "title": "Get Started with Data Governance on Databricks",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/get-started-with-data-governance-on-databricks-4653",
+      "level": "beginner",
+      "cost": "free",
+      "format": "self-paced, 2 hours",
+      "topics": ["agents", "rag"],
+      "summary": "Introduces Unity Catalog, access controls, tagging and lineage, with a hands-on governance lab.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-context"
+        },
+        {
+          "label": "Compressing chat history",
+          "path": "/history-compression"
+        }
+      ]
+    },
+    {
+      "id": "databricks-data-governance-at-scale",
+      "title": "Data Governance at Scale",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/data-governance-at-scale-4990",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "self-paced, 2 hours",
+      "topics": ["agents", "rag"],
+      "summary": "Teaches governance on Unity Catalog at scale, with attribute-based access control, system-table auditing, lineage and Delta Sharing.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-context"
+        },
+        {
+          "label": "Compressing chat history",
+          "path": "/history-compression"
+        }
+      ]
+    },
+    {
+      "id": "databricks-cert-spark-developer-associate",
+      "title": "Databricks Certified Associate Developer for Apache Spark",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/learn/certification/apache-spark-developer-associate",
+      "level": "intermediate",
+      "cost": "paid",
+      "format": "certification",
+      "topics": ["spark", "python", "data engineering"],
+      "summary": "Associate certification exam: 45 questions in 90 minutes, $200, valid for two years.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-spark"
+        },
+        {
+          "label": "Data integration",
+          "path": "/data-integration"
+        }
+      ]
+    },
+    {
+      "id": "databricks-apache-spark-programming-with-databricks",
+      "title": "Apache Spark Programming with Databricks",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/apache-spark-programming-with-databricks-134",
+      "level": "intermediate",
+      "cost": "paid",
+      "format": "instructor-led, 16 hours",
+      "topics": ["spark", "python", "data engineering"],
+      "summary": "An entry-level Spark course, needing no earlier Spark experience, that runs from the basics to streaming and tuning.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-spark"
+        },
+        {
+          "label": "Data integration",
+          "path": "/data-integration"
+        }
+      ]
+    },
+    {
+      "id": "databricks-introduction-to-apache-spark",
+      "title": "Introduction to Apache Spark",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/introduction-to-apache-spark-3898",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "self-paced, 3 hours",
+      "topics": ["spark", "python", "data engineering"],
+      "summary": "Teaches Spark's distributed architecture, the DataFrame API, and reading, writing and processing data in Python.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-spark"
+        },
+        {
+          "label": "Data integration",
+          "path": "/data-integration"
+        }
+      ]
+    },
+    {
+      "id": "databricks-developing-applications-with-apache-spark",
+      "title": "Developing Applications with Apache Spark",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/developing-applications-with-apache-spark-3962",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "self-paced, 2 hours",
+      "topics": ["spark", "python", "data engineering"],
+      "summary": "Teaches building Spark ETL pipelines and using the DataFrame API for grouping, joins, window functions and complex types.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-spark"
+        },
+        {
+          "label": "Data integration",
+          "path": "/data-integration"
+        }
+      ]
+    },
+    {
+      "id": "databricks-stream-processing-and-analysis-with-apache-spark",
+      "title": "Stream Processing and Analysis with Apache Spark",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/stream-processing-and-analysis-with-apache-spark-3942",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "self-paced, 4 hours",
+      "topics": ["spark", "python", "data engineering"],
+      "summary": "Teaches building fault-tolerant streaming applications with Spark Structured Streaming on Databricks.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-spark"
+        },
+        {
+          "label": "Data integration",
+          "path": "/data-integration"
+        }
+      ]
+    },
+    {
+      "id": "databricks-monitoring-and-optimizing-apache-spark-workloads-on-databricks",
+      "title": "Monitoring and Optimizing Apache Spark Workloads on Databricks",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/training/catalog/monitoring-and-optimizing-apache-spark-workloads-on-databricks-3965",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "self-paced, 4 hours",
+      "topics": ["spark", "python", "data engineering"],
+      "summary": "Teaches query optimisation and using the Spark UI to find and fix bottlenecks in Spark workloads.",
+      "lab": [
+        {
+          "label": "Exam map",
+          "path": "/databricks-spark"
+        },
+        {
+          "label": "Data integration",
+          "path": "/data-integration"
+        }
+      ]
+    },
+    {
+      "id": "databricks-badge-databricks-fundamentals",
+      "title": "Databricks Fundamentals badge",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/learn/training/databricks-fundamentals",
+      "level": "beginner",
+      "cost": "free",
+      "format": "self-paced, with a quiz",
+      "topics": ["data"],
+      "summary": "A short primer on the Databricks Data Intelligence Platform; passing the quiz earns the Databricks Fundamentals badge."
+    },
+    {
+      "id": "databricks-badge-generative-ai-fundamentals",
+      "title": "Generative AI Fundamentals badge",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/resources/learn/training/generative-ai-fundamentals",
+      "level": "beginner",
+      "cost": "free",
+      "format": "self-paced, with a quiz",
+      "topics": ["agents", "generative ai"],
+      "summary": "A one-hour introduction to generative AI, with a badge for passing the quiz."
+    },
+    {
+      "id": "databricks-badge-ai-agent-fundamentals",
+      "title": "AI Agent Fundamentals (Agentic AI Fundamentals badge)",
+      "provider": "Databricks",
+      "kind": "company",
+      "url": "https://www.databricks.com/learn/training/level-your-ai-agent-skills",
+      "level": "beginner",
+      "cost": "free",
+      "format": "self-paced, with a quiz",
+      "topics": ["agents", "generative ai"],
+      "summary": "A beginner introduction to agentic AI; passing the quiz earns the Databricks Agentic AI Fundamentals badge."
+    },
+    {
       "id": "yt-stanford-cs224n",
       "title": "Stanford CS224N: NLP with Deep Learning (Spring 2024 lectures)",
       "provider": "Stanford University",

@@ -132,7 +132,7 @@ describe('the kernel lab', () => {
     await screen.findByText('PrefixSum: the operation.');
     fireEvent.change(screen.getByLabelText('Model'), { target: { value: 'claude-sonnet-5-5' } });
     fireEvent.change(screen.getByLabelText('Rounds'), { target: { value: '2' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Ask the model for a faster kernel' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask the model for a faster kernel' }));
     expect(await screen.findByText('SIMD scan per block.')).toBeTruthy();
     expect(agent.mock.calls[0][0]).toEqual({ board: 'prefixsum', rounds: 2, model: 'claude-sonnet-5-5' });
     expect(screen.getByText('Told the model: Wrong at n = 1,048,576.')).toBeTruthy();
@@ -149,19 +149,19 @@ describe('the kernel lab', () => {
     const agent = vi.spyOn(kernelsService, 'agent').mockImplementation(async (_b, onEvent) => {
       onEvent({ type: 'done', best: 4.1, cost_usd: 0.03 });
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Ask the model for a faster kernel' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask the model for a faster kernel' }));
     expect(await screen.findByText(/Best this run: 4.1× PyTorch/)).toBeTruthy();
     vi.spyOn(kernelsService, 'cancel').mockResolvedValue({ cancelled: true });
     agent.mockImplementation(
       (_b, _e, signal) =>
         new Promise((_, reject) => signal!.addEventListener('abort', () => reject(new Error('aborted')))),
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Ask the model for a faster kernel' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask the model for a faster kernel' }));
     await act(async () => fireEvent.click(await screen.findByRole('button', { name: 'Cancel' })));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull());
     expect(screen.queryByText('aborted')).toBeNull();
     agent.mockRejectedValue(new Error('This session has spent its budget.'));
-    fireEvent.click(screen.getByRole('button', { name: 'Ask the model for a faster kernel' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask the model for a faster kernel' }));
     expect(await screen.findByText('This session has spent its budget.')).toBeTruthy();
   });
 

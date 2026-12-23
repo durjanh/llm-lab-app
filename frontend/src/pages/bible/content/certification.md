@@ -171,6 +171,26 @@
 
 **What I built:** a static exam map from the study guide. Vector search, schemas and indexes run here on PostgreSQL with pgvector, and Redis runs in Docker; the map marks which skills need Azure itself.
 
+## Databricks Exam Maps (`/databricks-genai` and seven more)
+
+**In one line:** Databricks' eight certifications (Data Analyst, Data Engineer Associate and Professional, Machine Learning Associate and Professional, Generative AI Engineer, Context Engineer and Spark Developer), every objective from each exam guide, linked to the labs that show the idea and marked when it needs a Databricks workspace.
+
+**Key terms**
+
+- **Unity Catalog**: Databricks' one place for permissions, lineage and tags over tables, volumes, models and functions, addressed as catalog, schema and object.
+- **Lakeflow**: Databricks' data engineering tools: Connect for ingestion, Declarative Pipelines (with expectations for data quality) and Jobs for orchestration.
+- **Genie space**: an agent that answers questions in plain language by writing SQL over curated Unity Catalog tables, with instructions and trusted queries.
+- **Free Edition**: a free, personal Databricks workspace with smaller compute, enough to practise most objectives.
+
+**Questions they could ask**
+
+- **Q:** Which Databricks exam suits someone who builds LLM applications?
+  **A:** The Generative AI Engineer Associate: chunking and retrieval, chains and agents, guardrails, Vector Search, MLflow evaluation and monitoring. The Context Engineer Associate goes further into what an agent sees: system prompts, memory, tool design, compaction and multi-agent hand-offs.
+- **Q:** How much can you practise without Databricks?
+  **A:** The ideas, a fair amount: retrieval, evaluation, guardrails, tuning, cross-validation and the medallion layers run in the lab. The platform features (Unity Catalog grants, Lakeflow, Genie, Model Serving, bundles) need a workspace, and the maps say which.
+
+**What I built:** one page per certification from the exam guides each certification page links, read on 22 December 2026. Each objective is matched to lab pages by its wording; anything platform-only is marked "in Databricks". Each map lists the courses its guide recommends, linked to their pages in Databricks' catalogue.
+
 ## GenAI Engineering Roadmap (`/roadmap`)
 
 **In one line:** what to learn, in three levels (beginner, intermediate, advanced), each topic linked to the lab pages that explain or build it.

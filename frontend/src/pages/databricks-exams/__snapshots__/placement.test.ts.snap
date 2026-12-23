@@ -1,0 +1,356 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`places every objective in every guide where the snapshot says 1`] = `
+"db-analyst 1.1 product: /data-integration#lakehouse /multicloud
+db-analyst 1.2 part: /data-agent /vector-db
+db-analyst 1.3 product: /data-integration#lakehouse /multicloud
+db-analyst 2.1 product: /data-integration#lakehouse /multicloud
+db-analyst 2.2 product: /data-integration#lakehouse /multicloud
+db-analyst 2.3 run: /data-integration#lakehouse
+db-analyst 3.1 product: /data-integration#streaming
+db-analyst 3.2 product: /data-integration
+db-analyst 4.1 part: /data-agent
+db-analyst 4.2 product: /data-agent
+db-analyst 4.3 product: /data-agent
+db-analyst 4.4 product: /data-integration#streaming
+db-analyst 4.5 product: /data-agent
+db-analyst 4.6 product: /data-agent
+db-analyst 4.7 product: /data-agent
+db-analyst 4.8 product: /data-agent
+db-analyst 4.9 explained: /data-integration#lakehouse
+db-analyst 5.1 product: /data-agent
+db-analyst 5.2 product: /data-agent
+db-analyst 5.3 explained: /data-integration#lakehouse
+db-analyst 5.4 product: /data-agent
+db-analyst 5.5 product: /data-integration#lakehouse
+db-analyst 5.6 product: /data-agent
+db-analyst 6.1 product: /data-agent
+db-analyst 6.2 product: /data-agent
+db-analyst 6.3 product: /data-agent
+db-analyst 6.4 product: /data-agent
+db-analyst 6.5 product: /data-agent
+db-analyst 6.6 product: /tracing
+db-analyst 6.7 product: /data-agent
+db-analyst 7.1 part: /data-agent
+db-analyst 7.2 part: /data-agent
+db-analyst 7.3 part: /data-agent
+db-analyst 7.4 part: /data-agent
+db-analyst 8.1 part: /data-agent
+db-analyst 8.2 run: /data-integration#lakehouse
+db-analyst 9.1 product: /data-agent /multicloud
+db-analyst 9.2 product: /data-agent /multicloud
+db-analyst 9.3 part: /guardrails /data-integration#lakehouse
+db-engineer 1.1 product: /data-integration#lakehouse /multicloud
+db-engineer 1.2 product: /observability
+db-engineer 2.1 product: /data-integration#streaming
+db-engineer 2.2 product: /data-integration#streaming
+db-engineer 2.3 product: /data-integration#streaming
+db-engineer 2.4 product: /data-integration
+db-engineer 2.5 product: /llmops#pipeline
+db-engineer 2.6 product: /data-integration#streaming
+db-engineer 2.7 product: /data-integration
+db-engineer 3.1 run: /data-integration#lakehouse
+db-engineer 3.2 product: /data-integration
+db-engineer 3.3 product: /data-integration
+db-engineer 3.4 product: /data-integration
+db-engineer 3.5 product: /data-integration
+db-engineer 3.6 run: /data-integration#lakehouse
+db-engineer 3.7 run: /data-integration#lakehouse
+db-engineer 4.1 product: /llmops#pipeline
+db-engineer 4.2 product: /llmops#pipeline
+db-engineer 4.3 product: /llmops#pipeline
+db-engineer 4.4 product: /llmops#pipeline
+db-engineer 5.1 product: /llmops#yaml /llmops#pipeline
+db-engineer 5.2 product: /llmops#yaml /llmops#pipeline
+db-engineer 5.3 product: /llmops#yaml /llmops#pipeline
+db-engineer 5.4 product: /llmops#yaml /llmops#pipeline
+db-engineer 6.1 product: /llmops#pipeline
+db-engineer 6.2 product: /llmops#pipeline
+db-engineer 6.3 product: /llmops /mlops
+db-engineer 6.4 product: /data-integration#lakehouse
+db-engineer 6.5 product: /llmops /mlops
+db-engineer 7.1 product: /data-integration#stores
+db-engineer 7.2 part: /data-agent /vector-db
+db-engineer 7.3 part: /data-agent /vector-db
+db-engineer 7.4 part: /data-agent /vector-db
+db-engineer-pro 1.1 product: /llmops#yaml /llmops#pipeline
+db-engineer-pro 1.2 product: /data-agent
+db-engineer-pro 1.3 product: /data-agent
+db-engineer-pro 1.4 product: /data-integration#streaming
+db-engineer-pro 1.5 product: /llmops#pipeline
+db-engineer-pro 1.6 product: /data-integration#streaming
+db-engineer-pro 1.7 product: /data-integration#streaming
+db-engineer-pro 1.8 product: /data-integration#streaming
+db-engineer-pro 1.9 product: /llmops#pipeline
+db-engineer-pro 1.10 product: /data-agent
+db-engineer-pro 1.11 explained: /llmops#pipeline /eval-harness
+db-engineer-pro 1.12 product: /data-integration#streaming
+db-engineer-pro 2.1 product: /data-integration
+db-engineer-pro 2.2 product: /data-integration#streaming
+db-engineer-pro 2.3 product: /data-integration#streaming
+db-engineer-pro 2.4 product: /data-integration
+db-engineer-pro 2.5 product: /data-integration
+db-engineer-pro 3.1 product: /data-integration
+db-engineer-pro 3.2 product: /data-integration
+db-engineer-pro 3.3 product: /extraction#batch
+db-engineer-pro 3.4 run: /data-integration#lakehouse
+db-engineer-pro 4.1 product: /observability
+db-engineer-pro 4.2 product: /llmops /mlops
+db-engineer-pro 4.3 product: /llmops /mlops
+db-engineer-pro 4.4 product: /tracing
+db-engineer-pro 4.5 product: /llmops#pipeline
+db-engineer-pro 5.1 product: /data-integration#lakehouse
+db-engineer-pro 5.2 product: /data-integration#lakehouse
+db-engineer-pro 5.3 product: /llmops /mlops
+db-engineer-pro 5.4 product: /data-integration#streaming
+db-engineer-pro 5.5 product: /llmops /mlops
+db-engineer-pro 5.6 product: /data-integration#lakehouse
+db-engineer-pro 6.1 part: /data-agent /vector-db
+db-engineer-pro 6.2 part: /data-agent /vector-db
+db-engineer-pro 6.3 part: /guardrails /data-integration#lakehouse
+db-engineer-pro 6.4 part: /guardrails /data-integration#lakehouse
+db-engineer-pro 6.5 product: /data-integration#lakehouse
+db-engineer-pro 7.1 product: /data-agent /multicloud
+db-engineer-pro 7.2 part: /data-agent /vector-db
+db-engineer-pro 8.1 product: /observability
+db-engineer-pro 8.2 product: /llmops#pipeline
+db-engineer-pro 8.3 product: /llmops#yaml /llmops#pipeline
+db-engineer-pro 8.4 product: /llmops#yaml /llmops#pipeline
+db-engineer-pro 9.1 product: /data-integration#lakehouse
+db-engineer-pro 9.2 part: /data-agent
+db-ml 1.1 explained: /mlops#lifecycle
+db-ml 1.2 product: /data-integration#lakehouse /multicloud
+db-ml 1.3 explained: /mlops#features
+db-ml 1.4 explained: /mlops#features
+db-ml 1.5 explained: /mlops#features
+db-ml 1.6 explained: /mlops#features
+db-ml 1.7 explained: /mlops#features
+db-ml 1.8 explained: /mlops#features
+db-ml 1.9 explained: /mlops#tracking
+db-ml 1.10 explained: /mlops#tracking
+db-ml 1.11 explained: /mlops#tracking
+db-ml 1.12 explained: /mlops#register
+db-ml 1.13 explained: /mlops#register
+db-ml 1.14 explained: /mlops#deploy
+db-ml 1.15 explained: /mlops#register
+db-ml 1.16 explained: /mlops#register
+db-ml 1.17 explained: /mlops#tracking
+db-ml 1.18 explained: /mlops#tracking
+db-ml 2.1 part: /probability-stats#summaries
+db-ml 2.2 run: /probability-stats#rules
+db-ml 2.3 product: /probability-stats /ml
+db-ml 2.4 product: /probability-stats /ml
+db-ml 2.5 run: /probability-stats#missing
+db-ml 2.6 run: /probability-stats#missing
+db-ml 2.7 product: /probability-stats /ml
+db-ml 2.8 product: /probability-stats /ml
+db-ml 2.9 product: /probability-stats /ml
+db-ml 3.1 run: /ml
+db-ml 3.2 run: /model-evaluation#imbalance
+db-ml 3.3 product: /mlops
+db-ml 3.4 product: /mlops
+db-ml 3.5 run: /tuning
+db-ml 3.6 part: /tuning
+db-ml 3.7 run: /model-evaluation#cv
+db-ml 3.8 run: /model-evaluation#cv
+db-ml 3.9 run: /model-evaluation#cv
+db-ml 3.10 run: /model-evaluation#threshold
+db-ml 3.11 part: /probability-stats#regression
+db-ml 3.12 run: /model-evaluation#threshold
+db-ml 3.13 product: /mlops
+db-ml 3.14 run: /model-evaluation#curves
+db-ml 3.15 part: /tuning
+db-ml 3.16 product: /mlops
+db-ml 3.17 explained: /tabular /ml
+db-ml 3.18 run: /interpretability#shapley
+db-ml 3.19 run: /interpretability#importance
+db-ml 4.1 explained: /mlops#deploy
+db-ml 4.2 explained: /mlops#deploy
+db-ml 4.3 explained: /mlops#deploy
+db-ml 4.4 explained: /mlops#deploy
+db-ml 4.5 explained: /mlops#deploy
+db-ml 4.6 explained: /mlops#deploy
+db-ml 4.7 explained: /mlops#monitor /observability
+db-ml 4.8 explained: /mlops#monitor /observability
+db-ml 4.9 explained: /mlops#deploy
+db-ml-pro 1.1 product: /mlops
+db-ml-pro 1.2 product: /mlops
+db-ml-pro 1.3 product: /mlops
+db-ml-pro 1.4 product: /mlops
+db-ml-pro 1.5 product: /mlops
+db-ml-pro 1.6 explained: /mlops#deploy
+db-ml-pro 1.7 explained: /mlops#deploy
+db-ml-pro 1.8 product: /mlops
+db-ml-pro 1.9 part: /tuning
+db-ml-pro 1.10 part: /tuning
+db-ml-pro 1.11 product: /mlops
+db-ml-pro 1.12 product: /mlops
+db-ml-pro 1.13 part: /tuning
+db-ml-pro 1.14 product: /mlops
+db-ml-pro 1.15 explained: /mlops#tracking
+db-ml-pro 1.16 explained: /mlops#tracking
+db-ml-pro 1.17 explained: /mlops#deploy
+db-ml-pro 1.18 explained: /mlops#features
+db-ml-pro 1.19 explained: /mlops#features
+db-ml-pro 1.20 explained: /mlops#features
+db-ml-pro 1.21 product: /data-integration#streaming
+db-ml-pro 1.22 explained: /mlops#features
+db-ml-pro 2.1 explained: /mlops#deploy
+db-ml-pro 2.2 explained: /mlops#lifecycle
+db-ml-pro 2.3 explained: /llmops#pipeline /eval-harness
+db-ml-pro 2.4 explained: /llmops#pipeline /eval-harness
+db-ml-pro 2.5 explained: /llmops#pipeline /eval-harness
+db-ml-pro 2.6 explained: /llmops#pipeline /eval-harness
+db-ml-pro 2.7 product: /mlops
+db-ml-pro 2.8 product: /llmops#yaml /llmops#pipeline
+db-ml-pro 2.9 explained: /mlops#retrain
+db-ml-pro 2.10 explained: /mlops#retrain
+db-ml-pro 2.11 explained: /mlops#monitor /observability
+db-ml-pro 2.12 explained: /mlops#monitor /observability
+db-ml-pro 2.13 explained: /mlops#monitor /observability
+db-ml-pro 2.14 explained: /mlops#monitor /observability
+db-ml-pro 2.15 explained: /mlops#monitor /observability
+db-ml-pro 2.16 explained: /mlops#monitor /observability
+db-ml-pro 2.17 explained: /mlops#monitor /observability
+db-ml-pro 2.18 explained: /mlops#monitor /observability
+db-ml-pro 2.19 explained: /mlops#monitor /observability
+db-ml-pro 2.20 explained: /mlops#monitor /observability
+db-ml-pro 3.1 explained: /mlops#deploy /llmops#canary
+db-ml-pro 3.2 explained: /mlops#deploy /llmops#canary
+db-ml-pro 3.3 explained: /mlops#register
+db-ml-pro 3.4 explained: /mlops#deploy
+db-ml-pro 3.5 explained: /mlops#deploy
+db-genai 1.1 run: /prompting /extraction
+db-genai 1.2 explained: /ai-engineering /agent-types
+db-genai 1.3 part: /agents /agent-frameworks
+db-genai 1.4 explained: /ai-engineering /agent-types
+db-genai 1.5 part: /agents /agent-frameworks
+db-genai 1.6 product: /agent-types /workflows
+db-genai 2.1 run: /vector-db /embeddings /search-pipeline
+db-genai 2.2 run: /embeddings /vector-db /graphrag
+db-genai 2.3 part: /search-pipeline /extraction
+db-genai 2.4 product: /vector-db
+db-genai 2.5 run: /embeddings /vector-db /graphrag
+db-genai 2.6 run: /search-pipeline /embeddings
+db-genai 2.7 run: /vector-db /embeddings /search-pipeline
+db-genai 2.8 run: /embeddings /vector-db
+db-genai 3.1 part: /agents /agent-frameworks
+db-genai 3.2 run: /eval-harness /evals /pareto
+db-genai 3.3 run: /vector-db /embeddings /search-pipeline
+db-genai 3.4 run: /prompting /extraction
+db-genai 3.5 run: /prompting /extraction
+db-genai 3.6 run: /guardrails /injection /red-team
+db-genai 3.7 run: /eval-harness /evals /pareto
+db-genai 3.8 run: /embeddings /vector-db
+db-genai 3.9 explained: /benchmarks /software-eras
+db-genai 3.10 run: /eval-harness /evals /pareto
+db-genai 3.11 part: /agents /agent-frameworks
+db-genai 3.12 part: /observability /tracing
+db-genai 3.13 part: /data-agent
+db-genai 4.1 part: /agents /agent-frameworks
+db-genai 4.2 product: /llmops /mlops
+db-genai 4.3 part: /agents /agent-frameworks
+db-genai 4.4 run: /embeddings /vector-db
+db-genai 4.5 explained: /mlops#register
+db-genai 4.6 part: /vector-db /embeddings
+db-genai 4.7 product: /llmops /mlops
+db-genai 4.8 part: /vector-db /embeddings
+db-genai 4.9 product: /extraction#batch
+db-genai 4.10 part: /vector-db /embeddings
+db-genai 4.11 part: /agent-memory /history-compression
+db-genai 4.12 explained: /llmops#versions /llmops#pipeline
+db-genai 4.13 run: /mcp /agents
+db-genai 4.14 explained: /llmops#versions
+db-genai 4.15 product: /voice-agent /support-desk
+db-genai 5.1 run: /guardrails /injection /red-team
+db-genai 5.2 run: /guardrails /injection /red-team
+db-genai 5.3 explained: /eu-ai-act /interpretability
+db-genai 5.4 run: /guardrails /control-layer
+db-genai 6.1 run: /eval-harness /evals /pareto
+db-genai 6.2 part: /observability /tracing
+db-genai 6.3 run: /eval-harness /evals /pareto
+db-genai 6.4 part: /observability /tracing
+db-genai 6.5 part: /control-layer /resilience
+db-genai 6.6 part: /observability /tracing
+db-genai 6.7 run: /eval-harness /evals /pareto
+db-genai 6.8 part: /control-layer /resilience
+db-genai 6.9 run: /eval-harness /evals /pareto
+db-genai 6.10 run: /eval-harness /evals /pareto
+db-context 1.1 explained: /history-compression /agent-memory /context
+db-context 1.2 run: /history-compression /context
+db-context 1.3 explained: /history-compression /agent-memory /context
+db-context 1.4 product: /data-integration#lakehouse /multicloud
+db-context 1.5 explained: /history-compression /agent-memory /context
+db-context 1.6 run: /reasoning-models /effort-and-cost
+db-context 1.7 run: /history-compression /context
+db-context 2.1 part: /data-agent
+db-context 2.2 run: /prompting /extraction#few-shot
+db-context 2.3 run: /prompting /extraction
+db-context 2.4 run: /prompting /extraction
+db-context 3.1 part: /data-agent
+db-context 3.2 part: /data-agent
+db-context 3.3 run: /search-pipeline /embeddings
+db-context 3.4 run: /vector-db /embeddings /search-pipeline
+db-context 3.5 run: /vector-db /embeddings /search-pipeline
+db-context 3.6 explained: /history-compression /agent-memory /context
+db-context 3.7 run: /embeddings /vector-db /graphrag
+db-context 3.8 run: /search-pipeline /embeddings
+db-context 3.9 product: /agents /workflows
+db-context 4.1 part: /agent-memory /history-compression
+db-context 4.2 part: /agent-memory /history-compression
+db-context 4.3 part: /agent-memory /history-compression
+db-context 4.4 run: /eval-harness /evals /pareto
+db-context 4.5 part: /agent-memory /history-compression
+db-context 4.6 explained: /history-compression /agent-memory /context
+db-context 4.7 part: /agent-memory /history-compression
+db-context 4.8 product: /agents /workflows
+db-context 5.1 run: /mcp /agents
+db-context 5.2 run: /mcp /agents
+db-context 5.3 run: /mcp /agents
+db-context 5.4 run: /history-compression /context
+db-context 5.5 run: /mcp /agents
+db-context 5.6 run: /prompting /extraction
+db-context 6.1 run: /history-compression /context
+db-context 6.2 run: /history-compression /context
+db-context 6.3 run: /history-compression /context
+db-context 6.4 run: /history-compression /context
+db-context 6.5 run: /history-compression /context
+db-context 7.1 run: /workflows /agent-types
+db-context 7.2 run: /workflows /agent-types
+db-context 7.3 run: /workflows /agent-types
+db-context 7.4 run: /workflows /agent-types
+db-context 7.5 run: /workflows /agent-types
+db-context 7.6 explained: /claude-code-inside /history-compression
+db-spark 1.1 product: /data-integration#lakehouse
+db-spark 1.2 product: /data-integration#lakehouse
+db-spark 1.3 product: /data-integration#lakehouse
+db-spark 1.4 product: /data-integration#lakehouse
+db-spark 1.5 product: /data-integration#lakehouse
+db-spark 1.6 product: /data-integration#lakehouse
+db-spark 1.7 product: /data-integration#lakehouse
+db-spark 2.1 product: /data-integration#lakehouse
+db-spark 2.2 product: /data-integration#lakehouse
+db-spark 2.3 product: /data-integration#lakehouse
+db-spark 2.4 product: /data-integration#lakehouse
+db-spark 3.1 product: /data-integration#lakehouse
+db-spark 3.2 product: /data-integration#lakehouse
+db-spark 3.3 product: /data-integration#lakehouse
+db-spark 3.4 product: /data-integration#lakehouse
+db-spark 3.5 product: /data-integration#lakehouse
+db-spark 3.6 product: /data-integration#lakehouse
+db-spark 3.7 product: /data-integration#lakehouse
+db-spark 3.8 product: /data-integration#lakehouse
+db-spark 3.9 product: /data-integration#lakehouse
+db-spark 3.10 product: /data-integration#lakehouse
+db-spark 4.1 product: /data-integration#lakehouse
+db-spark 4.2 product: /data-integration#lakehouse
+db-spark 4.3 product: /data-integration#lakehouse
+db-spark 5.1 product: /data-integration#streaming
+db-spark 5.2 product: /data-integration#streaming
+db-spark 5.3 product: /data-integration#streaming
+db-spark 5.4 product: /data-integration#streaming
+db-spark 6.1 product: /data-integration#lakehouse
+db-spark 6.2 product: /data-integration#lakehouse
+db-spark 7.1 product: /data-integration#lakehouse
+db-spark 7.2 product: /data-integration#lakehouse"
+`;

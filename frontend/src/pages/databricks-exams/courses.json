@@ -1,0 +1,257 @@
+{
+  "courses": [
+    {
+      "guideTitle": "Data Analysis with Databricks",
+      "title": "Data Analysis with Databricks",
+      "url": "https://www.databricks.com/training/catalog/data-analysis-with-databricks-830",
+      "format": "instructor-led, 8 hours"
+    },
+    {
+      "guideTitle": "AI/BI for Data Analysts",
+      "title": "AI/BI for Data Analysts",
+      "url": "https://www.databricks.com/training/catalog/aibi-for-data-analysts-3707",
+      "format": "self-paced, 2 hours"
+    },
+    {
+      "guideTitle": "SQL Analytics on Databricks",
+      "title": "SQL Analytics on Databricks",
+      "url": "https://partner-academy.databricks.com/learn/courses/3928/sql-analytics-on-databricks",
+      "format": null
+    },
+    {
+      "guideTitle": "Data Engineering with Databricks",
+      "title": "Data Engineering with Databricks",
+      "url": "https://www.databricks.com/training/catalog/data-engineering-with-databricks-911",
+      "format": "instructor-led, 16 hours"
+    },
+    {
+      "guideTitle": "Data Ingestion with Lakeflow Connect",
+      "title": "Data Ingestion with Lakeflow Connect",
+      "url": "https://www.databricks.com/training/catalog/data-ingestion-with-lakeflow-connect-1808",
+      "format": "self-paced, 4 hours"
+    },
+    {
+      "guideTitle": "Deploy Workloads with Lakeflow Jobs",
+      "title": "Deploy Workloads with Lakeflow Jobs",
+      "url": "https://www.databricks.com/training/catalog/deploy-workloads-with-lakeflow-jobs-2978",
+      "format": "self-paced, 3 hours"
+    },
+    {
+      "guideTitle": "DevOps Essentials for Data Engineering",
+      "title": "DevOps Essentials for Databricks",
+      "url": "https://www.databricks.com/training/catalog/devops-essentials-for-data-engineering-3605",
+      "format": "self-paced, 4 hours"
+    },
+    {
+      "guideTitle": "Build Data Pipelines with Apache Spark Declarative Pipelines",
+      "title": "Build Data Pipelines with Apache Spark Declarative Pipelines",
+      "url": "https://www.databricks.com/training/catalog/build-data-pipelines-with-apache-spark-declarative-pipelines-2971",
+      "format": "self-paced, 2 hours"
+    },
+    {
+      "guideTitle": "Getting started with Governance",
+      "title": "Getting started with Governance",
+      "url": null,
+      "format": null
+    },
+    {
+      "guideTitle": "Advanced Data Engineering with Databricks",
+      "title": "Advanced Data Engineering with Databricks",
+      "url": "https://www.databricks.com/training/catalog/advanced-data-engineering-with-databricks-971",
+      "format": "instructor-led, 16 hours"
+    },
+    {
+      "guideTitle": "Advanced Techniques with Apache Spark Declarative Pipeline",
+      "title": "Advanced Techniques with Apache Spark Declarative Pipelines",
+      "url": "https://www.databricks.com/training/catalog/advanced-techniques-with-apache-spark-declarative-pipelines-2972",
+      "format": "self-paced, 2 hours"
+    },
+    {
+      "guideTitle": "Databricks Data Privacy",
+      "title": "Databricks Data Privacy",
+      "url": "https://www.databricks.com/training/catalog/databricks-data-privacy-3764",
+      "format": "self-paced, 3 hours"
+    },
+    {
+      "guideTitle": "Databricks Performance Optimization",
+      "title": "Databricks Performance Optimization",
+      "url": "https://www.databricks.com/training/catalog/databricks-performance-optimization-2967",
+      "format": "self-paced, 2 hours"
+    },
+    {
+      "guideTitle": "Automated Deployment with Declarative Automation Bundles",
+      "title": "Automated Deployment with Declarative Automation Bundles",
+      "url": "https://www.databricks.com/training/catalog/automated-deployment-with-declarative-automation-bundles-3709",
+      "format": "self-paced, 4 hours"
+    },
+    {
+      "guideTitle": "Machine Learning with Databricks",
+      "title": "Machine Learning with Databricks",
+      "url": "https://www.databricks.com/training/catalog/machine-learning-with-databricks-2422",
+      "format": "instructor-led, 16 hours"
+    },
+    {
+      "guideTitle": "Data Preparation for Machine Learning",
+      "title": "Data Preparation for Machine Learning",
+      "url": "https://www.databricks.com/training/catalog/data-preparation-for-machine-learning-2381",
+      "format": "self-paced, 4 hours"
+    },
+    {
+      "guideTitle": "Machine Learning Model Deployment",
+      "title": "Machine Learning Model Deployment",
+      "url": "https://www.databricks.com/training/catalog/machine-learning-model-deployment-2396",
+      "format": "self-paced, 3 hours"
+    },
+    {
+      "guideTitle": "Machine Learning Model Development",
+      "title": "Machine Learning Model Development",
+      "url": "https://www.databricks.com/training/catalog/machine-learning-model-development-2391",
+      "format": "self-paced, 3 hours"
+    },
+    {
+      "guideTitle": "Machine Learning Operations",
+      "title": "Machine Learning Operations",
+      "url": "https://www.databricks.com/training/catalog/machine-learning-operations-2403",
+      "format": "self-paced, 4 hours"
+    },
+    {
+      "guideTitle": "Machine Learning at Scale and Advanced Machine Learning Operations",
+      "title": "Advanced Machine Learning with Databricks",
+      "url": "https://www.databricks.com/training/catalog/advanced-machine-learning-with-databricks-3486",
+      "format": "instructor-led, 8 hours"
+    },
+    {
+      "guideTitle": "Machine Learning at Scale",
+      "title": "Machine Learning at Scale",
+      "url": "https://www.databricks.com/training/catalog/machine-learning-at-scale-3412",
+      "format": "self-paced, 3 hours"
+    },
+    {
+      "guideTitle": "Advanced Machine Learning Operations",
+      "title": "Advanced Machine Learning Operations",
+      "url": "https://www.databricks.com/training/catalog/advanced-machine-learning-operations-3481",
+      "format": "self-paced, 4 hours"
+    },
+    {
+      "guideTitle": "Generative AI Engineering with Databricks",
+      "title": "AI Engineering with Databricks",
+      "url": "https://www.databricks.com/training/catalog/ai-engineering-with-databricks-1980",
+      "format": "instructor-led, 16 hours"
+    },
+    {
+      "guideTitle": "Building RAG Agents with Agent Bricks",
+      "title": "Building RAG Agents with Agent Bricks",
+      "url": "https://www.databricks.com/training/catalog/building-rag-agents-with-agent-bricks-5857",
+      "format": "self-paced, 2 hours"
+    },
+    {
+      "guideTitle": "Building Agentic Applications on Databricks",
+      "title": "Building Custom Agents on Databricks",
+      "url": "https://www.databricks.com/training/catalog/building-agentic-applications-on-databricks-5779",
+      "format": "self-paced, 4 hours"
+    },
+    {
+      "guideTitle": "Agent Evaluation on Databricks",
+      "title": "Agent Evaluation on Databricks",
+      "url": "https://www.databricks.com/training/catalog/agent-evaluation-on-databricks-5062",
+      "format": "self-paced, 2 hours"
+    },
+    {
+      "guideTitle": "Deploying and Monitoring Agent Applications on Databricks",
+      "title": "Deploying and Monitoring Agent Applications on Databricks",
+      "url": "https://www.databricks.com/training/catalog/deploying-and-monitoring-agent-applications-on-databricks-5778",
+      "format": "self-paced, 4 hours"
+    },
+    {
+      "guideTitle": "Building Reliable Conversational Agents with Genie",
+      "title": "Building Reliable Conversational Agents with Genie",
+      "url": "https://www.databricks.com/training/catalog/building-reliable-conversational-agents-with-genie-5217",
+      "format": "self-paced, 4 hours"
+    },
+    {
+      "guideTitle": "Get Started with Databricks for Data Engineering",
+      "title": "Get Started with Databricks for Data Engineering",
+      "url": "https://www.databricks.com/training/catalog/get-started-with-databricks-for-data-engineering-1511",
+      "format": "self-paced, 2 hours"
+    },
+    {
+      "guideTitle": "Get Started with Data Governance on Databricks",
+      "title": "Get Started with Data Governance on Databricks",
+      "url": "https://www.databricks.com/training/catalog/get-started-with-data-governance-on-databricks-4653",
+      "format": "self-paced, 2 hours"
+    },
+    {
+      "guideTitle": "Data Governance at Scale",
+      "title": "Data Governance at Scale",
+      "url": "https://www.databricks.com/training/catalog/data-governance-at-scale-4990",
+      "format": "self-paced, 2 hours"
+    },
+    {
+      "guideTitle": "Apache Spark Programming with Databricks",
+      "title": "Apache Spark Programming with Databricks",
+      "url": "https://www.databricks.com/training/catalog/apache-spark-programming-with-databricks-134",
+      "format": "instructor-led, 16 hours"
+    },
+    {
+      "guideTitle": "Introduction to Apache Spark",
+      "title": "Introduction to Apache Spark",
+      "url": "https://www.databricks.com/training/catalog/introduction-to-apache-spark-3898",
+      "format": "self-paced, 3 hours"
+    },
+    {
+      "guideTitle": "Developing Applications with Apache Spark",
+      "title": "Developing Applications with Apache Spark",
+      "url": "https://www.databricks.com/training/catalog/developing-applications-with-apache-spark-3962",
+      "format": "self-paced, 2 hours"
+    },
+    {
+      "guideTitle": "Stream Processing and Analysis with Apache Spark",
+      "title": "Stream Processing and Analysis with Apache Spark",
+      "url": "https://www.databricks.com/training/catalog/stream-processing-and-analysis-with-apache-spark-3942",
+      "format": "self-paced, 4 hours"
+    },
+    {
+      "guideTitle": "Monitoring and Optimizing Apache Spark Workloads on Databricks",
+      "title": "Monitoring and Optimizing Apache Spark Workloads on Databricks",
+      "url": "https://www.databricks.com/training/catalog/monitoring-and-optimizing-apache-spark-workloads-on-databricks-3965",
+      "format": "self-paced, 4 hours"
+    }
+  ],
+  "links": [
+    {
+      "label": "Databricks Free Edition",
+      "url": "https://www.databricks.com/learn/free-edition",
+      "note": "a free workspace for personal learning, with smaller compute; enough to practise most objectives marked “in Databricks”."
+    },
+    {
+      "label": "Databricks Academy",
+      "url": "https://www.databricks.com/learn/training/home",
+      "note": "the courses above; Databricks says all self-paced courses are free."
+    },
+    {
+      "label": "Certification overview",
+      "url": "https://www.databricks.com/learn/certification",
+      "note": "every certification, with registration through Kryterion from each certification page."
+    },
+    {
+      "label": "Certification FAQ",
+      "url": "https://www.databricks.com/learn/certification/faq",
+      "note": "retakes, proctoring and renewal."
+    },
+    {
+      "label": "Databricks Fundamentals badge",
+      "url": "https://www.databricks.com/learn/training/databricks-fundamentals",
+      "note": "free, about an hour, with a quiz; a short start before the exams."
+    },
+    {
+      "label": "Generative AI Fundamentals badge",
+      "url": "https://www.databricks.com/resources/learn/training/generative-ai-fundamentals",
+      "note": "free, about an hour, with a quiz; a short start before the exams."
+    },
+    {
+      "label": "AI Agent Fundamentals badge",
+      "url": "https://www.databricks.com/learn/training/level-your-ai-agent-skills",
+      "note": "free, about an hour, with a quiz; a short start before the exams."
+    }
+  ]
+}

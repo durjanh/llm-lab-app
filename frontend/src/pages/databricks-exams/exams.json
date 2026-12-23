@@ -1,0 +1,1613 @@
+{
+  "checked": "22 December 2026",
+  "exams": [
+    {
+      "id": "db-analyst",
+      "name": "Databricks Certified Data Analyst Associate",
+      "level": "Associate",
+      "url": "https://www.databricks.com/learn/certification/data-analyst-associate",
+      "guideUrl": "https://www.databricks.com/sites/default/files/2026-10/Databricks-Certified-Data-Analyst-Associate-Exam-Guide-August-2026.pdf",
+      "guideVersion": "August 2026, updated 8 October 2026",
+      "questions": 45,
+      "minutes": 90,
+      "languages": "English",
+      "fee": 200,
+      "validity": "2 years",
+      "unscored": "up to 10 unscored questions",
+      "experience": "six months of hands-on experience in the Databricks Platform on the topics in the outline",
+      "audience": "analysts who query, manage, visualise and secure data on the Databricks Data Intelligence Platform with Databricks SQL, dashboards and AI/BI Genie.",
+      "differs": "The certification page names two sections slightly differently; the weights agree.",
+      "courses": ["Data Analysis with Databricks", "AI/BI for Data Analysts", "SQL Analytics on Databricks"],
+      "sections": [
+        {
+          "name": "Understanding of Databricks Data Intelligence Platform (Lakehouse Platform)",
+          "weight": 11,
+          "objectives": [
+            {
+              "text": "Describe the core components of the Databricks Data Intelligence Platform (Lakehouse Platform), including Mosaic AI, Lakeflow Declarative Pipelines (DeltaLive tables), Lakeflow Jobs, Data Intelligence Engine, Delta Lake, Lakebase, Unity Catalog, and Databricks SQL"
+            },
+            {
+              "text": "Understand catalogs, schemas, managed and external tables, access controls, views, certified tables, metric views, and lineage within the Catalog Explorer interface"
+            },
+            {
+              "text": "Describe the role and features of Databricks Marketplace"
+            }
+          ]
+        },
+        {
+          "name": "Managing Data",
+          "weight": 8,
+          "objectives": [
+            {
+              "text": "Use Unity Catalog to discover, query, and manage certified datasets"
+            },
+            {
+              "text": "Use the Catalog Explorer to tag a data asset with governed tags and view its lineage, including external lineage"
+            },
+            {
+              "text": "Perform data cleaning on Unity Catalog Tables in SQL, including removing invalid data or handling missing values"
+            }
+          ]
+        },
+        {
+          "name": "Importing Data",
+          "weight": 5,
+          "objectives": [
+            {
+              "text": "Explain the approaches for bringing data into Databricks, covering ingestion from S3, data sharing with external systems via Delta Sharing, API-driven data intake, Auto Loader, Lakeflow Connect managed connectors, and Marketplace"
+            },
+            {
+              "text": "Use the Databricks Workspace UI to upload a data file to the platform"
+            }
+          ]
+        },
+        {
+          "name": "Executing queries using Databricks SQL and Databricks SQL Warehouses",
+          "weight": 20,
+          "objectives": [
+            {
+              "text": "Utilize Genie Code (Databricks Assistant) within a Notebook or SQL Editor to facilitate query writing and debugging"
+            },
+            {
+              "text": "Explain the role a SQL Warehouse plays in query execution"
+            },
+            {
+              "text": "Querying cross-system analytics by joining data from a Delta table and a federated data source"
+            },
+            {
+              "text": "Create a materialized view, including knowing when to use Streaming Tables and Materialized Views, and differentiate between dynamic and materialized views"
+            },
+            {
+              "text": "Perform aggregate operations such as count, approximate count distinct, mean, and summary statistics"
+            },
+            {
+              "text": "Write queries to combine tables using various join operations (inner, left, right, and so on) with single or multiple keys, as well as set operations like union and union all, including the differences between the joins (inner, left, right, and so on)"
+            },
+            {
+              "text": "Perform sorting and filtering operations on a table"
+            },
+            {
+              "text": "Create managed tables and external tables, including creating tables by joining data from multiple sources (e.g., CSV, Parquet, Delta tables) to create unified datasets, including Unity Catalog"
+            },
+            {
+              "text": "Use Delta Lake's time travel to access and query historical data versions"
+            }
+          ]
+        },
+        {
+          "name": "Analyzing Queries",
+          "weight": 15,
+          "objectives": [
+            {
+              "text": "Understand the Features, Benefits, and Supported Workloads of Photon"
+            },
+            {
+              "text": "Identify poorly performing queries in the Databricks Intelligence platform, such as Query Insights, Query Profiler log, etc"
+            },
+            {
+              "text": "Utilize Delta Lake to audit and view history, validate results, and compare historical results or trends"
+            },
+            {
+              "text": "Utilize query history and caching to reduce development time and query latency"
+            },
+            {
+              "text": "Analyze table access patterns and query workloads to determine when to leverage Predictive Optimization and Automatic Liquid Clustering to optimize table performance"
+            },
+            {
+              "text": "Fix a query to achieve the desired results"
+            }
+          ]
+        },
+        {
+          "name": "Working with Dashboards and Visualizations in Databricks",
+          "weight": 16,
+          "objectives": [
+            {
+              "text": "Build dashboards using AI/BI Dashboards, including multi-tabs/page layouts, multiple data sources/datasets, and widgets (visualizations, text, images)"
+            },
+            {
+              "text": "Create visualizations in notebooks and the SQL editor"
+            },
+            {
+              "text": "Work with parameters in SQL queries and dashboards, including defining, configuring, and testing parameters"
+            },
+            {
+              "text": "Configure permissions through the UI to share dashboards with workspace users/groups, external users through shareable links, and embed dashboards in external apps"
+            },
+            {
+              "text": "Schedule an automatic dashboard refresh"
+            },
+            {
+              "text": "Configure an alert with a desired threshold and destination"
+            },
+            {
+              "text": "Identify the effective visualization type to communicate insights clearly"
+            }
+          ]
+        },
+        {
+          "name": "Developing, Sharing, and Maintaining AI/BI Genie Agents (Genie Spaces)",
+          "weight": 12,
+          "objectives": [
+            {
+              "text": "Describe the purpose, key features, and components of AI/BI Genie Agents (Genie spaces)"
+            },
+            {
+              "text": "Create Genie Agents (Genie spaces) by defining reasonable sample questions and domain-specific instructions, choosing SQL warehouses, curating Unity Catalog datasets (tables, views...), and vetting queries as Trusted Assets"
+            },
+            {
+              "text": "Assign permissions via the UI and distribute Genie Agents (Genie spaces) using embedded links, external app integrations, and channel apps"
+            },
+            {
+              "text": "Optimize AI/BI Genie Agents (Genie spaces) by tracking user questions, response accuracy, and feedback; updating instructions and trusted assets based on stakeholder input; validating accuracy with benchmarks; refreshing Unity Catalog metadata"
+            }
+          ]
+        },
+        {
+          "name": "Data Modeling with Databricks SQL",
+          "weight": 5,
+          "objectives": [
+            {
+              "text": "Apply industry-standard data modeling techniques, such as star, snowflake, and data vault schemas, to analytical workloads"
+            },
+            {
+              "text": "Understand how industry-standard models align with the Medallion Architecture"
+            }
+          ]
+        },
+        {
+          "name": "Securing Data",
+          "weight": 8,
+          "objectives": [
+            {
+              "text": "Use Unity Catalog roles and sharing settings to ensure workspace objects are secure"
+            },
+            {
+              "text": "Understand how the 3-level namespace (Catalog / Schema / Tables or Volumes) works in the Unity Catalog"
+            },
+            {
+              "text": "Apply best practices for storage and management to ensure data security, including table ownership and PII protection"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "db-engineer",
+      "name": "Databricks Certified Data Engineer Associate",
+      "level": "Associate",
+      "url": "https://www.databricks.com/learn/certification/data-engineer-associate",
+      "guideUrl": "https://www.databricks.com/sites/default/files/2026-10/Databricks-Certified-Data-Engineer-Associate-Exam-Guide-August-2026.pdf",
+      "guideVersion": "August 2026, updated 6 August 2026",
+      "questions": 45,
+      "minutes": 90,
+      "languages": "English; Japanese; Brazilian Portuguese (pt-BR); Korean",
+      "fee": 200,
+      "validity": "2 years",
+      "unscored": "up to 10 unscored questions",
+      "experience": "six months of hands-on experience in the Databricks Platform on the topics in the outline",
+      "audience": "individuals who use the Databricks Platform for foundational data engineering: ingestion, loading, PySpark ETL, Lakeflow Jobs, CI/CD, monitoring and governance.",
+      "differs": "A shorter renewal exam (25 questions, 60 minutes) can keep the certification current instead of the full exam.",
+      "courses": [
+        "Data Engineering with Databricks",
+        "Data Ingestion with Lakeflow Connect",
+        "Deploy Workloads with Lakeflow Jobs",
+        "DevOps Essentials for Data Engineering",
+        "Build Data Pipelines with Apache Spark Declarative Pipelines",
+        "Getting started with Governance"
+      ],
+      "sections": [
+        {
+          "name": "Databricks Intelligence Platform",
+          "weight": 6,
+          "objectives": [
+            {
+              "text": "Understand the core components of the Databricks Platform, such as its architecture, Delta Lake, and Unity Catalog"
+            },
+            {
+              "text": "Understand Databricks Platform's compute services, including their characteristics, limitations, and cost models, and select the most suitable option for each workload use case"
+            }
+          ]
+        },
+        {
+          "name": "Data Ingestion and Loading",
+          "weight": 21,
+          "objectives": [
+            {
+              "text": "Enable and detail data ingestion patterns, including batch, streaming, and incremental loading, and import data from sources such as local files, Lakeflow Connect standard connectors, and Lakeflow Connect managed connectors"
+            },
+            {
+              "text": "Use the COPY INTO command to incrementally load files from cloud object storage (ADLS/S3/GCS) into Unity Catalog-governed tables"
+            },
+            {
+              "text": "Use Auto Loader with schema enforcement and schema evolution in batch modes (for example, directory listing or file notification) to land data into Unity Catalog-governed tables"
+            },
+            {
+              "text": "Configure Lakeflow Connect to reliably ingest data from diverse enterprise sources into Unity Catalog-governed tables"
+            },
+            {
+              "text": "Use JDBC/ODBC or REST clients in notebooks to land data into cloud storage or directly into Unity Catalog-governed tables, usually orchestrated and scheduled with Lakeflow Jobs"
+            },
+            {
+              "text": "Prioritize between Auto Loader, Lakeflow Connect (standard and managed connectors), partner connectors, and other ingestion methods based on technical requirements such as data volume, ingestion frequency, data types, and governance needs with Unity Catalog"
+            },
+            {
+              "text": "Ingest semi-structured and unstructured data (for example, JSON and nested data) via Lakeflow Connect and other managed connectors into Unity Catalog-governed Delta tables"
+            }
+          ]
+        },
+        {
+          "name": "Data Transformation and Modeling",
+          "weight": 22,
+          "objectives": [
+            {
+              "text": "Implement data cleaning by reading bronze tables with PySpark/SQL, cleaning nulls, standardizing data types, and writing to new silver tables"
+            },
+            {
+              "text": "Combine DataFrames with operations such as Inner join, left join, broadcast join, multiple keys, cross join, union, and union all"
+            },
+            {
+              "text": "Manipulate columns, rows, and table structures by adding, dropping, splitting, renaming column names, applying filters, and exploding arrays"
+            },
+            {
+              "text": "Perform data deduplication operations and aggregate operations on DataFrames, such as count, approximate count distinct, and mean, summary"
+            },
+            {
+              "text": "Understand the basic tuning parameters (spark.sql.shuffle.partitions, spark.default.parallelism, spark.executor/driver.memory, spark.sql.autoBroadcastJoinThreshold) and re-measure the performance"
+            },
+            {
+              "text": "Understand the difference between, and how to build, Gold layer objects such as materialized views, views, streaming tables, and tables for BI and analytics teams in Unity Catalog"
+            },
+            {
+              "text": "Apply data quality checks and validation rules to ensure reliable Silver and Gold datasets"
+            }
+          ]
+        },
+        {
+          "name": "Working with Lakeflow Jobs",
+          "weight": 16,
+          "objectives": [
+            {
+              "text": "Implement control flows (retries and conditional tasks such as branching and looping) using Lakeflow Jobs for pipeline orchestration"
+            },
+            {
+              "text": "Configure common tasks (notebook, SQL query, dashboard, and pipeline tasks) and their dependencies using Lakeflow Jobs and its DAG-based task graph"
+            },
+            {
+              "text": "Implement job schedules using Lakeflow Jobs with an understanding of trigger types (scheduled, file arrival, and table update)"
+            },
+            {
+              "text": "Choose between time-based and data-driven triggers based on data availability and pipeline dependencies"
+            }
+          ]
+        },
+        {
+          "name": "Implementing CI/CD",
+          "weight": 10,
+          "objectives": [
+            {
+              "text": "Manage your code development workflow within the Databricks workspace UI, including creating and switching between branches in Databricks Git folders (formerly Databricks Repos), committing and pushing changes, and creating pull requests using Databricks Git integration"
+            },
+            {
+              "text": "Understand environment-specific configuration using Declarative Automation Bundle (formerly Databricks Asset Bundles) variables and overrides while promoting the same codebase across dev, test, and prod targets"
+            },
+            {
+              "text": "Deploy Declarative Automation Bundles (formerly Databricks Asset Bundles) to package, configure, and promote Lakeflow Jobs, Lakeflow Declarative Pipelines, and other workspace assets across dev, test, and prod environments"
+            },
+            {
+              "text": "Understand the Databricks CLI to validate, deploy, and manage Declarative Automation Bundles (formerly Databricks Asset Bundles) and other workspace assets in automated CI/CD workflows"
+            }
+          ]
+        },
+        {
+          "name": "Troubleshooting, Monitoring, and Optimization",
+          "weight": 10,
+          "objectives": [
+            {
+              "text": "Identify trends in job performance using the Lakeflow Jobs run history view to compare current execution times against historical baselines"
+            },
+            {
+              "text": "Use the Lakeflow Jobs UI to monitor pipeline health by interpreting job statuses, viewing DAG-based task graphs to spot upstream blockers, and tracking pipeline run times and failure rates"
+            },
+            {
+              "text": "Identify common performance bottlenecks such as data skew, shuffling, and disk spilling by interpreting stage-level metrics in the Spark UI"
+            },
+            {
+              "text": "Understand the features of Liquid Clustering and predictive optimization"
+            },
+            {
+              "text": "Diagnose cluster startup failures, library conflicts, and out-of-memory issues"
+            }
+          ]
+        },
+        {
+          "name": "Governance and Security",
+          "weight": 15,
+          "objectives": [
+            {
+              "text": "Differentiate between managed and external tables in Unity Catalog and perform basic operations (create, modify, delete, and convert between managed and external tables) on them"
+            },
+            {
+              "text": "Configure access controls using the UI and SQL by applying GRANT, REVOKE, and DENY privileges to principals (users, groups, and service principals) at appropriate levels of the security hierarchy"
+            },
+            {
+              "text": "Understand column-level masking and row-level security to restrict data visibility based on user groups"
+            },
+            {
+              "text": "Understand Unity Catalog ABAC policies to centrally control row-level filtering and column masking for sensitive data"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "db-engineer-pro",
+      "name": "Databricks Certified Data Engineer Professional",
+      "level": "Professional",
+      "url": "https://www.databricks.com/learn/certification/data-engineer-professional",
+      "guideUrl": "https://www.databricks.com/sites/default/files/2026-10/Databricks-Certified-Data-Engineer-Professional-Exam-Guide-9-Oct-2026.pdf",
+      "guideVersion": "9 October 2026",
+      "questions": 60,
+      "minutes": 120,
+      "languages": "English (guide); page also lists Japanese, Portuguese BR and Korean",
+      "fee": 200,
+      "validity": "2 years",
+      "unscored": "some unscored questions",
+      "experience": "one year of hands-on experience in data engineering tasks on the topics in the outline",
+      "audience": "engineers who build, optimise and maintain production-grade data engineering solutions on the Databricks Platform.",
+      "differs": "The certification page lists ten sections with other weights, and four languages; this map follows the guide (nine sections, English).",
+      "courses": [
+        "Advanced Data Engineering with Databricks",
+        "Advanced Techniques with Apache Spark Declarative Pipeline",
+        "Databricks Data Privacy",
+        "Databricks Performance Optimization",
+        "Automated Deployment with Declarative Automation Bundles"
+      ],
+      "sections": [
+        {
+          "name": "Developing Code for Data Processing using Python and SQL",
+          "weight": 23,
+          "objectives": [
+            {
+              "text": "Implement scalable Python project structures for Declarative Automation Bundles (formerly Databricks Asset Bundles / DABs) to support modular development and CI/CD integration"
+            },
+            {
+              "text": "Apply troubleshooting techniques to dependency conflicts and installation failures for external libraries (PyPI, local wheels, source archives) across serverless, pipeline, and bundle-deployed environments"
+            },
+            {
+              "text": "Develop User-Defined Functions (UDFs) using Pandas, Python, and SQL, including Unity Catalog functions for the given constraints"
+            },
+            {
+              "text": "Create production-ready data pipelines for streaming data using Lakeflow Pipelines and Auto Loader"
+            },
+            {
+              "text": "Create and automate ETL workloads using Lakeflow Jobs via the UI, API, and CLI"
+            },
+            {
+              "text": "Choose between a streaming table and a materialized view for a given latency, cost, and refresh requirement"
+            },
+            {
+              "text": "Implement CDC pipelines using AUTO CDC APIs (formerly APPLY CHANGES) in Lakeflow Pipelines, including SCD Type 1 and Type 2 via stored_as_scd_type"
+            },
+            {
+              "text": "Choose between Spark Structured Streaming and Apache Spark™ Declarative Pipelines for scalable ETL given operational constraints"
+            },
+            {
+              "text": "Create Lakeflow Jobs that use control-flow operators such as If/Else conditions and For Each loops"
+            },
+            {
+              "text": "Choose appropriate compute and configuration for environments and dependencies — including serverless compute (serverless environments, dependency management, performance mode), high-memory notebook tasks, and auto-optimization settings (e.g., disallowing retries)"
+            },
+            {
+              "text": "Develop unit and integration tests using assertDataFrameEqual, assertSchemaEqual, DataFrame.transform, and testing frameworks to ensure code correctness"
+            },
+            {
+              "text": "Apply Structured Streaming stateful-processing semantics, including watermarks, output modes, foreachBatch, and checkpoints for fault-tolerant exactly-once state recovery"
+            }
+          ]
+        },
+        {
+          "name": "Data Ingestion & Acquisition",
+          "weight": 12,
+          "objectives": [
+            {
+              "text": "Develop data ingestion pipelines to ingest a variety of data formats, including Delta Lake, Parquet, JSON, Iceberg, CSV, and Binary from diverse sources such as message buses (Kafka, Kinesis, Pub/Sub) and cloud storage"
+            },
+            {
+              "text": "Configure incremental CDC pipelines using Lakeflow Pipelines with Delta or Iceberg as the target table format"
+            },
+            {
+              "text": "Configure CDC ingestion pipelines from relational database sources, including SQL Server, MySQL, and PostgreSQL, using Lakeflow Connect"
+            },
+            {
+              "text": "Implement OpenSharing (D2D and Databricks-to-Open) and Clean Rooms for privacy-preserving collaboration"
+            },
+            {
+              "text": "Configure Lakehouse Federation with governance across supported source systems, applying UC permissions and connection-level credentials"
+            }
+          ]
+        },
+        {
+          "name": "Data Manipulation",
+          "weight": 12,
+          "objectives": [
+            {
+              "text": "Apply advanced data transformations, including window functions, joins, and aggregations, using Spark SQL and PySpark to process large datasets"
+            },
+            {
+              "text": "Develop a model and query semi-structured data using the VARIANT data type and related functions (e.g., parse_json, variant_get)"
+            },
+            {
+              "text": "Apply AI functions, including ai_query, to perform model inference within data pipelines for enrichment and classification tasks"
+            },
+            {
+              "text": "Implement data quality expectations in Lakeflow Pipelines to quarantine, drop, or fail on bad records"
+            }
+          ]
+        },
+        {
+          "name": "Monitoring and Alerting",
+          "weight": 10,
+          "objectives": [
+            {
+              "text": "Use Databricks system tables (billing, compute, access, lakeflow) for cost analysis, auditing, and workload monitoring"
+            },
+            {
+              "text": "Use Databricks REST APIs / CLI and SDK for monitoring and analyzing jobs and pipelines"
+            },
+            {
+              "text": "Use Pipeline event logs to monitor pipeline health and data quality"
+            },
+            {
+              "text": "Use Databricks Lakehouse alerts to monitor governed business metrics, data quality and anomaly signals, usage and cost, SQL warehouse/query health, audit and security events, AI agent quality, and Lakeflow Job branching"
+            },
+            {
+              "text": "Use Lakeflow Jobs UI and Jobs API to monitor job status and performance metrics"
+            }
+          ]
+        },
+        {
+          "name": "Cost & Performance Optimization",
+          "weight": 15,
+          "objectives": [
+            {
+              "text": "Explain how Unity Catalog managed tables, Predictive Optimization, and Liquid Clustering reduce operational and maintenance overhead for a given workload"
+            },
+            {
+              "text": "Choose the appropriate Delta optimization technique (deletion vectors, Liquid Clustering, CLUSTER BY AUTO) for a given table access pattern"
+            },
+            {
+              "text": "Understand how caching (Delta cache) improves query performance for repeated reads of the same data"
+            },
+            {
+              "text": "Apply Change Data Feed (CDF) to expose row-level changes (updates/deletes) for efficient incremental downstream processing"
+            },
+            {
+              "text": "Use the query profile to identify performance bottlenecks, such as data-skipping inefficiencies, join strategies, and shuffle operations"
+            },
+            {
+              "text": "Compare Liquid Clustering vs partitioning/ZORDER for a given table size and query pattern"
+            }
+          ]
+        },
+        {
+          "name": "Ensuring Data Security and Compliance",
+          "weight": 8,
+          "objectives": [
+            {
+              "text": "Apply least-privilege access control lists (ACLs) to secure Unity Catalog securable objects and workspace resources"
+            },
+            {
+              "text": "Apply attribute-based access control (ABAC) policies with governed tags to enforce row filters and column masks at scale"
+            },
+            {
+              "text": "Apply anonymization and pseudonymization methods — such as hashing, tokenization, suppression, and generalization — to confidential data (e.g., using column masks and related Unity Catalog features)"
+            },
+            {
+              "text": "Implement a compliant data pipeline that enforces PII detection and masking controls across batch and streaming workloads using Unity Catalog features"
+            },
+            {
+              "text": "Implement a data purging strategy that satisfies data retention and deletion policies (e.g., GDPR right-to-erasure, GDPR right-to-be-forgotten deletion) using Delta Lake and Unity Catalog features"
+            }
+          ]
+        },
+        {
+          "name": "Data Governance",
+          "weight": 5,
+          "objectives": [
+            {
+              "text": "Demonstrate understanding of Unity Catalog tags and comments as mechanisms for adding metadata to securable objects to improve data discoverability"
+            },
+            {
+              "text": "Demonstrate understanding of the Unity Catalog permission inheritance model as a mechanism for managing access control across catalogs, schemas, and objects"
+            }
+          ]
+        },
+        {
+          "name": "Debugging and Deploying",
+          "weight": 10,
+          "objectives": [
+            {
+              "text": "Identify pertinent diagnostic information using Spark UI, cluster logs, system tables, and query profiles to troubleshoot errors"
+            },
+            {
+              "text": "Analyze the errors and remediate the failed job runs with job repairs and parameter overrides"
+            },
+            {
+              "text": "Deploy Databricks resources using Declarative Automation Bundles (formerly Databricks Asset Bundles)"
+            },
+            {
+              "text": "Configure Git-based CI/CD workflows using Databricks Git folders (formerly Repos) to deploy notebooks and code"
+            }
+          ]
+        },
+        {
+          "name": "Data Modeling",
+          "weight": 5,
+          "objectives": [
+            {
+              "text": "Design scalable Delta/Iceberg table layouts for large data assets by mapping partitioning to data grain, aligning clustering to relationship access patterns, and maintaining balanced file sizes through compaction"
+            },
+            {
+              "text": "Design dimensional models for analytical workloads, leveraging Materialized Views for pre-computed aggregation and Unity Catalog Metric Views for governed, reusable metric definitions, to ensure efficient querying and aggregation"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "db-ml",
+      "name": "Databricks Certified Machine Learning Associate",
+      "level": "Associate",
+      "url": "https://www.databricks.com/learn/certification/machine-learning-associate",
+      "guideUrl": "https://www.databricks.com/sites/default/files/2026-11/Databricks-Certified-Machine-Learning-Associate-Transition-Exam-Guide-Dec-9-2026.pdf",
+      "guideVersion": "9 December 2026",
+      "questions": 45,
+      "minutes": 90,
+      "languages": "English; other languages to follow (guide). Page lists English, Japanese, Portuguese BR, Korean",
+      "fee": 200,
+      "validity": "2 years",
+      "unscored": "up to 10 unscored questions",
+      "experience": "six months of hands-on experience in the Databricks Platform on the topics in the outline",
+      "audience": "individuals who perform basic machine learning tasks on Databricks: data exploration, feature engineering, training, tuning, evaluation, deployment and monitoring.",
+      "differs": "The certification page still shows 48 questions and older weights (38, 19, 31 and 12%); this map follows the guide dated 9 December 2026 (45 questions).",
+      "courses": [
+        "Machine Learning with Databricks",
+        "Data Preparation for Machine Learning",
+        "Machine Learning Model Deployment",
+        "Machine Learning Model Development",
+        "Machine Learning Operations"
+      ],
+      "sections": [
+        {
+          "name": "Databricks Machine Learning",
+          "weight": 36,
+          "objectives": [
+            {
+              "text": "Identify the best practices of an MLOps strategy"
+            },
+            {
+              "text": "Identify the advantages of using ML runtimes"
+            },
+            {
+              "text": "Identify the benefits of creating feature store tables at the account level in Unity Catalog in Databricks vs at the workspace level"
+            },
+            {
+              "text": "Create a feature store table in Unity Catalog"
+            },
+            {
+              "text": "Write data to a feature store table"
+            },
+            {
+              "text": "Train a model with features from a feature store table"
+            },
+            {
+              "text": "Score a model using features from a feature store table"
+            },
+            {
+              "text": "Describe the differences between online and offline feature tables"
+            },
+            {
+              "text": "Identify the best run using the MLflow Client API"
+            },
+            {
+              "text": "Manually log metrics, artifacts, and models in an MLflow Run"
+            },
+            {
+              "text": "Identify information available in the MLflow UI"
+            },
+            {
+              "text": "Register a model using the MLflow Client API in the Unity Catalog registry"
+            },
+            {
+              "text": "Identify benefits of registering models in the Unity Catalog registry over the workspace registry"
+            },
+            {
+              "text": "Identify scenarios where promoting code is preferred over promoting models and vice versa"
+            },
+            {
+              "text": "Set or remove a tag for a model"
+            },
+            {
+              "text": "Promote a challenger model to a champion model using aliases"
+            },
+            {
+              "text": "Compare the performance of two MLflow runs to select a model for production"
+            },
+            {
+              "text": "Use Autologging to simplify the capture of performance metrics and hyperparameters"
+            }
+          ]
+        },
+        {
+          "name": "Data Processing",
+          "weight": 20,
+          "objectives": [
+            {
+              "text": "Compute summary statistics on a Spark DataFrame using .summary() or dbutils data summaries"
+            },
+            {
+              "text": "Remove outliers from a Spark DataFrame based on standard deviation or IQR"
+            },
+            {
+              "text": "Create visualizations for categorical or continuous features"
+            },
+            {
+              "text": "Compare two categorical or two continuous features using the appropriate method"
+            },
+            {
+              "text": "Compare and contrast imputing missing values with the mean or median or mode value"
+            },
+            {
+              "text": "Impute missing values with the mode, mean, or median value"
+            },
+            {
+              "text": "Use one-hot encoding for categorical features"
+            },
+            {
+              "text": "Identify and explain the model types or data sets for which one-hot encoding is or is not appropriate"
+            },
+            {
+              "text": "Identify scenarios where log scale transformation is appropriate"
+            }
+          ]
+        },
+        {
+          "name": "Model Development",
+          "weight": 31,
+          "objectives": [
+            {
+              "text": "Use ML foundations to select the appropriate algorithm for a given model scenario"
+            },
+            {
+              "text": "Identify methods to mitigate data imbalance in training data"
+            },
+            {
+              "text": "Compare estimators and transformers"
+            },
+            {
+              "text": "Develop a training pipeline"
+            },
+            {
+              "text": "Perform random or grid search or Bayesian search as a method for tuning hyperparameters"
+            },
+            {
+              "text": "Parallelize single node models for hyperparameter tuning"
+            },
+            {
+              "text": "Describe the benefits and downsides of using cross-validation over a train-validation split"
+            },
+            {
+              "text": "Perform cross-validation as a part of model fitting"
+            },
+            {
+              "text": "Identify the number of models being trained in conjunction with a grid-search and cross-validation process"
+            },
+            {
+              "text": "Use common classification metrics: F1, Log Loss, ROC/AUC, etc"
+            },
+            {
+              "text": "Use common regression metrics: RMSE, MAE, R-squared, etc"
+            },
+            {
+              "text": "Choose the most appropriate metric for a given scenario objective"
+            },
+            {
+              "text": "Identify the need to exponentiate log-transformed variables before calculating evaluation metrics or interpreting predictions"
+            },
+            {
+              "text": "Assess the impact of model complexity and the bias variance tradeoff on model performance"
+            },
+            {
+              "text": "Use Optuna to perform distributed hyperparameter tuning"
+            },
+            {
+              "text": "Assess whether a machine learning approach is appropriate for a business problem based on data availability, baseline performance, and ROI considerations"
+            },
+            {
+              "text": "Compare the computational requirements, training time, and data needs of deep learning versus traditional machine learning algorithms for a given problem"
+            },
+            {
+              "text": "Use SHAP values to explain individual model predictions and identify the most influential features for stakeholder communication"
+            },
+            {
+              "text": "Use feature importance scores to perform feature selection and reduce model complexity"
+            }
+          ]
+        },
+        {
+          "name": "Model Deployment and Monitoring",
+          "weight": 13,
+          "objectives": [
+            {
+              "text": "Identify the differences and advantages of model serving approaches: batch, realtime, and streaming"
+            },
+            {
+              "text": "Deploy a custom model to a model endpoint"
+            },
+            {
+              "text": "Use pandas to perform batch inference"
+            },
+            {
+              "text": "Identify how streaming inference is performed with Lakeflow pipelines"
+            },
+            {
+              "text": "Deploy and query a model for realtime inference"
+            },
+            {
+              "text": "Split data between endpoints for realtime inference"
+            },
+            {
+              "text": "Detect various drift types using Databricks Data profiling"
+            },
+            {
+              "text": "Create a custom metric to support a given ML modeling need"
+            },
+            {
+              "text": "Choose a deploy code or deploy model approach based on model size, training cost, and organizational complexity"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "db-ml-pro",
+      "name": "Databricks Certified Machine Learning Professional",
+      "level": "Professional",
+      "url": "https://www.databricks.com/learn/certification/machine-learning-professional",
+      "guideUrl": "https://www.databricks.com/sites/default/files/2026-10/databricks-certified-machine-learning-professional-exam-guide-august.pdf",
+      "guideVersion": "August 2026; its table of updates still ends at 30 September 2025",
+      "questions": 59,
+      "minutes": 120,
+      "languages": "English (guide); page also lists Japanese and Korean",
+      "fee": 200,
+      "validity": "2 years",
+      "unscored": "up to 10 unscored questions",
+      "experience": "one year of hands-on experience in the Databricks Platform on the topics in the outline",
+      "audience": "individuals who design, implement and manage enterprise-scale machine learning solutions on Databricks, including MLOps.",
+      "differs": "The certification page also lists Japanese and Korean; the guide lists English only.",
+      "courses": [
+        "Machine Learning at Scale and Advanced Machine Learning Operations",
+        "Machine Learning at Scale",
+        "Advanced Machine Learning Operations"
+      ],
+      "sections": [
+        {
+          "name": "Model Development",
+          "weight": 44,
+          "objectives": [
+            {
+              "text": "Identify when SparkML is recommended based on the data, model, and use case requirements"
+            },
+            {
+              "text": "Construct an ML pipeline using SparkML"
+            },
+            {
+              "text": "Apply the appropriate estimator and/or transformer given a use case"
+            },
+            {
+              "text": "Tune a SparkML model using MLlib"
+            },
+            {
+              "text": "Evaluate a SparkML model"
+            },
+            {
+              "text": "Score a Spark ML model for a batch or streaming use case"
+            },
+            {
+              "text": "Select SparkML model or single node model for an inference based on type: batch, real-time, streaming"
+            },
+            {
+              "text": "Scale distributed training pipelines using SparkML and pandas Function APIs/UDFs",
+              "group": "Scaling and Tuning"
+            },
+            {
+              "text": "Perform distributed hyperparameter tuning using Optuna and integrate it with MLflow",
+              "group": "Scaling and Tuning"
+            },
+            {
+              "text": "Perform distributed hyperparameter tuning using Ray",
+              "group": "Scaling and Tuning"
+            },
+            {
+              "text": "Evaluate the trade-offs between vertical and horizontal scaling for machine learning workloads in Databricks environments",
+              "group": "Scaling and Tuning"
+            },
+            {
+              "text": "Evaluate and select appropriate parallelization (model parallelism, data parallelism) strategies for large-scale ML training",
+              "group": "Scaling and Tuning"
+            },
+            {
+              "text": "Compare Ray and Spark for distributing ML training workloads",
+              "group": "Scaling and Tuning"
+            },
+            {
+              "text": "Use the Pandas Function API to parallelize group-specific model training and perform inference",
+              "group": "Scaling and Tuning"
+            },
+            {
+              "text": "Utilize nested runs using MLflow for tracking complex experiments",
+              "group": "Advanced MLflow Usage"
+            },
+            {
+              "text": "Log custom metrics, parameters, and artifacts programmatically in MLflow to track advanced experimentation workflows",
+              "group": "Advanced MLflow Usage"
+            },
+            {
+              "text": "Create custom model objects using real-time feature engineering",
+              "group": "Advanced MLflow Usage"
+            },
+            {
+              "text": "Ensure point-in-time correctness in feature lookups to prevent data leakage during model training and inference",
+              "group": "Advanced Feature Store Concepts"
+            },
+            {
+              "text": "Build automated pipelines for feature computation using the FeatureEngineering Client",
+              "group": "Advanced Feature Store Concepts"
+            },
+            {
+              "text": "Configure online tables for low-latency applications using Databricks SDK",
+              "group": "Advanced Feature Store Concepts"
+            },
+            {
+              "text": "Design scalable solutions for ingesting and processing streaming data to generate features in real time",
+              "group": "Advanced Feature Store Concepts"
+            },
+            {
+              "text": "Develop on-demand features using feature serving for consistent use across training and production environments",
+              "group": "Advanced Feature Store Concepts"
+            }
+          ]
+        },
+        {
+          "name": "MLOps",
+          "weight": 44,
+          "objectives": [
+            {
+              "text": "Describe and implement the architecture components of model lifecycle pipelines used to manage environment transitions in the deploy code strategy"
+            },
+            {
+              "text": "Map Databricks features to activities of the model lifecycle management process"
+            },
+            {
+              "text": "Implement unit tests for individual functions in Databricks notebooks to ensure they produce expected outputs when given specific inputs",
+              "group": "Validation Testing"
+            },
+            {
+              "text": "Identify types of testing performed (unit and integration) in various environment stages (dev, test, prod, etc.)",
+              "group": "Validation Testing"
+            },
+            {
+              "text": "Design an integration test for machine learning systems that incorporates common pipelines: feature engineering, training, evaluation, deployment, and inference",
+              "group": "Validation Testing"
+            },
+            {
+              "text": "Compare the benefits and challenges of approaches for organizing functions and unit tests",
+              "group": "Validation Testing"
+            },
+            {
+              "text": "Design and implement scalable Databricks environments for machine learning projects using best practices",
+              "group": "Environment Architectures"
+            },
+            {
+              "text": "Define and configure Databricks ML assets using DABs (Databricks Asset Bundles): model serving endpoints, MLflow experiments, ML registered models. Automated Retraining",
+              "group": "Environment Architectures"
+            },
+            {
+              "text": "Implement automated retraining workflows that can be triggered by data drift detection or performance degradation alerts",
+              "group": "Environment Architectures"
+            },
+            {
+              "text": "Develop a strategy for selecting top-performing models during automated retraining",
+              "group": "Environment Architectures"
+            },
+            {
+              "text": "Apply any statistical tests from the drift metrics table in Lakehouse Monitoring to detect drift in numerical and categorical data and evaluate the significance of observed changes",
+              "group": "Drift Detection and Lakehouse Monitoring"
+            },
+            {
+              "text": "Identify the data table type and Lakehouse Monitoring feature that will resolve a use case need and explain why",
+              "group": "Drift Detection and Lakehouse Monitoring"
+            },
+            {
+              "text": "Build a monitor for a snapshot, time series, or inference table using Lakehouse Monitoring",
+              "group": "Drift Detection and Lakehouse Monitoring"
+            },
+            {
+              "text": "Identify the key components of common monitoring pipelines: logging, drift detection, model performance, model health, etc",
+              "group": "Drift Detection and Lakehouse Monitoring"
+            },
+            {
+              "text": "Design and configure alerting mechanisms to notify stakeholders when drift metrics exceed predefined thresholds",
+              "group": "Drift Detection and Lakehouse Monitoring"
+            },
+            {
+              "text": "Detect data drift by comparing current data distributions to a known baseline or between successive time windows",
+              "group": "Drift Detection and Lakehouse Monitoring"
+            },
+            {
+              "text": "Evaluate model performance trends over time using an inference table",
+              "group": "Drift Detection and Lakehouse Monitoring"
+            },
+            {
+              "text": "Define custom metrics in Lakehouse Monitoring metrics tables",
+              "group": "Drift Detection and Lakehouse Monitoring"
+            },
+            {
+              "text": "Evaluate metrics based on different data granularities and feature slicing",
+              "group": "Drift Detection and Lakehouse Monitoring"
+            },
+            {
+              "text": "Monitor endpoint health by tracking infrastructure metrics such as latency, request rate, error rate, CPU usage, and memory usage",
+              "group": "Drift Detection and Lakehouse Monitoring"
+            }
+          ]
+        },
+        {
+          "name": "Model Deployment",
+          "weight": 12,
+          "objectives": [
+            {
+              "text": "Compare deployment strategies (e.g. blue-green and canary) and evaluate their suitability for high-traffic applications"
+            },
+            {
+              "text": "Implement a model rollout strategy using Databricks Model Serving"
+            },
+            {
+              "text": "Register a custom PyFunc model and log custom artifacts in Unity Catalog",
+              "group": "Custom Model Serving"
+            },
+            {
+              "text": "Query custom models via REST API or MLflow Deployments SDK",
+              "group": "Custom Model Serving"
+            },
+            {
+              "text": "Deploy custom model objects using MLflow deployments SDK, REST API or user interface",
+              "group": "Custom Model Serving"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "db-genai",
+      "name": "Databricks Certified Generative AI Engineer Associate",
+      "level": "Associate",
+      "url": "https://www.databricks.com/learn/certification/genai-engineer-associate",
+      "guideUrl": "https://www.databricks.com/sites/default/files/2026-10/databricks-certified-gen-ai-associate-exam-guide-august-2026.pdf",
+      "guideVersion": "August 2026; its table of updates ends at 18 March 2026",
+      "questions": 45,
+      "minutes": 90,
+      "languages": "English; Japanese; Brazilian Portuguese (pt-BR); Korean",
+      "fee": 200,
+      "validity": "2 years",
+      "unscored": "up to 10 unscored questions",
+      "experience": "six months of hands-on experience in the Databricks Platform on the topics in the outline",
+      "audience": "individuals who design and implement LLM-enabled solutions on Databricks, and can build and deploy performant RAG applications and LLM chains.",
+      "differs": "The guide says the exam is proctored online; the certification page also offers a test centre.",
+      "courses": [
+        "Generative AI Engineering with Databricks",
+        "Building RAG Agents with Agent Bricks",
+        "Building Agentic Applications on Databricks",
+        "Agent Evaluation on Databricks",
+        "Deploying and Monitoring Agent Applications on Databricks"
+      ],
+      "sections": [
+        {
+          "name": "Design Applications",
+          "weight": 14,
+          "objectives": [
+            {
+              "text": "Design a prompt that elicits a specifically formatted response"
+            },
+            {
+              "text": "Select model tasks to accomplish a given business requirement"
+            },
+            {
+              "text": "Select chain components for a desired model input and output"
+            },
+            {
+              "text": "Translate business use case goals into a description of the desired inputs and outputs for the AI pipeline"
+            },
+            {
+              "text": "Define and order tools that gather knowledge or take actions for multi-stage reasoning"
+            },
+            {
+              "text": "Determine how and when to use Agent Bricks (Knowledge Assistant, Multiagent Supervisor, Information Extraction) to solve problems"
+            }
+          ]
+        },
+        {
+          "name": "Data Preparation",
+          "weight": 14,
+          "objectives": [
+            {
+              "text": "Apply a chunking strategy for a given document structure and model constraints"
+            },
+            {
+              "text": "Filter extraneous content in source documents that degrades quality of a RAG application"
+            },
+            {
+              "text": "Choose the appropriate Python package to extract document content from provided source data and format"
+            },
+            {
+              "text": "Define operations and sequence to write given chunked text into Delta Lake tables in Unity Catalog"
+            },
+            {
+              "text": "Identify needed source documents that provide necessary knowledge and quality for a given RAG application"
+            },
+            {
+              "text": "Use tools and metrics to evaluate retrieval performance"
+            },
+            {
+              "text": "Design retrieval systems using advanced chunking strategies"
+            },
+            {
+              "text": "Explain the role of re-ranking in the information retrieval process"
+            }
+          ]
+        },
+        {
+          "name": "Application Development",
+          "weight": 30,
+          "objectives": [
+            {
+              "text": "Select Langchain/similar tools for use in a Generative AI application"
+            },
+            {
+              "text": "Qualitatively assess responses to identify common issues such as quality and safety"
+            },
+            {
+              "text": "Select chunking strategy based on model & retrieval evaluation"
+            },
+            {
+              "text": "Augment a prompt with additional context from a user's input based on key fields, terms, and intents"
+            },
+            {
+              "text": "Create a prompt that adjusts an LLM's response from a baseline to a desired output"
+            },
+            {
+              "text": "Implement LLM guardrails to prevent negative outcomes"
+            },
+            {
+              "text": "Select the best LLM based on the attributes of the application to be developed"
+            },
+            {
+              "text": "Select an embedding model context length based on source documents, expected queries, and optimization strategy"
+            },
+            {
+              "text": "Select a model from a model hub or marketplace for a task based on model metadata/model cards"
+            },
+            {
+              "text": "Select the best model for a given task based on common metrics generated in experiments"
+            },
+            {
+              "text": "Utilize MLflow and Agent Framework for developing agentic systems"
+            },
+            {
+              "text": "Compare the evaluation and monitoring phases of the Gen AI application life cycle"
+            },
+            {
+              "text": "Enable multi-agent systems to leverage Genie Spaces or conversational API to retrieve data"
+            }
+          ]
+        },
+        {
+          "name": "Assembling and Deploying Applications",
+          "weight": 22,
+          "objectives": [
+            {
+              "text": "Code a chain using a pyfunc model with pre- and post-processing"
+            },
+            {
+              "text": "Control access to resources from model serving endpoints"
+            },
+            {
+              "text": "Code a simple chain according to requirements"
+            },
+            {
+              "text": "Choose the basic elements needed to create a RAG application: model flavor, embedding model, retriever, dependencies, input examples, model signature"
+            },
+            {
+              "text": "Register the model to Unity Catalog using MLflow"
+            },
+            {
+              "text": "Create and query a Vector Search index"
+            },
+            {
+              "text": "Identify how to serve an LLM application that leverages Foundation Model APIs"
+            },
+            {
+              "text": "Explain the key concepts and components of Mosaic AI Vector Search"
+            },
+            {
+              "text": "Identify batch inference workloads and apply ai_query() appropriately"
+            },
+            {
+              "text": "Configure vector search for a particular solution based on number of embeddings, update frequency, latency, and cost requirements"
+            },
+            {
+              "text": "Configure a persistent datastore to store and retrieve intermediate memory or structured information"
+            },
+            {
+              "text": "Apply CI/CD best practices such as updating a Vector Search index, promoting prompts across environments, and testing individual components of an agent"
+            },
+            {
+              "text": "Integrate managed, external, and custom MCP servers based on a given application requirements"
+            },
+            {
+              "text": "Apply prompt version control and manage prompt lifecycle"
+            },
+            {
+              "text": "Develop an appropriate interactive user facing interface for an agent usage scenario (Apps, Slack, Teams, etc.)"
+            }
+          ]
+        },
+        {
+          "name": "Governance",
+          "weight": 8,
+          "objectives": [
+            {
+              "text": "Use masking techniques as guard rails to meet a performance objective"
+            },
+            {
+              "text": "Select guardrail techniques to protect against malicious user inputs to a Gen AI application"
+            },
+            {
+              "text": "Use legal/licensing requirements for data sources to avoid legal risk"
+            },
+            {
+              "text": "Recommend an alternative for problematic text mitigation in a data source feeding a GenAI application"
+            }
+          ]
+        },
+        {
+          "name": "Evaluation and Monitoring",
+          "weight": 12,
+          "objectives": [
+            {
+              "text": "Select an LLM choice (size and architecture) based on a set of quantitative evaluation metrics"
+            },
+            {
+              "text": "Select key metrics to monitor for a specific LLM deployment scenario"
+            },
+            {
+              "text": "Evaluate agent performance using MLflow scoring and tracing"
+            },
+            {
+              "text": "Use inference logging to assess deployed RAG application performance"
+            },
+            {
+              "text": "Use Databricks features to control LLM costs"
+            },
+            {
+              "text": "Use inference tables and Agent Monitoring to track a live LLM endpoint"
+            },
+            {
+              "text": "Identify evaluation judges that require ground truth"
+            },
+            {
+              "text": "Use AI Gateway (Inference Tables, Usage Tables, and rate limiting) to track an LLM or agent deployed via Agent Framework"
+            },
+            {
+              "text": "Use Databricks custom Scorers for evaluating agents and LLMs"
+            },
+            {
+              "text": "Incorporate SME feedback to improve agent performance"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "db-context",
+      "name": "Databricks Certified Context Engineer Associate",
+      "level": "Associate",
+      "url": "https://www.databricks.com/learn/certification/context-engineer-associate",
+      "guideUrl": "https://www.databricks.com/sites/default/files/2026-10/Databricks-Certified-Context-Engineer-Associate-Exam-Guide-August-2026.pdf",
+      "guideVersion": "August 2026, updated 29 July 2026",
+      "questions": 45,
+      "minutes": 90,
+      "languages": "English",
+      "fee": 200,
+      "validity": "2 years",
+      "unscored": "up to 10 unscored questions",
+      "experience": "six months of hands-on experience in the Databricks Platform on the topics in the outline",
+      "audience": "individuals who design, assemble and govern the information AI agent systems receive at inference time on Databricks.",
+      "differs": "The certification page gives no outline, so every objective here is from the guide.",
+      "courses": [
+        "Building RAG Agents with Agent Bricks",
+        "Building Agentic Applications on Databricks",
+        "Agent Evaluation on Databricks",
+        "Deploying and Monitoring Agent Applications on Databricks",
+        "Building Reliable Conversational Agents with Genie",
+        "Get Started with Databricks for Data Engineering",
+        "Get Started with Data Governance on Databricks",
+        "Data Governance at Scale"
+      ],
+      "sections": [
+        {
+          "name": "Foundations of Context Engineering",
+          "weight": 16,
+          "objectives": [
+            {
+              "text": "Given a described agent failure, identify the context management technique that would most directly address it"
+            },
+            {
+              "text": "Given a Databricks agent design, identify which proactive context management strategies (e.g., minimal tool sets, just-in-time retrieval, tool result scoping) would reduce context window pressure before compaction becomes necessary"
+            },
+            {
+              "text": "Diagnose context failure modes: context poisoning, context distraction, context confusion, and context clash, given an agent trace"
+            },
+            {
+              "text": "Select the right tool in the Databricks product stack (Unity Catalog, Lakebase, MCP, MLflow 3) for a given scenario"
+            },
+            {
+              "text": "Given a described agent configuration, identify which context elements are consuming disproportionate attention budget and select the change most likely to improve model focus"
+            },
+            {
+              "text": "Given a Databricks agent task and its performance requirements, select the appropriate reasoning mode (standard, extended thinking, or reduced thinking) and justify the selection based on token budget constraints and context window impact"
+            },
+            {
+              "text": "Given a Databricks agent operating over an extended interaction, identify the point at which context length is causing measurable degradation in retrieval accuracy or reasoning quality, and select the intervention that restores performance"
+            }
+          ]
+        },
+        {
+          "name": "System Prompt and Instruction Design",
+          "weight": 9,
+          "objectives": [
+            {
+              "text": "Given a business domain, select and validate the instructions, sample questions, and trusted SQL assets that together produce a production-ready Genie space"
+            },
+            {
+              "text": "Given a Databricks agent, a set of candidate few-shot examples, and a token budget, justify which examples to include or exclude based on their marginal contribution to agent performance (e.g., covering untested tool paths, demonstrating output structure, handling ambiguous inputs)"
+            },
+            {
+              "text": "Given a miscalibrated Databricks agent system prompt and its observed failure pattern, select the targeted revision strategy that resolves the failure with the least increase in token cost and maintenance burden"
+            },
+            {
+              "text": "Given experiment tracking results comparing two system prompt configurations on a Databricks agent, determine whether the higher-token configuration is justified and identify the specific prompt element driving the cost-performance tradeoff"
+            }
+          ]
+        },
+        {
+          "name": "Knowledge Retrieval and Genie Configuration",
+          "weight": 20,
+          "objectives": [
+            {
+              "text": "Given an underperforming Databricks agent and its associated Unity Catalog metadata, identify which missing or poorly specified metadata elements are causing the accuracy gap and select the configuration change that will have the highest impact on agent performance"
+            },
+            {
+              "text": "Select which Unity Catalog objects (managed tables, views, parameterized queries, SQL functions) to curate into a Genie space for a given business domain"
+            },
+            {
+              "text": "Given a Databricks agent with documented retrieval quality problems, diagnose which Databricks AI Search configuration is the root cause and select the remediation that most directly improves the signal quality of retrieved context"
+            },
+            {
+              "text": "Design a RAG pipeline that retrieves chunks from a Unity Catalog-governed document corpus and injects them into agent context"
+            },
+            {
+              "text": "Select an appropriate chunking strategy given document structure, embedding model context length, and the types of queries the agent will face"
+            },
+            {
+              "text": "Given a described agent task and available data sources, select the context elements required for the agent to correctly scope and execute the task"
+            },
+            {
+              "text": "Distinguish between pre-inference retrieval (embedding-based, up-front loading) and just-in-time agentic retrieval (tool calls, dynamic Delta table queries) and select the appropriate strategy for a given use case"
+            },
+            {
+              "text": "Identify which retrieval failure mode is occurring by using MLflow eval logs and UC metadata, and select the Unity Catalog governance action that most directly resolves the failure"
+            },
+            {
+              "text": "Given a Databricks agent deployment that will retrieve context from a Unity Catalog environment containing both authoritative and derived data assets, design a governance strategy that constrains the agent's retrieval space to authoritative sources before deployment"
+            }
+          ]
+        },
+        {
+          "name": "Memory Architecture with Lakebase and MLflow",
+          "weight": 18,
+          "objectives": [
+            {
+              "text": "Given a Databricks agent exhibiting degraded performance because its context is populated from an inappropriate memory source (e.g., retrieving from long-term storage when the information exists in the current session, or relying on session history when the needed context requires cross-session persistence), identify the mismatch between the memory type being used and the information need, and select the correct memory strategy"
+            },
+            {
+              "text": "Identify when a Delta-backed state object is required over an in-context scratchpad for an agent operating on a multi-step task"
+            },
+            {
+              "text": "Given an agent retrieving memories persisted in Lakebase, identify whether Databricks AI Search or structured query retrieval is the appropriate mechanism for a specified query type"
+            },
+            {
+              "text": "Given MLflow 3 experiment results across multiple agent runs, identify which context configuration produced the most reliable outcomes on a specified task"
+            },
+            {
+              "text": "Evaluate the tradeoffs of static retrieval vs. dynamic retrieval from Lakebase for a given agent architecture"
+            },
+            {
+              "text": "Diagnose risks of over-retrieval (context pollution) and under-retrieval (missing relevant history) in a memory system"
+            },
+            {
+              "text": "Configure persistent agent memory across sessions using Lakebase-backed durable store"
+            },
+            {
+              "text": "Given a Databricks agent pipeline that produces accurate but contextually mismatched responses, identify the pipeline stage where user intent should be resolved before context retrieval "
+            }
+          ]
+        },
+        {
+          "name": "Tool Design, MCP, and Agent Context",
+          "weight": 13,
+          "objectives": [
+            {
+              "text": "Apply a progressive-disclosure approach to MCP tool access (staged tool discovery with context-efficient execution) to reduce token usage compared to raw tool dumps"
+            },
+            {
+              "text": "Given two MCP tool descriptions that an agent is consistently confusing, identify the overlap in their descriptions that is causing ambiguous tool selection"
+            },
+            {
+              "text": "Explain how progressive disclosure can help control how much tool information enters the agent context window at each stage, and why this staged approach reduces token consumption compared to loading full tool schemas upfront"
+            },
+            {
+              "text": "Given an agent with a deep message history where the context window is approaching capacity, evaluate which raw tool outputs are candidates for clearing"
+            },
+            {
+              "text": "Given a described agent task and a set of tools registered in Unity Catalog (with names, descriptions, and parameter schemas), identify the most appropriate tool and justify the selection based on functional fit, input/output compatibility, and task requirements"
+            },
+            {
+              "text": "Given a Databricks agent whose system prompt is overloaded with rarely-invoked capability instructions, identify which capabilities are candidates for packaging as Agent Skills and select the loading strategy that minimizes baseline context cost without harming task success rate"
+            }
+          ]
+        },
+        {
+          "name": "Context Compression and Compaction",
+          "weight": 11,
+          "objectives": [
+            {
+              "text": "Given a long running agent task that has been compacted and is now exhibiting downstream coherence failures, identify which category of information was incorrectly discarded during compaction and select the compaction prompt revision that preserves that category without significantly increasing the token cost of the summarized context"
+            },
+            {
+              "text": "Tune a compaction prompt for a Databricks agent trace: maximize recall first (capture everything relevant), then iterate to improve precision (remove superfluous outputs)"
+            },
+            {
+              "text": "Given a long-running Databricks agent task where context window pressure is building, evaluate whether hard-coded trimming heuristics are sufficient for the task's information relevance pattern, or if it requires a more sophisticated compaction approach"
+            },
+            {
+              "text": "Given a Databricks agent trace, identify which content is safe to remove during compaction without affecting downstream task execution"
+            },
+            {
+              "text": "Evaluate the tradeoffs between aggressive compaction (lower token cost, risk of losing subtle context) and conservative compaction (higher fidelity, higher cost)"
+            }
+          ]
+        },
+        {
+          "name": "Multi-Agent and Long-Horizon Task Design",
+          "weight": 13,
+          "objectives": [
+            {
+              "text": "Diagnose failure modes in multi-agent systems caused by insufficient shared context: inconsistent outputs, conflicting decisions, degraded reliability"
+            },
+            {
+              "text": "Given a multi-agent system where a coordinating agent has decomposed a task and dispatched sub-agents, and the system is now exhibiting downstream failures, diagnose the root cause (i.e., sub-agents receiving individual task messages rather than full agent traces at dispatch time), and select the configuration that resolves the failure without expanding each sub-agent's context window"
+            },
+            {
+              "text": "Given a multi-agent system producing conflicting outputs, identify the context propagation change that would most likely prevent the conflict"
+            },
+            {
+              "text": "Given a multi-agent Databricks workflow where the orchestrating agent is experiencing context saturation, identify the sub-agent output design change that would most reduce orchestrator context load without compromising task coherence"
+            },
+            {
+              "text": "Given a multi-agent system design where agent boundaries have been drawn and the resulting architecture is either exhibiting excessive handoff compression overhead or unmanageable context window growth within individual agents, diagnose which boundary placement failure is occurring"
+            },
+            {
+              "text": "Given a long-running Databricks agent task with documented performance failures, identify which long-horizon strategy mismatch is causing the observed failure, select the replacement strategy most appropriate for the task's dependency structure, and justify the selection by identifying the specific characteristic that makes the original strategy insufficient"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "db-spark",
+      "name": "Databricks Certified Associate Developer for Apache Spark",
+      "level": "Associate",
+      "url": "https://www.databricks.com/learn/certification/apache-spark-developer-associate",
+      "guideUrl": "https://www.databricks.com/sites/default/files/2026-10/databricks-certified-associate-developer-apache-spark-exam-guide-august-2026.pdf",
+      "guideVersion": "August 2026, updated 8 October 2026",
+      "questions": 45,
+      "minutes": 90,
+      "languages": "English",
+      "fee": 200,
+      "validity": "2 years",
+      "unscored": "up to 10 unscored questions",
+      "experience": "six months of hands-on experience in Apache Spark on the topics in the outline",
+      "audience": "individuals who understand Spark architecture and can use the Spark DataFrame API (Python) for basic data manipulation within a Spark session.",
+      "differs": "Databricks does not publish the passing score.",
+      "courses": [
+        "Apache Spark Programming with Databricks",
+        "Introduction to Apache Spark",
+        "Developing Applications with Apache Spark",
+        "Stream Processing and Analysis with Apache Spark",
+        "Monitoring and Optimizing Apache Spark Workloads on Databricks"
+      ],
+      "sections": [
+        {
+          "name": "Apache Spark Architecture and Components",
+          "weight": 20,
+          "objectives": [
+            {
+              "text": "Identify the advantages and challenges of implementing Spark"
+            },
+            {
+              "text": "Identify the role of core components of Apache Spark™'s Architecture, including cluster, driver node, worker nodes/executors, CPU cores, and memory"
+            },
+            {
+              "text": "Describe the architecture of Apache Spark™, including DataFrame and Dataset concepts, SparkSession lifecycle, caching, storage levels, and garbage collection"
+            },
+            {
+              "text": "Explain the Apache Spark™ Architecture execution hierarchy"
+            },
+            {
+              "text": "Configure Spark partitioning in distributed data processing, including shuffles and partitions"
+            },
+            {
+              "text": "Describe the execution patterns of the Apache Spark™ engine, including actions, transformations, and lazy evaluation"
+            },
+            {
+              "text": "Identify the features of the Apache Spark Modules, including Core, Spark SQL, DataFrames, Pandas API on Spark, Structured Streaming, and MLib"
+            }
+          ]
+        },
+        {
+          "name": "Using Spark SQL",
+          "weight": 20,
+          "objectives": [
+            {
+              "text": "Utilize common data sources such as JDBC, files, etc., to efficiently read from and write to Spark DataFrames using Spark SQL, including overwriting and partitioning by column"
+            },
+            {
+              "text": "Execute SQL queries directly on files, including ORC Files, JSON Files, CSV Files, Text Files, and Delta Files, and understand the different save modes for outputting data in Spark SQL"
+            },
+            {
+              "text": "Save data to persistent tables while applying sorting and partitioning to optimize data retrieval"
+            },
+            {
+              "text": "Register DataFrames as temporary views in Spark SQL, allowing them to be queried with SQL syntax"
+            }
+          ]
+        },
+        {
+          "name": "Developing Apache Spark DataFrame/DataSet API Applications",
+          "weight": 30,
+          "objectives": [
+            {
+              "text": "Manipulate columns, rows, and table structures by adding, dropping, splitting, renaming column names, applying filters, and exploding arrays"
+            },
+            {
+              "text": "Perform data deduplication and validation operations on DataFrames"
+            },
+            {
+              "text": "Perform aggregate operations on DataFrames such as count, approximate count distinct, and mean, summary"
+            },
+            {
+              "text": "Manipulate and utilize Date data type, such as Unix epoch to date string, and extract date component"
+            },
+            {
+              "text": "Combine DataFrames with operations such as Inner join, left join, broadcast join, multiple keys, cross join, union, and union all"
+            },
+            {
+              "text": "Manage input and output operations by writing, overwriting, and reading DataFrames with schemas"
+            },
+            {
+              "text": "Perform operations on DataFrames such as sorting, iterating, printing schema, and conversion between DataFrame and sequence/list formats"
+            },
+            {
+              "text": "Create and invoke user-defined functions with or without stateful operators, including StateStores"
+            },
+            {
+              "text": "Describe different types of variables in Spark, including broadcast variables and accumulators"
+            },
+            {
+              "text": "Describe the purpose and implementation of broadcast joins"
+            }
+          ]
+        },
+        {
+          "name": "Troubleshooting and Tuning Apache Spark DataFrame API Applications",
+          "weight": 10,
+          "objectives": [
+            {
+              "text": "Implement performance tuning strategies & optimize cluster utilization, including partitioning, repartitioning, coalescing, identifying data skew, and reducing shuffling"
+            },
+            {
+              "text": "Describe Adaptive Query Execution (AQE) and its benefits"
+            },
+            {
+              "text": "Perform logging and monitoring of Spark applications - publish, customize, and analyze Driver logs and Executor logs to diagnose out-of-memory errors, cluster underutilization, etc"
+            }
+          ]
+        },
+        {
+          "name": "Structured Streaming",
+          "weight": 10,
+          "objectives": [
+            {
+              "text": "Explain the Structured Streaming engine in Spark, including its functions, programming model, micro-batch processing, exactly-once semantics, and fault tolerance mechanisms"
+            },
+            {
+              "text": "Create and write Streaming DataFrames and Streaming Datasets, including the basic output modes and output sinks"
+            },
+            {
+              "text": "Perform basic operations on Streaming DataFrames and Streaming Datasets, such as selection, projection, window and aggregation"
+            },
+            {
+              "text": "Perform Streaming Deduplication in Structured Streaming, both with and without watermark usage"
+            }
+          ]
+        },
+        {
+          "name": "Using Spark Connect to Deploy Applications",
+          "weight": 5,
+          "objectives": [
+            {
+              "text": "Describe the features of Spark Connect"
+            },
+            {
+              "text": "Describe the different deployment mode types (Client, Cluster, Local) in the Apache Spark™ environment"
+            }
+          ]
+        },
+        {
+          "name": "Using Pandas API on Spark",
+          "weight": 5,
+          "objectives": [
+            {
+              "text": "Explain the advantages of using Pandas API on Spark"
+            },
+            {
+              "text": "Create and invoke Pandas UDF"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
