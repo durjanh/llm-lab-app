@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { message } from './errors';
 import type {
   Basket,
+  BasketItem,
   Order,
   Product,
   Recommendation,
@@ -10,7 +11,7 @@ import type {
   ShopInfo,
   ShopService,
 } from '@/services/shopService';
-import { dept, OrderCard, ProductCard, ProductPic, Stars, StockNote } from './parts';
+import { dept, OrderCard, ProductCard, ProductPic, sizesOf, Stars, StockNote } from './parts';
 import { asList, money, type AccountTab } from './state';
 
 /* The shop's own screens: the home page (offers, departments, product rows), search results with filters, a
@@ -400,7 +401,9 @@ export function ProductView({
   if (problem) return <p className="sh-error">{problem}</p>;
   if (!p) return <p className="sh-fine">Loading the product…</p>;
   const attrs = Object.entries(p.attributes ?? {});
-  const sizes = Array.isArray(p.attributes?.sizes) ? (p.attributes?.sizes as unknown[]).map(String) : [];
+  const sizes = sizesOf(p);
+  const soldOut = p.stock <= 0;
+  const needsSize = sizes.length > 1 && !size; // the server fills in the only one there is
   return (
     <article className="sh-product">
       <button type="button" className="sh-link" onClick={onBack}>
@@ -417,7 +420,7 @@ export function ProductView({
           <Stars rating={p.rating} count={p.review_count} />
           <p className="sh-price big">{money(p.price_pence)}</p>
           <StockNote stock={p.stock} />
-          {sizes.length > 0 && (
+          {sizes.length > 1 && (
             <label className="sh-size">
               Size
               <select value={size} onChange={(e) => setSize(e.target.value)}>
@@ -432,10 +435,10 @@ export function ProductView({
             <button
               type="button"
               className="sh-btn"
-              disabled={adding === p.id || p.stock <= 0 || (sizes.length > 0 && !size)}
+              disabled={adding === p.id || soldOut || needsSize}
               onClick={() => onAdd(p, size || undefined)}
             >
-              {sizes.length > 0 && !size ? 'Choose a size' : 'Add to basket'}
+              {soldOut ? 'Out of stock' : needsSize ? 'Choose a size' : 'Add to basket'}
             </button>
             <button type="button" className="sh-btn ghost" onClick={() => onWish(p)}>
               Save for later
@@ -464,6 +467,13 @@ export function ProductView({
       </div>
     </article>
   );
+}
+
+/** The most of a line the basket offers: what is left after the product's other sizes, up to the shop's limit of 20,
+    and never less than the line has. */
+function mostOf(line: BasketItem, items: BasketItem[]): number {
+  const others = items.reduce((n, i) => (i.product_id === line.product_id && i.id !== line.id ? n + i.quantity : n), 0);
+  return Math.max(line.quantity, Math.min(20, (line.stock ?? 20) - others));
 }
 
 export function BasketDrawer({
@@ -526,7 +536,7 @@ export function BasketDrawer({
                         disabled={busy}
                         onChange={(e) => onQuantity(i.id, Number(e.target.value))}
                       >
-                        {Array.from({ length: Math.max(20, i.quantity) }, (_, n) => n + 1).map((n) => (
+                        {Array.from({ length: mostOf(i, items) }, (_, n) => n + 1).map((n) => (
                           <option key={n} value={n}>
                             {n}
                           </option>
@@ -537,6 +547,9 @@ export function BasketDrawer({
                       Remove
                     </button>
                   </div>
+                  {i.in_stock === false && (
+                    <span className="sh-stock out">{!i.stock ? 'Out of stock' : `Only ${i.stock} left`}</span>
+                  )}
                 </div>
                 <span>{money(i.line_total_pence ?? i.unit_price_pence * i.quantity)}</span>
               </li>

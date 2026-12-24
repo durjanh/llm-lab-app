@@ -12,8 +12,8 @@ export interface ShopModel {
   provider: 'anthropic' | 'azure-openai' | 'local' | string;
   context_window?: number;
   efforts: Effort[];
-  /** Whether the model can read pictures; absent means unknown. */
-  images?: boolean;
+  /** Whether it reads pictures; null for a local model that has not been tried yet. */
+  images?: boolean | null;
 }
 
 export interface ImportState {
@@ -50,6 +50,8 @@ export interface Session {
   token: string;
   customer: Customer;
   expires_at?: string;
+  /** The chat sent with the sign-in, when it is this shopper's to go on with; null when there is none. */
+  chat_session_id?: string | null;
 }
 
 export interface Product {
@@ -105,6 +107,10 @@ export interface BasketItem {
   /** For the line's picture: the product's kind and colour. */
   subcategory?: string;
   colour?: string;
+  /** How many the shop has left of the product, in every size. */
+  stock?: number;
+  /** Whether that covers all the basket has of it; it can stop doing so while it sits there. */
+  in_stock?: boolean;
 }
 
 export interface Basket {
@@ -331,14 +337,20 @@ export class ShopService {
     return this.client.get<Customer[]>(`/api/shop/customers?limit=${limit}`);
   }
 
-  /** Signs in as a demo shopper, handing over the guest's browsing so the account keeps it (at most 500 events). */
-  signIn(customerId: string, guestEvents: ShopActivityEvent[] = []): Promise<Session> {
-    return this.begin('/api/shop/session', { customer_id: customerId }, guestEvents);
+  /** Signs in as a demo shopper, handing over the guest's browsing (at most 500 events) and the chat they were
+      having, so the account keeps both. */
+  signIn(customerId: string, guestEvents: ShopActivityEvent[] = [], chatId: string | null = null): Promise<Session> {
+    return this.begin('/api/shop/session', { customer_id: customerId, chat_session_id: chatId }, guestEvents);
   }
 
   /** Makes a new demo shopper (a name and an invented email, no password) and signs in as them. */
-  createAccount(displayName: string, email: string, guestEvents: ShopActivityEvent[] = []): Promise<Session> {
-    return this.begin('/api/shop/accounts', { display_name: displayName, email }, guestEvents);
+  createAccount(
+    displayName: string,
+    email: string,
+    guestEvents: ShopActivityEvent[] = [],
+    chatId: string | null = null,
+  ): Promise<Session> {
+    return this.begin('/api/shop/accounts', { display_name: displayName, email, chat_session_id: chatId }, guestEvents);
   }
 
   /** Starts a session, bringing the guest's most recent events along (the server keeps at most 500). */

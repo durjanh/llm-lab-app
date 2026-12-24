@@ -316,7 +316,7 @@ export function AccountDialog({
         </div>
         <p className="sh-fine">
           This is a lab stand-in for real sign-in: there are no passwords, and every shopper is invented. Anything you
-          browsed as a guest moves into the account.
+          browsed as a guest moves into the account, and so does your chat.
         </p>
         {mode === 'sign-in' ? (
           customers === null ? (

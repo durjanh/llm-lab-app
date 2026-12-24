@@ -37,9 +37,10 @@ const bot = (s: ChatState) => s.messages[s.messages.length - 1] as BotMessage;
 
 describe('startTurn', () => {
   it('adds the message and an empty live reply, and marks the chat running', () => {
-    const s = startTurn(EMPTY_CHAT, 'boots', ['a.png'], 5);
+    const picture = { id: 'u1', name: 'a.png', picture: new Blob(['x']) };
+    const s = startTurn(EMPTY_CHAT, 'boots', [picture], 5);
     expect(s.messages).toHaveLength(2);
-    expect(s.messages[0]).toMatchObject({ role: 'user', text: 'boots', attachments: ['a.png'], time: 5 });
+    expect(s.messages[0]).toMatchObject({ role: 'user', text: 'boots', attachments: [picture], time: 5 });
     expect(bot(s)).toMatchObject({ role: 'bot', live: true, blocks: [] });
     expect(s.running).toBe(true);
   });

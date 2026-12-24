@@ -18,6 +18,10 @@
   border-color: var(--brand-line);
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
 }
+/* The whole box shows focus, so a page's own focus outline is not drawn inside it as well. */
+.chat-composer .cc-text:focus-visible {
+  outline: none;
+}
 .chat-composer.hero {
   border-radius: 26px;
   padding: 14px 12px 10px 18px;

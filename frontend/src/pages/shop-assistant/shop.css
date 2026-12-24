@@ -913,9 +913,9 @@
   position: fixed;
   inset: 0;
   background: rgb(20 28 24 / 45%);
-  z-index: 70;
 }
 .page-shop-assistant .sh-scrim {
+  z-index: 70;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s;
@@ -983,6 +983,7 @@
   flex-wrap: wrap;
 }
 .page-shop-assistant .sh-modal-scrim {
+  z-index: 85; /* over the chat, which is 80 on a phone */
   display: grid;
   place-items: center;
   padding: 16px;
@@ -1002,6 +1003,22 @@
 }
 .page-shop-assistant .sh-modal h2 {
   margin: 0;
+}
+.page-shop-assistant .sh-size-dialog {
+  width: min(360px, calc(100vw - 32px));
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sh-ink);
+}
+.page-shop-assistant .sh-size-dialog::backdrop {
+  background: rgb(20 28 24 / 45%);
+}
+.page-shop-assistant .sh-size-dialog .sh-chip {
+  min-width: 48px;
+  min-height: 44px;
+  font-size: 15px;
 }
 .page-shop-assistant .sh-form {
   display: flex;
@@ -1398,9 +1415,17 @@
   border-color: var(--sh-green);
   border-bottom-right-radius: 4px;
 }
-.page-shop-assistant .sh-msg.user .sh-bubble .sh-fine {
-  color: inherit;
-  opacity: 0.85;
+.page-shop-assistant .sh-sent-pics {
+  --pp-size: 112px;
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.page-shop-assistant .sh-sent-pics :focus-visible {
+  outline-color: var(--sh-on-green);
 }
 .page-shop-assistant .sh-bubble p {
   margin: 0 0 6px;

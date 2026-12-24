@@ -48,12 +48,14 @@ Lab = [Depends(require_lab_tab)]
 class SignIn(BaseModel):
     customer_id: str = Field(max_length=40)
     guest_events: list[Any] | None = Field(default=None, max_length=500)
+    chat_session_id: str | None = Field(default=None, max_length=64)  # the chat to go on with after signing in
 
 
 class Account(BaseModel):
     display_name: str = Field(max_length=60)
     email: str = Field(max_length=200)
     guest_events: list[Any] | None = Field(default=None, max_length=500)
+    chat_session_id: str | None = Field(default=None, max_length=64)
 
 
 class Events(BaseModel):
@@ -126,12 +128,12 @@ def shop_customers(limit: int = 50, service: ShopService = Depends(shop)) -> lis
 
 @router.post("/shop/session")
 def shop_session(body: SignIn, service: ShopService = Depends(shop)) -> dict[str, Any]:
-    return service.sign_in(body.customer_id, body.guest_events)
+    return service.sign_in(body.customer_id, body.guest_events, body.chat_session_id)
 
 
 @router.post("/shop/accounts")
 def shop_account(body: Account, service: ShopService = Depends(shop)) -> dict[str, Any]:
-    return service.create_account(body.display_name, body.email, body.guest_events)
+    return service.create_account(body.display_name, body.email, body.guest_events, body.chat_session_id)
 
 
 # ----- the catalogue -----
@@ -266,13 +268,13 @@ def shop_recommendations(body: Recommend, token: str | None = Token,
 @router.post("/shop/uploads", openapi_extra=limit(MAX_FILES * MAX_IMAGE_BYTES + FORM_OVERHEAD))
 async def shop_uploads(files: list[UploadFile] = File(...), caller: str | None = Form(default=None),
                        token: str | None = Token, service: ShopService = Depends(shop)) -> list[dict[str, Any]]:
-    """Pictures for the next message ("find me something like this"). Free: nothing reaches a model until a message
-    attaches them."""
-    customer = service.customer_of(token)
+    """Pictures for the next message ("find me something like this"), from a shopper or a guest. Free: nothing
+    reaches a model until a message attaches them."""
+    customer = service.customer_of(token, required=False)
     if len(files) > MAX_FILES:
         raise ApiError(400, "invalid_request", f"Attach at most {MAX_FILES} pictures at once.")
     read = [(f.filename or "picture", await f.read(MAX_IMAGE_BYTES + 1)) for f in files]
-    return await run_in_threadpool(service.upload, customer, read)
+    return await run_in_threadpool(service.upload, customer, read, caller)
 
 
 @router.post("/shop/chat", dependencies=[Depends(require_budget)])

@@ -411,6 +411,8 @@ def test_two_adds_at_once_make_one_line_and_keep_the_cap(live):
     client, service, _ = live
     h = sign_in(client)
     p = next(p for p in service.search("lamp", Filters(in_stock_only=True), 24) if not p["attributes"].get("sizes"))
+    r = client.patch(f"/api/shop/products/{p['id']}", headers=LAB_TAB, json={"stock": 50})
+    assert r.status_code == 200, r.text  # so the cap is what refuses, not the stock
     barrier = threading.Barrier(2)
     codes: list[int] = []
 

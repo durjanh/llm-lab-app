@@ -9,6 +9,7 @@ import threading
 import time
 import uuid
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -25,7 +26,9 @@ from backend.app.services.shop_embedding import EmbedWorker
 from backend.app.services.shop_import import ShopImporter
 from backend.app.services.shop_store import Filters, MemoryShopStore, rrf
 from backend.app.settings import Settings
+from backend.app.shared import NoVision
 from backend.tests.test_assistant import HAIKU, LAB, Fake, reply, text, use
+from backend.tests.test_sites import png
 
 LAB_TAB = {**LAB, "X-Shop-Lab": "1"}  # what the Lab tab sends to the data routes
 WORDS = ["boot", "jacket", "waterproof", "tent", "lamp", "headphone", "mug", "dress"]
@@ -80,10 +83,15 @@ def make(tmp_path: Path, fake: Fake | None = None, products: int = 1100) -> tupl
     return TestClient(app, base_url="http://localhost:8000"), service, fake
 
 
-def sign_in(client: TestClient, customer_id: str = "c000003", **extra: Any) -> dict[str, str]:
-    r = client.post("/api/shop/session", headers=LAB, json={"customer_id": customer_id, **extra})
+def session(client: TestClient, path: str = "session", **body: Any) -> dict[str, Any]:
+    """Signs in (as c000003 unless told otherwise) or makes an account, and gives the server's answer."""
+    r = client.post(f"/api/shop/{path}", headers=LAB, json={"customer_id": "c000003", **body})
     assert r.status_code == 200, r.text
-    return {**LAB, "X-Shop-Session": r.json()["token"]}
+    return r.json()
+
+
+def sign_in(client: TestClient, customer_id: str = "c000003", **extra: Any) -> dict[str, str]:
+    return {**LAB, "X-Shop-Session": session(client, customer_id=customer_id, **extra)["token"]}
 
 
 def chat(client: TestClient, headers: dict, message: str, **body: Any) -> list[dict]:
@@ -454,8 +462,14 @@ def test_refusals_empty_replies_and_an_api_error_leave_a_valid_conversation(tmp_
 
 
 def test_one_turn_per_shopper_at_a_time_and_two_shoppers_at_once(tmp_path):
-    fake = Fake(lambda p: reply(text("Hello.")), delay=0.05)
-    client, service, _ = make(tmp_path, fake)
+    started, finish = threading.Event(), threading.Event()
+
+    def answer(p: dict) -> Any:
+        if not started.is_set():  # the first message's reply goes on until the others have been sent
+            started.set()
+            finish.wait(10)
+        return reply(text("Hello."))
+    client, service, _ = make(tmp_path, Fake(answer))
     a, b = sign_in(client, "c000003"), sign_in(client, "c000004")
     results: dict[str, Any] = {}
 
@@ -465,41 +479,95 @@ def test_one_turn_per_shopper_at_a_time_and_two_shoppers_at_once(tmp_path):
 
     first = threading.Thread(target=go, args=("a1", a))
     first.start()
-    time.sleep(0.03)
+    assert started.wait(10)
     go("a2", a)
     go("b", b)
+    assert "a1" not in results  # the other shopper was answered while the first still waited
+    finish.set()
     first.join()
     assert results["a1"].status_code == 200 and results["b"].status_code == 200
     assert results["a2"].status_code == 409
 
 
-def test_pictures_are_refused_for_models_that_cannot_read_them(tmp_path, monkeypatch):
-    client, service, fake = make(tmp_path)
-    monkeypatch.setattr(shop_module, "is_local", lambda m: m == "local-model")
-    service.models_override = [HAIKU, "local-model"]
-    h = sign_in(client)
-    from io import BytesIO
+def post_picture(client: TestClient, headers: dict, **form: Any) -> Any:
+    return client.post("/api/shop/uploads", headers=headers, files=[("files", ("a.png", png(8, 8), "image/png"))],
+                       data=form)
 
-    from PIL import Image
-    buf = BytesIO()
-    Image.new("RGB", (8, 8), (90, 60, 30)).save(buf, "PNG")
-    png = buf.getvalue()
-    r = client.post("/api/shop/uploads", headers=h, files=[("files", ("boots.png", png, "image/png"))])
+
+def attach(client: TestClient, headers: dict, **form: Any) -> str:
+    """Uploads one small picture, as the chat's + button does, and gives its id."""
+    r = post_picture(client, headers, **form)
     assert r.status_code == 200, r.text
-    upload = r.json()[0]["id"]
-    r = client.post("/api/shop/chat", headers=h, json={"text": "like this", "model": "local-model",
-                                                        "attachments": [upload], "context": {}})
-    assert r.status_code == 400 and "cannot read pictures" in r.json()["error"]["message"]
+    return r.json()[0]["id"]
+
+
+def test_only_pictures_are_taken_and_none_is_kept(tmp_path):
+    client, service, fake = make(tmp_path, Fake(lambda p: reply(text("Similar boots."))))
+    h = sign_in(client)
     assert client.post("/api/shop/uploads", headers=h,
                        files=[("files", ("notes.txt", b"hi", "text/plain"))]).status_code == 400
-    assert client.post("/api/shop/chat", headers=LAB, json={"text": "like this", "model": HAIKU,
-                                                            "attachments": [upload]}).status_code == 401
-    fake.respond = lambda p: reply(text("Similar boots."))
+    upload = attach(client, h)
+    r = client.post("/api/shop/chat", headers=LAB, json={"text": "like this", "model": HAIKU, "attachments": [upload]})
+    assert r.status_code == 400 and "not yours" in r.json()["error"]["message"]  # a guest cannot use a shopper's
     events = chat(client, h, "like this", attachments=[upload])
     sent = fake.requests[0]["messages"][-1]["content"]
     assert any(b["type"] == "image" for b in sent) and of(events, "done")[0]["text"] == "Similar boots."
     stored = json.dumps(conversation(service, "c000003", of(events, "session")[0]["session_id"]))
     assert "base64" not in stored  # the picture is not kept in the conversation file
+
+
+def test_a_guest_can_search_with_a_picture(tmp_path):
+    """Found by a user: the box invites a picture, then told guests to sign in."""
+    client, service, fake = make(tmp_path, Fake(lambda p: reply(text("Similar boots."))))
+    upload = attach(client, LAB, caller="tab-one-1")
+    events = chat(client, LAB, "like this", attachments=[upload])
+    assert any(b["type"] == "image" for b in fake.requests[0]["messages"][-1]["content"])
+    assert of(events, "done")[0]["text"] == "Similar boots."
+    assert service.uploads_for(None).get(upload) is None  # used once, then deleted
+
+
+def test_a_picture_attached_before_signing_in_can_still_be_sent(tmp_path):
+    client, service, fake = make(tmp_path, Fake(lambda p: reply(text("Similar boots."))))
+    upload = attach(client, LAB)
+    events = chat(client, sign_in(client), "like this", attachments=[upload])
+    assert any(b["type"] == "image" for b in fake.requests[0]["messages"][-1]["content"])
+    assert of(events, "done")[0]["text"] == "Similar boots." and service.uploads_for(None).get(upload) is None
+
+
+def test_guests_share_limits_on_waiting_pictures_and_one_tab_cannot_use_them_all(tmp_path):
+    client, service, _ = make(tmp_path)
+    service.guest_uploads.max_caller_files, service.guest_uploads.max_waiting_files = 1, 2
+    tabs = ("tab-one-1", "tab-one-1", "tab-two-2", "tab-three-3")
+    assert [post_picture(client, LAB, caller=tab).status_code for tab in tabs] == [200, 413, 200, 413]
+
+
+def test_a_local_model_may_try_a_picture_until_it_has_refused_one(tmp_path, monkeypatch):
+    client, service, fake = make(tmp_path, Fake(lambda p: reply(text("Similar boots."))))
+    monkeypatch.setattr(shop_module, "is_local", lambda m: m == "local-model")
+    service.models_override = [HAIKU, "local-model"]
+
+    def images() -> dict[str, Any]:
+        return {m["id"]: m["images"] for m in client.get("/api/shop/info", headers=LAB).json()["models"]}
+    local = {"model": "local-model", "effort": ""}
+    assert images() == {HAIKU: True, "local-model": None}  # it depends which model the local server runs
+    chat(client, LAB, "hello", **local)
+    assert images()["local-model"] is None  # a reply to words alone shows nothing about pictures
+    chat(client, LAB, "like this", attachments=[attach(client, LAB)], **local)
+    assert images()["local-model"] is None  # Claude stood in for it, so it is still not known
+    fake.respond = lambda p: reply(text("Similar boots."), model="/models/local-model.gguf")  # as the server names it
+    assert of(chat(client, LAB, "like this", attachments=[attach(client, LAB)], **local), "done")[0]["text"] == \
+        "Similar boots."
+    assert images()["local-model"] is True
+
+    def blind(p: dict) -> Any:
+        raise NoVision("local-model cannot read images.")
+    fake.respond = blind
+    events = chat(client, LAB, "like this", attachments=[attach(client, LAB)], **local)
+    assert "cannot read images" in of(events, "error")[0]["message"]
+    assert images() == {HAIKU: True, "local-model": False}
+    r = client.post("/api/shop/chat", headers=LAB, json={"text": "like this", "attachments": [attach(client, LAB)],
+                                                         "context": {}, **local})
+    assert r.status_code == 400 and "cannot read pictures" in r.json()["error"]["message"]
 
 
 def test_a_guest_can_chat_but_not_use_a_basket(tmp_path):
@@ -543,6 +611,164 @@ def test_a_guests_events_merge_into_the_account_once(tmp_path):
     r = client.post("/api/shop/session", headers=LAB, json={"customer_id": "c000004", "guest_events": bad})
     assert r.status_code == 400
     assert not [e for e in service.store.rows["events"] if e["customer_id"] == "c000004"]  # nothing applied
+
+
+def test_the_shop_starts_on_the_local_model_when_there_is_one(tmp_path, monkeypatch):
+    client, service, fake = make(tmp_path, Fake(lambda p: reply(text("Hello."))))
+
+    def default() -> str:
+        return client.get("/api/shop/info", headers=LAB).json()["default_model"]
+    monkeypatch.setattr(shop_module, "is_local", lambda m: m == "local-model")
+    service.models_override = [HAIKU, "claude-sonnet-5-5", "local-model"]
+    assert default() == "local-model"
+    chat(client, LAB, "hello", model="", effort="")  # a message that names no model
+    assert fake.requests[-1]["model"] == "local-model"
+    service.models_override = [HAIKU, "claude-sonnet-5-5"]
+    assert default() == "claude-sonnet-5-5"
+    service.models_override = [HAIKU]
+    assert default() == HAIKU
+
+
+def guest_chat(client: TestClient, message: str = "hello") -> str:
+    """One finished message from a guest; gives the chat's id."""
+    return of(chat(client, LAB, message), "session")[0]["session_id"]
+
+
+def test_a_guests_chat_goes_on_after_they_sign_in(tmp_path):
+    """Found by a user: asked to sign in to use the basket, they signed in and the conversation was gone."""
+    fake = Fake(lambda p: reply(text("Here are some boots.")))
+    client, service, _ = make(tmp_path, fake)
+    chat_id = guest_chat(client, "I need walking boots")
+    got = session(client, chat_session_id=chat_id)
+    assert got["chat_session_id"] == chat_id
+    h = {**LAB, "X-Shop-Session": got["token"]}
+    events = chat(client, h, "add the first one", session_id=chat_id)
+    assert of(events, "session")[0]["session_id"] == chat_id
+    assert "I need walking boots" in json.dumps(fake.requests[-1]["messages"])  # the model still has it
+    valid(fake.requests[-1]["messages"])
+    # It is the shopper's own now: gone from the guests, and nobody else can take it.
+    assert conversation(service, None, chat_id) is None
+    assert session(client, customer_id="c000004", chat_session_id=chat_id)["chat_session_id"] is None
+    # Signing in again as the same shopper, after a session ran out, keeps it.
+    assert session(client, chat_session_id=chat_id)["chat_session_id"] == chat_id
+
+
+def test_a_new_account_keeps_the_guests_chat_too(tmp_path):
+    client, service, _ = make(tmp_path, Fake(lambda p: reply(text("Hello."))))
+    chat_id = guest_chat(client)
+    got = session(client, "accounts", display_name="Robin Ash", email="robin@example.com", chat_session_id=chat_id)
+    assert got["chat_session_id"] == chat_id
+    assert conversation(service, got["customer"]["id"], chat_id)["owner"] == got["customer"]["id"]
+
+
+def test_signing_in_works_whatever_the_chat_id(tmp_path, monkeypatch):
+    client, service, _ = make(tmp_path, Fake(lambda p: reply(text("Hello."))))
+    for bad in (None, "", "../../c000004/x", "f" * 32):  # none, not an id, and an id nobody has
+        assert session(client, chat_session_id=bad)["chat_session_id"] is None
+    chat_id = guest_chat(client)
+
+    def full(conv: dict) -> None:
+        raise OSError("No space left on device")
+    monkeypatch.setattr(service.conversations, "save", full)
+    got = session(client, chat_session_id=chat_id)
+    assert got["token"] and got["chat_session_id"] is None
+
+
+def test_signing_in_waits_for_a_reply_that_is_stopping_and_never_for_long(tmp_path, monkeypatch):
+    """The page stops a running reply and signs in at once, while the server is still ending that turn."""
+    started, finish = threading.Event(), threading.Event()
+
+    def slow(p: dict) -> Any:
+        started.set()
+        finish.wait(10)
+        return reply(text("Late answer."))
+    client, service, _ = make(tmp_path, Fake(slow))
+    chat_id = "a" * 32
+    ctx = TurnContext(None)
+    turn = {"model": HAIKU, "effort": "low", "auto": False}
+
+    def run(run_id: str) -> threading.Thread:
+        started.clear()
+        service._claim(f"guest:{chat_id}", run_id)
+
+        def work() -> None:
+            service._turn(shop_module.Run(), None, chat_id, f"question {run_id}", [], ctx, turn)
+            service._release(f"guest:{chat_id}", run_id)
+        t = threading.Thread(target=work)
+        t.start()
+        assert started.wait(5)
+        return t
+    t = run("one")
+    threading.Timer(0.2, finish.set).start()
+    assert session(client, chat_session_id=chat_id)["chat_session_id"] == chat_id
+    t.join()
+    assert "Late answer." in json.dumps(conversation(service, "c000003", chat_id))  # it waited for the end
+    # A model that will not stop: sign in anyway, with what was asked and not the answer.
+    monkeypatch.setattr(shop_module, "CHAT_WAIT_S", 0.1)
+    finish.clear()
+    chat_id = "b" * 32
+    t = run("two")
+    assert session(client, chat_session_id=chat_id)["chat_session_id"] == chat_id
+    kept = json.dumps(conversation(service, "c000003", chat_id))
+    assert "question two" in kept and "Late answer." not in kept
+    finish.set()
+    t.join()
+    # That reply ends after the chat has moved: it must not put a guest's copy back for somebody else to take.
+    assert conversation(service, None, chat_id) is None
+    assert session(client, customer_id="c000004", chat_session_id=chat_id)["chat_session_id"] is None
+
+
+def test_two_sign_ins_at_once_give_a_guests_chat_to_one_of_them(tmp_path, monkeypatch):
+    client, service, _ = make(tmp_path, Fake(lambda p: reply(text("Hello."))))
+    chat_id = guest_chat(client)
+    real = service.conversations.load
+
+    def slow_load(owner: str | None, conv_id: str) -> Any:
+        found = real(owner, conv_id)
+        time.sleep(0.1)  # both have read the guest's copy before either has moved it
+        return found
+    monkeypatch.setattr(service.conversations, "load", slow_load)
+    with ThreadPoolExecutor(2) as pool:
+        took = list(pool.map(lambda c: service.conversations.adopt(c, chat_id), ["c000003", "c000004"]))
+    assert sorted(took) == [False, True]
+
+
+def test_a_guests_copy_that_cannot_be_deleted_does_not_lose_the_chat_or_share_it(tmp_path, monkeypatch):
+    client, service, _ = make(tmp_path, Fake(lambda p: reply(text("Hello."))))
+    chat_id = guest_chat(client)
+
+    def held(self: Path, missing_ok: bool = False) -> None:
+        raise PermissionError("The file is in use")
+    with monkeypatch.context() as m:
+        m.setattr(Path, "unlink", held)
+        assert session(client, chat_session_id=chat_id)["chat_session_id"] == chat_id
+    # The copy is still on the disk, but it is nobody's to go on with.
+    assert (service.conversations.root / "_guests" / f"{chat_id}.json").exists()
+    assert conversation(service, None, chat_id) is None
+    assert session(client, customer_id="c000004", chat_session_id=chat_id)["chat_session_id"] is None
+
+
+def test_other_guests_chats_do_not_hold_up_a_sign_in(tmp_path, monkeypatch):
+    client, service, _ = make(tmp_path, Fake(lambda p: reply(text("Hello."))))
+    chat_id = guest_chat(client)
+    for n in range(shop_module.MAX_GUEST_TURNS):
+        service._claim(f"guest:{n}", "run")
+    monkeypatch.setattr(shop_module.time, "sleep", lambda s: pytest.fail("the sign-in waited"))
+    assert session(client, chat_session_id=chat_id)["chat_session_id"] == chat_id
+
+
+def test_a_reply_is_still_given_when_the_chat_cannot_be_saved_at_the_start(tmp_path, monkeypatch):
+    client, service, _ = make(tmp_path, Fake(lambda p: reply(text("Here are some boots."))))
+    real, calls = service.conversations.save, []
+
+    def full_once(conv: dict) -> None:
+        calls.append(conv)
+        if len(calls) == 1:
+            raise OSError("No space left on device")
+        real(conv)
+    monkeypatch.setattr(service.conversations, "save", full_once)
+    events = chat(client, LAB, "boots")
+    assert of(events, "done")[0]["text"] == "Here are some boots." and not of(events, "error")
 
 
 def test_create_account_merges_and_events_are_validated(tmp_path):
@@ -871,6 +1097,7 @@ def test_basket_writers_merge_lines_and_keep_the_cap(tmp_path):
     client, service, _ = make(tmp_path)
     h = sign_in(client)
     p = unsized(service)
+    service.store.products_[p["id"]]["stock"] = 50  # so the cap is what refuses, not the stock
     assert client.post("/api/shop/basket/items", headers=h, json={"product_id": p["id"], "quantity": 15}).status_code == 200
     r = client.post("/api/shop/basket/items", headers=h, json={"product_id": p["id"], "quantity": 15})
     assert r.status_code == 400
@@ -904,6 +1131,54 @@ def test_confirm_can_be_pressed_again_after_a_failure_that_may_pass(tmp_path, mo
     r = client.post("/api/shop/confirm", headers=h, json=body)
     assert r.status_code == 200 and r.json()["order"]["items"][0]["product_id"] == p["id"]
     assert client.post("/api/shop/confirm", headers=h, json=body).status_code == 409
+
+
+def test_the_only_size_there_is_need_not_be_named(tmp_path):
+    """For the page and for the assistant, which adds through the same method."""
+    client, service, _ = make(tmp_path)
+    p = unsized(service)
+    service.store.products_[p["id"]]["attributes"]["sizes"] = ["One size"]
+    ok, _, _ = service.run_tool("c000003", TurnContext("c000003"), "add_to_basket",
+                                {"product_id": p["id"], "quantity": 1})
+    assert ok and [i["size"] for i in service.basket("c000003")["items"]] == ["One size"]
+
+
+def test_what_has_sold_out_cannot_go_in_a_basket_nor_more_than_is_left(tmp_path):
+    client, service, _ = make(tmp_path)
+    h = sign_in(client)
+    p = next(p for p in service.store.products_.values() if len(p["attributes"].get("sizes") or []) > 1)
+    one, other = p["attributes"]["sizes"][:2]
+
+    def add(quantity: int, size: str | None = one) -> Any:
+        return client.post("/api/shop/basket/items", headers=h,
+                           json={"product_id": p["id"], "quantity": quantity, "size": size})
+
+    def refused(r: Any, words: str) -> None:
+        assert (r.status_code, r.json()["error"]["type"]) == (409, "out_of_stock"), r.text
+        assert r.json()["error"]["message"] == words
+
+    p["stock"] = 0
+    refused(add(1, None), f"{p['title']} is out of stock.")  # said before it asks for a size
+    p["stock"] = 3
+    refused(add(4), f"Only 3 of {p['title']} left.")
+    assert add(2).status_code == 200
+    refused(add(2, other), f"Only 3 of {p['title']} left, and your basket has 2.")  # sizes share the stock
+    assert add(1, other).status_code == 200
+
+    lines = {i["size"]: i for i in client.get("/api/shop/basket", headers=h).json()["items"]}
+    first, second = lines[one], lines[other]
+    change = lambda line, n: client.patch(f"/api/shop/basket/items/{line['id']}", headers=h, json={"quantity": n})
+    refused(change(second, 2), f"Only 3 of {p['title']} left, and your basket has 3.")
+    assert all(i["in_stock"] for i in service.basket("c000003")["items"])
+    p["stock"] = 2  # enough for either line, not for both: said in the basket, and before the checkout is confirmed
+    assert not any(i["in_stock"] for i in service.basket("c000003")["items"])
+    assert client.post("/api/shop/checkout", headers=h, json={"delivery": "standard"}).status_code == 409
+    r = add(1, None)
+    assert r.status_code == 400 and "Choose a size" in r.json()["error"]["message"]
+    p["stock"] = 0  # sold out meanwhile: taking some out is still allowed
+    refused(change(second, 2), f"{p['title']} is out of stock.")
+    assert change(first, 1).status_code == 200 and change(second, 0).status_code == 200
+    assert [i["quantity"] for i in client.get("/api/shop/basket", headers=h).json()["items"]] == [1]
 
 
 def test_a_sold_out_confirm_ends_the_card_with_its_reason(tmp_path):
@@ -944,10 +1219,8 @@ def test_tool_input_of_the_wrong_shape_is_a_tool_error_not_a_crash(tmp_path, mon
 def test_a_failure_while_setting_up_a_turn_ends_it_cleanly(tmp_path, monkeypatch):
     """Finding 4: the cache key's database read failing, and a picture that cannot be read, end the turn with an
     error, release the shopper for the next message, and discard the picture."""
-    from io import BytesIO
     import pathlib
 
-    from PIL import Image
     from backend.app.gateways.pgvector import VectorDbUnavailable
 
     client, service, fake = make(tmp_path)
@@ -960,10 +1233,7 @@ def test_a_failure_while_setting_up_a_turn_ends_it_cleanly(tmp_path, monkeypatch
     fake.respond = lambda p: reply(text("Back."))
     assert of(chat(client, h, "hello"), "done")[0]["text"] == "Back."  # the shopper was released
 
-    buf = BytesIO()
-    Image.new("RGB", (8, 8)).save(buf, "PNG")
-    upload = client.post("/api/shop/uploads", headers=h, files=[("files", ("a.png", buf.getvalue(), "image/png"))])
-    upload_id = upload.json()[0]["id"]
+    upload_id = attach(client, h)
     real_read = pathlib.Path.read_bytes
     monkeypatch.setattr(pathlib.Path, "read_bytes",
                         lambda self: (_ for _ in ()).throw(OSError("unreadable")) if self.suffix == ".png"

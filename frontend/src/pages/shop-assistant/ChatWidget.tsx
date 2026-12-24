@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChatComposer, type ComposerFile, type ComposerModel, type Uploading } from '@/components/chat/ChatComposer';
+import { PicturePreview } from '@/components/chat/PicturePreview';
 import type { Product } from '@/services/shopService';
 import { ComparisonTable, ConfirmationCard, LogoMark, Markdown, OrderCard, ProductCard } from './parts';
 import type { BotMessage, ChatState, Message } from './state';
@@ -154,9 +155,11 @@ function Bubble({ m, props, showWork }: { m: Message; props: ChatWidgetProps; sh
       <div className="sh-msg-body">
         <div className="sh-bubble">
           {m.attachments.length > 0 && (
-            <span className="sh-fine">
-              {m.attachments.length} picture{m.attachments.length === 1 ? '' : 's'} attached
-            </span>
+            <ul className="sh-sent-pics" aria-label="Pictures sent">
+              {m.attachments.map((f) => (
+                <li key={f.id}>{f.picture && <PicturePreview name={f.name} picture={f.picture} />}</li>
+              ))}
+            </ul>
           )}
           <p>{m.text}</p>
         </div>

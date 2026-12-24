@@ -30,7 +30,7 @@ from ..core.errors import ApiError, describe
 from ..core.files import write_atomic
 from ..gateways.pgvector import VectorDbUnavailable
 from ..settings import MODELS, Settings
-from ..shared import is_local
+from ..shared import NoVision, is_local
 from . import shop_data as D
 from . import shop_profile as P
 from .assistant_agent import Stopped, cheapest_claude, dump_blocks, efforts_for, provider, window_for
@@ -54,6 +54,7 @@ SESSION_TTL_S = 8 * 3600
 CONFIRM_TTL_S = 10 * 60
 MAX_GUEST_TURNS = 4  # guest turns running at once, across every guest
 START_GRACE_S = 30.0
+CHAT_WAIT_S = 3.0  # how long signing in waits for a guest's reply to stop, so the chat it brings is whole
 RETURN_DAYS = 90
 MAX_BASKET_LINES = 30
 MAX_HISTORY = 40  # messages sent to the model; older ones stay in the file
@@ -80,6 +81,8 @@ class Conversations:
 
     def __init__(self, root: Path):
         self.root = root
+        self._lock = threading.RLock()  # moving a chat and saving it never overlap
+        self._moved: set[str] = set()  # guest chats that now belong to an account
 
     def _path(self, owner: str | None, conv_id: str) -> Path:
         if not CONVERSATION.match(conv_id or ""):
@@ -88,6 +91,8 @@ class Conversations:
         return folder / f"{conv_id}.json"
 
     def load(self, owner: str | None, conv_id: str) -> dict[str, Any] | None:
+        if not owner and conv_id in self._moved:
+            return None  # an account's now, even if the guest's copy could not be deleted
         try:
             data = json.loads(self._path(owner, conv_id).read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -95,7 +100,29 @@ class Conversations:
         return data if data.get("owner") == (owner or "") else None
 
     def save(self, conv: dict[str, Any]) -> None:
-        write_atomic(self._path(conv["owner"] or None, conv["id"]), json.dumps(conv, default=str))
+        """Keeps the chat as it is now. A guest's reply that ends after their chat has moved into an account is not
+        saved: it would bring back a copy that nobody owns."""
+        with self._lock:
+            if not conv["owner"] and conv["id"] in self._moved:
+                return
+            write_atomic(self._path(conv["owner"] or None, conv["id"]), json.dumps(conv, default=str))
+
+    def adopt(self, customer_id: str, conv_id: str) -> bool:
+        """Makes a guest's chat this shopper's own. True when they have it, whether it moved now or was theirs
+        already; False for a chat that is another shopper's or does not exist."""
+        with self._lock:
+            if self.load(customer_id, conv_id) is not None:
+                return True
+            conv = self.load(None, conv_id)
+            if conv is None:
+                return False
+            self.save({**conv, "owner": customer_id})
+            self._moved.add(conv_id)
+            try:
+                self._path(None, conv_id).unlink(missing_ok=True)
+            except OSError:
+                log.exception("Shop: the guest's copy of a moved chat could not be deleted.")
+            return True
 
 
 def repaired(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -134,6 +161,8 @@ class ShopService:
         self.cache = AnswerCache()
         self.conversations = Conversations(self.folder / "conversations")
         self.upload_root = self.folder / "uploads"
+        self.guest_uploads = SiteUploads(self.upload_root / "_guests")
+        self.vision: dict[str, bool] = {}  # whether a local model read a picture, once tried in this run of the server
         self._sessions: dict[str, tuple[str, float]] = {}  # token -> (customer id, expires)
         self._pending: dict[str, dict[str, Any]] = {}  # confirmation id -> what it would do
         self._decided: dict[str, float] = {}  # confirmation ids already answered -> when they can be forgotten
@@ -173,9 +202,15 @@ class ShopService:
     def models(self) -> list[str]:
         return list(self.models_override if self.models_override is not None else MODELS)
 
+    def _reads_pictures(self, model: str) -> bool | None:
+        """Claude and GPT do. A local model may or may not: None until it has been tried."""
+        return self.vision.get(model) if is_local(model) else True
+
     def _default_model(self) -> str:
+        """The local model when there is one, as in the rest of the lab (it costs nothing), then Sonnet."""
         models = self.models()
-        return "claude-sonnet-5-5" if "claude-sonnet-5-5" in models else models[0]
+        local = next((m for m in models if is_local(m)), None)
+        return local or ("claude-sonnet-5-5" if "claude-sonnet-5-5" in models else models[0])
 
     def info(self) -> dict[str, Any]:
         db = self.store.status()
@@ -190,7 +225,7 @@ class ShopService:
             except VectorDbUnavailable as exc:
                 db = {"available": False, "message": str(exc)}
         models = [{"id": m, "name": NAMES.get(m, m), "provider": provider(m), "context_window": window_for(m),
-                   "efforts": efforts_for(m), "images": not is_local(m)} for m in self.models()]
+                   "efforts": efforts_for(m), "images": self._reads_pictures(m)} for m in self.models()]
         return {"models": models, "default_model": self._default_model(), "data": data,
                 "db": {"available": db["available"], "message": db.get("message", "")}, "sizes": list(D.SIZES),
                 "offers": [{"code": c, "title": OFFER_TITLES[c], "description": d} for c, d in sorted(D.OFFERS.items())],
@@ -218,8 +253,24 @@ class ShopService:
             raise ApiError(401, "no_session", "Your shop session has expired or is not known. Sign in again.")
         return entry[0]
 
-    def _new_session(self, customer_id: str, display_name: str, merged_events: int) -> dict[str, Any]:
-        """A signed-in session, and how many of the guest's events joined the account on the way in."""
+    def _keep_chat(self, customer_id: str, conv_id: str | None) -> str | None:
+        """The id of the chat the shopper was having, once it is theirs to go on with, or None. Knowing a guest chat's
+        random id is what shows it was theirs. The page stops a running reply before it signs in, but the server may
+        still be ending that turn, so this waits a moment for it, then takes what is saved. Never fails a sign-in."""
+        if not conv_id or not CONVERSATION.match(conv_id):
+            return None
+        give_up = time.monotonic() + CHAT_WAIT_S
+        while self._answering(f"guest:{conv_id}") and time.monotonic() < give_up:
+            time.sleep(0.05)
+        try:
+            return conv_id if self.conversations.adopt(customer_id, conv_id) else None
+        except OSError:
+            log.exception("Shop: a guest's chat could not be moved into their account.")
+            return None
+
+    def _new_session(self, customer_id: str, display_name: str, merged_events: int,
+                     guest_chat: str | None) -> dict[str, Any]:
+        """A signed-in session, how many of the guest's events joined the account on the way in, and their chat."""
         token = secrets.token_urlsafe(32)
         expires = time.time() + SESSION_TTL_S
         with self._lock:
@@ -228,9 +279,10 @@ class ShopService:
                 del self._sessions[t]
             self._sessions[token] = (customer_id, expires)
         return {"token": token, "customer": {"id": customer_id, "display_name": display_name},
-                "expires_at": datetime.fromtimestamp(expires, timezone.utc).isoformat(), "merged_events": merged_events}
+                "expires_at": datetime.fromtimestamp(expires, timezone.utc).isoformat(), "merged_events": merged_events,
+                "chat_session_id": self._keep_chat(customer_id, guest_chat)}
 
-    def sign_in(self, customer_id: str, guest_events: Any = None) -> dict[str, Any]:
+    def sign_in(self, customer_id: str, guest_events: Any = None, guest_chat: str | None = None) -> dict[str, Any]:
         """A session for a demo shopper. The guest's events (if any) join the account in the same transaction as the
         check that the shopper exists, all or nothing, and a retry adds nothing twice (each event has its own id)."""
         if not isinstance(customer_id, str) or not D.CUSTOMER_ID.match(customer_id):
@@ -241,9 +293,10 @@ class ShopService:
             if c is None:
                 raise ApiError(404, "not_found", "No shopper with that id.")
             merged = self._merge(tx, events)
-        return self._new_session(customer_id, c["display_name"], merged)
+        return self._new_session(customer_id, c["display_name"], merged, guest_chat)
 
-    def create_account(self, display_name: str, email: str, guest_events: Any = None) -> dict[str, Any]:
+    def create_account(self, display_name: str, email: str, guest_events: Any = None,
+                       guest_chat: str | None = None) -> dict[str, Any]:
         name = (display_name or "").strip()
         if not 1 <= len(name) <= 60 or not re.fullmatch(r"[\w .'\-]+", name):
             raise ApiError(400, "invalid_request", "A display name is 1 to 60 letters, spaces, dots, hyphens or "
@@ -257,7 +310,7 @@ class ShopService:
             raise ApiError(409, "conflict", "That account could not be made; try again.")
         with self.store.shopper(customer_id) as tx:
             merged = self._merge(tx, events)
-        return self._new_session(customer_id, name, merged)
+        return self._new_session(customer_id, name, merged, guest_chat)
 
     # ----- browsing events and the profile -----
     def _checked_events(self, raw: Any, limit: int) -> list[dict[str, Any]]:
@@ -495,13 +548,27 @@ class ShopService:
                           "size": r["size"], "unit_price_pence": p["price_pence"],
                           "line_total_pence": p["price_pence"] * r["quantity"], "category": p["category"],
                           "subcategory": p["subcategory"], "colour": attrs(p).get("colour"),  # for its picture
-                          "in_stock": p["stock"] >= r["quantity"], "stock": p["stock"]})
+                          "in_stock": p["stock"] >= self._in_basket(rows, p["id"]), "stock": p["stock"]})
             lines.append({"id": r["id"], "product_id": p["id"], "quantity": r["quantity"], "size": r["size"],
                           "price_pence": p["price_pence"], "category": p["category"]})
         t = D.totals(lines, offer, delivery)
         return {"items": items, "subtotal_pence": t["subtotal_pence"], "discount_pence": t["discount_pence"],
                 "delivery_pence": t["delivery_pence"], "total_pence": t["total_pence"], "offer_code": offer,
                 "offer_note": t["offer_note"], "delivery": delivery, "hash": D.basket_hash(lines, offer)}
+
+    @staticmethod
+    def _in_basket(rows: list[dict[str, Any]], product_id: str) -> int:
+        """How many of a product the basket has, in every size: they share its stock."""
+        return sum(r["quantity"] for r in rows if r["product_id"] == product_id)
+
+    def _need_stock(self, p: dict[str, Any], rows: list[dict[str, Any]], more: int) -> None:
+        """Refuses what has sold out, and `more` of a product than is left; 0 asks only whether it has sold out."""
+        have = self._in_basket(rows, p["id"])
+        if p["stock"] <= 0:
+            raise ApiError(409, "out_of_stock", f"{p['title']} is out of stock.")
+        if more and have + more > p["stock"]:
+            raise ApiError(409, "out_of_stock", f"Only {p['stock']} of {p['title']} left"
+                                                + (f", and your basket has {have}." if have else "."))
 
     def add_to_basket(self, customer_id: str, product_id: str, quantity: Any, size: Any) -> dict[str, Any]:
         if isinstance(quantity, bool) or not isinstance(quantity, int) or not 1 <= quantity <= 20:
@@ -511,16 +578,18 @@ class ShopService:
             p = tx.products([str(product_id)]).get(str(product_id))
             if p is None:
                 raise ApiError(404, "not_found", "No product with that id.")
+            _, rows = tx.basket()
+            self._need_stock(p, rows, 0)  # sold out is said first: there is no point in choosing a size
             sizes = (p.get("attributes") or {}).get("sizes") or []
             size = str(size).strip() if size not in (None, "") else None
+            if size is None and len(sizes) == 1:
+                size = sizes[0]
             if sizes and size not in sizes:
                 raise ApiError(400, "invalid_request", f"Choose a size: {', '.join(sizes)}." if size is None else
                                f"{p['title']} does not come in size {size}; it comes in {', '.join(sizes)}.")
             if not sizes:
                 size = None
-            if p["stock"] <= 0:
-                raise ApiError(409, "out_of_stock", f"{p['title']} is out of stock.")
-            _, rows = tx.basket()
+            self._need_stock(p, rows, quantity)
             same = next((r for r in rows if r["product_id"] == p["id"] and (r["size"] or None) == size), None)
             if same:
                 total = same["quantity"] + quantity
@@ -539,6 +608,12 @@ class ShopService:
             raise ApiError(400, "invalid_request", "quantity is a whole number from 0 to 20.")
         with self.store.shopper(customer_id) as tx:
             tx.lock_basket()
+            _, rows = tx.basket()
+            line = next((r for r in rows if r["id"] == str(item_id)), None)
+            if line and quantity > line["quantity"]:  # fewer is always allowed, even of what has sold out
+                p = tx.products([line["product_id"]]).get(line["product_id"])
+                if p:
+                    self._need_stock(p, rows, quantity - line["quantity"])
             found = tx.delete_basket_item(str(item_id)) if quantity == 0 else tx.set_basket_quantity(str(item_id),
                                                                                                     quantity)
             if not found:
@@ -803,31 +878,41 @@ class ShopService:
             return tx.products([product_id]).get(product_id, {}).get("title", "(no longer sold)")
 
     # ----- pictures -----
-    def uploads_for(self, customer_id: str) -> SiteUploads:
-        return SiteUploads(self.upload_root / customer_id)
+    def uploads_for(self, customer_id: str | None) -> SiteUploads:
+        """Where a shopper's pictures wait for a message. Guests share one folder and its limits."""
+        return SiteUploads(self.upload_root / customer_id) if customer_id else self.guest_uploads
 
-    def upload(self, customer_id: str, files: list[tuple[str, bytes]]) -> list[dict[str, Any]]:
+    def upload(self, customer_id: str | None, files: list[tuple[str, bytes]],
+               tab: str | None = None) -> list[dict[str, Any]]:
+        """`tab` is the browser tab's id, so that one guest's tab cannot use up what all the guests share."""
         bad = [name for name, _ in files if (kind_of(name or "") or ("",))[0] != "image"]
         if bad:
             raise ApiError(400, "invalid_request", "Attach pictures only (PNG, JPEG, WebP or GIF): "
                                                    + ", ".join(bad[:3]) + ".")
-        return [u.public() for u in self.uploads_for(customer_id).save(files, caller=customer_id)]
+        return [u.public() for u in self.uploads_for(customer_id).save(files, caller=customer_id or tab)]
 
     # ----- the chat -----
+    @staticmethod
+    def _live(claim: dict[str, Any]) -> bool:
+        return claim["started"] or time.time() - claim["at"] < START_GRACE_S
+
+    def _answering(self, key: str) -> bool:
+        """Whether a turn is running for this shopper or guest conversation."""
+        with self._lock:
+            held = self._claims.get(key)
+            return held is not None and self._live(held)
+
     def _claim(self, key: str, run_id: str) -> None:
         """One turn at a time per shopper (or guest conversation). Guests have no account to key on and a new chat
         is a new key, so their turns together are capped too: otherwise one script could start any number at once,
         each passing the budget check before any had spent."""
-        def live(c: dict[str, Any]) -> bool:
-            return c["started"] or time.time() - c["at"] < START_GRACE_S
-
         with self._lock:
             held = self._claims.get(key)
-            if held and live(held):
+            if held and self._live(held):
                 raise ApiError(409, "busy", "The assistant is still answering your last message. Wait for it, or "
                                             "stop it first.")
             if key.startswith("guest:") and sum(1 for k, c in self._claims.items()
-                                                if k.startswith("guest:") and live(c)) >= MAX_GUEST_TURNS:
+                                                if k.startswith("guest:") and self._live(c)) >= MAX_GUEST_TURNS:
                 raise ApiError(429, "busy", "The assistant is answering several guests at once. Try again in a "
                                             "moment, or sign in.")
             self._claims[key] = {"run": run_id, "at": time.time(), "started": False}
@@ -855,16 +940,14 @@ class ShopService:
             raise ApiError(400, "invalid_request", "Attach at most 4 pictures.")
         uploads = []
         if ids:
-            if not customer_id:
-                raise ApiError(401, "no_session", "Sign in to attach pictures.")
-            store = self.uploads_for(customer_id)
             for upload_id in ids:
-                u = store.get(upload_id) if isinstance(upload_id, str) else None
+                # A picture attached before signing in is with the guests' still; its random id shows it is theirs.
+                u = self.uploads_for(customer_id).get(upload_id) or self.guest_uploads.get(upload_id)
                 if u is None or u.kind != "image":
                     raise ApiError(400, "invalid_request", "An attached picture has expired or is not yours. Attach "
                                                            "it again.")
                 uploads.append(u)
-            if not auto and is_local(model):
+            if not auto and self._reads_pictures(model) is False:
                 raise ApiError(400, "no_vision", f"{model} cannot read pictures. Choose a Claude or GPT model, or "
                                                  "Auto, to search with a picture.")
         context = body.get("context") if isinstance(body.get("context"), dict) else {}
@@ -957,6 +1040,8 @@ class ShopService:
         # Everything from here is inside the error handling: a database blip while reading the cache key, a picture
         # that cannot be read, a failed route ends the turn with an error event, and the pictures are always discarded.
         try:
+            if not customer_id:  # kept from the start, so signing in during the first reply has a chat to move
+                save_quietly([])
             user_content = head + [{"type": "image", "source": {
                 "type": "base64", "media_type": u.media_type, "data": base64.b64encode(u.path.read_bytes()).decode()}}
                 for u in uploads] + [{"type": "text", "text": text}]
@@ -997,6 +1082,10 @@ class ShopService:
                 spent = self.spend.charge(message, model) or 0.0
                 cost[0] += spent
                 budget.settle(reserved, spent)
+                # A Claude or GPT model may have stood in for a local one that was down, which says nothing about it.
+                answered = str(getattr(message, "model", ""))
+                if uploads and is_local(model) and not answered.startswith(("claude-", "gpt-")):
+                    self.vision[model] = True
                 u = message.usage
                 emit({"type": "usage", "agent": "main", "model": getattr(message, "model", model),
                       "input_tokens": u.input_tokens, "output_tokens": u.output_tokens, "cost_usd": round(spent, 6),
@@ -1066,14 +1155,16 @@ class ShopService:
         except Exception as exc:  # an API error part-way: the conversation is still left valid
             message = str(exc) if isinstance(exc, VectorDbUnavailable) else describe(exc)
             log.warning("Shop: a turn failed: %s", message)
+            if isinstance(exc, NoVision):
+                self.vision[turn["model"]] = False
             self._close(steps, f"(This answer stopped: {message})")
             save_quietly(steps)
             emit({"type": "error", "message": message})
             emit({"type": "done", "stopped": "error", "text": "\n\n".join(texts), "cost_usd": round(cost[0], 6)})
         finally:
-            if customer_id:
-                for u in uploads:  # a picture is used once
-                    self.uploads_for(customer_id).discard(u.id)
+            for u in uploads:  # a picture is used once
+                self.uploads_for(customer_id).discard(u.id)
+                self.guest_uploads.discard(u.id)
 
     @staticmethod
     def _close(steps: list[dict[str, Any]], note: str) -> None:

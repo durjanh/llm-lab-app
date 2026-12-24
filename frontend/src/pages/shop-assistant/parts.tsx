@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { Comparison, Confirmation, Order, Product } from '@/services/shopService';
@@ -101,6 +101,62 @@ export function StockNote({ stock }: { stock: number }) {
   if (stock <= 0) return <span className="sh-stock out">Out of stock</span>;
   if (stock < 5) return <span className="sh-stock low">Only {stock} left</span>;
   return <span className="sh-stock">In stock</span>;
+}
+
+/** The sizes a product comes in; none for one without sizes. */
+export function sizesOf(p: Product): string[] {
+  const sizes = p.attributes?.sizes;
+  return Array.isArray(sizes) ? sizes.map(String) : [];
+}
+
+/** Asks which size to add, when Add is pressed where there is no size box: in the chat, or in a list of products.
+    Pressing a size adds it. */
+export function SizeDialog({
+  product,
+  onPick,
+  onClose,
+}: {
+  product: Product;
+  onPick: (size: string) => void;
+  onClose: () => void;
+}) {
+  const box = useRef<HTMLDialogElement>(null);
+  useEffect(() => box.current?.showModal(), []);
+  const close = () => box.current?.close(); // the browser then puts the focus back on the Add button
+  return (
+    // Its keys stay in it, so Escape does not close the chat behind it as well.
+    <dialog
+      ref={box}
+      className="sh-size-dialog"
+      aria-labelledby="sh-size-title"
+      onClose={onClose}
+      onClick={(e) => e.target === e.currentTarget && close()}
+      onKeyDown={(e) => e.stopPropagation()}
+    >
+      <div className="sh-modal">
+        <h2 id="sh-size-title">Choose a size</h2>
+        <p>{product.title}</p>
+        <div className="sh-chips">
+          {sizesOf(product).map((s) => (
+            <button
+              key={s}
+              type="button"
+              className="sh-chip"
+              onClick={() => {
+                close();
+                onPick(s);
+              }}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="sh-btn ghost" onClick={close}>
+          Cancel
+        </button>
+      </div>
+    </dialog>
+  );
 }
 
 export function ProductCard({

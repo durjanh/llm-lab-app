@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { filesFromClipboard, fitEffortFor, groupModels, type ComposerModel } from './composerLogic';
+import { PicturePreview } from './PicturePreview';
 import './chat-composer.css';
 
 /* The message box the lab's chat pages share: an auto-growing text box, files to attach (picked, dropped or pasted),
@@ -29,6 +30,8 @@ export interface ComposerFile {
   id: string;
   name: string;
   size?: number;
+  /** The picture itself, for a page that wants it shown. */
+  picture?: Blob;
 }
 
 export interface Uploading {
@@ -299,7 +302,11 @@ export function ChatComposer({
         <ul className="cc-chips" aria-label="Attached files">
           {attachments.map((f) => (
             <li key={f.id} className="cc-chip">
-              <span className="cc-chip-ext">{extOf(f.name) || 'file'}</span>
+              {f.picture ? (
+                <PicturePreview name={f.name} picture={f.picture} />
+              ) : (
+                <span className="cc-chip-ext">{extOf(f.name) || 'file'}</span>
+              )}
               <span className="cc-chip-name">{f.name}</span>
               {f.size !== undefined && <span className="cc-chip-size">{sizeText(f.size)}</span>}
               {!running && (

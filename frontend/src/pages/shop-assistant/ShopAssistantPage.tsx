@@ -10,6 +10,7 @@ import {
   type Product,
   type Recommendation,
   type Session,
+  type ShopActivityEvent,
   type ShopInfo,
 } from '@/services/shopService';
 import { ApiError } from '@/services/apiClient';
@@ -17,7 +18,7 @@ import { ActivityTracker, browserStorage, signInWithHistory, type Consent } from
 import { ChatWidget } from './ChatWidget';
 import { isExpired, message } from './errors';
 import { LabPanel } from './LabPanel';
-import { ConfirmationCard, LogoMark } from './parts';
+import { ConfirmationCard, LogoMark, SizeDialog, sizesOf } from './parts';
 import { AccountDialog, ConsentBanner, ProfilePanel } from './Privacy';
 import {
   basketCount,
@@ -50,6 +51,9 @@ const PICTURES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 const MAX_PICTURE = 10 * 1024 * 1024;
 const RETURN_REASONS = ["It doesn't fit", 'Not as described', 'Arrived damaged', 'Changed my mind'];
 
+/** What a guest pressed Add on, kept while they sign in. */
+type PendingAdd = { product: Product; size?: string };
+
 export default function ShopAssistantPage() {
   const service = shopService;
   const tracker = useMemo(
@@ -66,7 +70,12 @@ export default function ShopAssistantPage() {
   const [query, setQuery] = useState('');
   const [navOpen, setNavOpen] = useState(false);
   const [accountMenu, setAccountMenu] = useState(false);
-  const [dialog, setDialog] = useState<{ mode: 'sign-in' | 'create'; reason: string | null } | null>(null);
+  /** The sign-in box, why it opened, and the item a guest pressed Add on, which goes in once they have signed in. */
+  const [dialog, setDialog] = useState<{
+    mode: 'sign-in' | 'create';
+    reason: string | null;
+    add?: PendingAdd;
+  } | null>(null);
   const [toast, setToast] = useState('');
   const [localChanges, setLocalChanges] = useState(0);
 
@@ -79,6 +88,8 @@ export default function ShopAssistantPage() {
     state: 'pending' | 'accepted' | 'cancelled' | 'failed';
   } | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
+  /** The product whose size is being asked for, after Add was pressed without one. */
+  const [sizing, setSizing] = useState<Product | null>(null);
   const [recommended, setRecommended] = useState<Recommendation[]>([]);
   const [returning, setReturning] = useState<{
     itemId: string;
@@ -210,17 +221,23 @@ export default function ShopAssistantPage() {
     if (window.matchMedia?.('(max-width: 720px)').matches) setChatOpen(false);
   };
 
-  const needAccount = (reason: string) => setDialog({ mode: 'sign-in', reason });
+  const needAccount = (reason: string, add?: PendingAdd) => setDialog({ mode: 'sign-in', reason, add });
 
   // ----- the shopper's own things -----
+  /** Puts one of a product in the basket, and gives the words that say so. */
+  const putInBasket = async (p: Product, size?: string) => {
+    setBasket(await service.addToBasket(p.id, 1, size));
+    tracker.record('add_to_basket', { product_id: p.id, qty: 1 }, page);
+    return `Added ${p.title}${size ? ` (size ${size})` : ''} to your basket.`;
+  };
   const addToBasket = async (p: Product, size?: string) => {
-    if (!signedIn) return needAccount('Sign in or create an account to use a basket.');
+    if (!size && sizesOf(p).length > 1) return setSizing(p);
+    if (!signedIn)
+      return needAccount(`Sign in or create an account to add ${p.title} to your basket.`, { product: p, size });
     if (adding) return;
     setAdding(p.id);
     try {
-      setBasket(await service.addToBasket(p.id, 1, size));
-      tracker.record('add_to_basket', { product_id: p.id, qty: 1 }, page);
-      say(`Added ${p.title} to your basket.`);
+      say(await putInBasket(p, size));
     } catch (e) {
       if (isExpired(e)) expire();
       else say(message(e));
@@ -314,20 +331,28 @@ export default function ShopAssistantPage() {
   };
 
   // ----- accounts -----
-  const afterSignIn = (s: Session) => {
+  /** Starts a session, bringing along what the guest browsed, the chat they were having and the item they wanted. */
+  const enter = async (start: (events: ShopActivityEvent[], chatId: string | null) => Promise<Session>) => {
+    const chatId = chatRef.current.sessionId;
+    stop(); // a reply still being written ends here, and its chat moves into the account
+    const s = await signInWithHistory(tracker, (events) => start(events, chatId));
+    // Before the page shows the new session and loads its basket, so that basket already has the item in it.
+    const add = dialog?.add;
+    const added =
+      add &&
+      (await putInBasket(add.product, add.size).catch(
+        (e) => `${add.product.title} was not added to your basket: ${message(e)}`,
+      ));
     setSession(s);
-    setChat(EMPTY_CHAT); // a different shopper must not see the last one's conversation
+    if (signedIn) setAttachments([]); // changing shopper: the last one's pictures are not this one's to send
+    // The chat goes on only when the server says it is this shopper's: nobody may see another's conversation.
+    setChat((c) => (s.chat_session_id && s.chat_session_id === c.sessionId ? c : EMPTY_CHAT));
     setLocalChanges((n) => n + 1);
-    say(`Signed in as ${s.customer.display_name}.`);
+    say([`Signed in as ${s.customer.display_name}.`, added].filter(Boolean).join(' '));
   };
-  const signIn = async (c: Customer) => {
-    abort.current?.abort();
-    afterSignIn(await signInWithHistory(tracker, (events) => service.signIn(c.id, events)));
-  };
-  const createAccount = async (name: string, email: string) => {
-    abort.current?.abort();
-    afterSignIn(await signInWithHistory(tracker, (events) => service.createAccount(name, email, events)));
-  };
+  const signIn = (c: Customer) => enter((events, chatId) => service.signIn(c.id, events, chatId));
+  const createAccount = (name: string, email: string) =>
+    enter((events, chatId) => service.createAccount(name, email, events, chatId));
   const signOut = async () => {
     abort.current?.abort();
     await tracker.flush().catch(() => undefined);
@@ -336,6 +361,7 @@ export default function ShopAssistantPage() {
     tracker.clearLocal(); // back to a guest with an empty history
     setSession(null);
     setBasket(null);
+    setAttachments([]);
     setChat(EMPTY_CHAT);
     setCheckout(null);
     setAccountMenu(false);
@@ -382,9 +408,7 @@ export default function ShopAssistantPage() {
           ? 'Waiting for the pictures to upload.'
           : pictureBlock;
   const notice =
-    attachments.length > 0 && !auto && chosen && chosen.images === undefined && chosen.provider === 'local'
-      ? 'This model may not read pictures.'
-      : null;
+    attachments.length > 0 && !auto && chosen?.images === null ? 'This model may not read pictures.' : null;
 
   /** Sends a message; `begin` lets a quick-reply chip mark its question answered in the same step. */
   const send = async (raw: string, begin?: (s: ChatState) => ChatState): Promise<boolean> => {
@@ -395,15 +419,7 @@ export default function ShopAssistantPage() {
     const files = attachments;
     setAttachments([]);
     setProblems([]);
-    setChat((s) =>
-      begin
-        ? begin(s)
-        : startTurn(
-            s,
-            t,
-            files.map((f) => f.name),
-          ),
-    );
+    setChat((s) => (begin ? begin(s) : startTurn(s, t, files)));
     const body: ChatRequest = {
       session_id: chatRef.current.sessionId ?? undefined,
       text: t.slice(0, 4000),
@@ -437,6 +453,8 @@ export default function ShopAssistantPage() {
       })
       .finally(() => {
         if (abort.current === ctl) abort.current = null;
+        // It may now be known whether a local model reads pictures. Failing to ask is no fault of the chat's.
+        if (files.length) service.info().then(setInfo, () => undefined);
       });
     return true;
   };
@@ -467,11 +485,13 @@ export default function ShopAssistantPage() {
     const take = ok.slice(0, room);
     setProblems(bad);
     if (!take.length) return;
-    if (!signedIn) return setProblems([...bad, 'Sign in to attach pictures.']);
     setUploading(take.map((f) => ({ name: f.name, progress: 0 })));
     try {
       const done = await service.upload(take, (p) => setUploading(take.map((f) => ({ name: f.name, progress: p }))));
-      setAttachments((a) => [...a, ...(done ?? []).map((u) => ({ id: u.id, name: u.name, size: u.size }))]);
+      setAttachments((a) => [
+        ...a,
+        ...(done ?? []).map((u, i) => ({ id: u.id, name: u.name, size: u.size, picture: take[i] })),
+      ]);
     } catch (e) {
       if (isExpired(e)) expire();
       setProblems([...bad, message(e)]);
@@ -861,10 +881,14 @@ export default function ShopAssistantPage() {
         </div>
       )}
 
+      {sizing && (
+        <SizeDialog product={sizing} onPick={(size) => addToBasket(sizing, size)} onClose={() => setSizing(null)} />
+      )}
+
       <AccountDialog
         open={!!dialog}
         mode={dialog?.mode ?? 'sign-in'}
-        onMode={(mode) => setDialog((d) => ({ mode, reason: d?.reason ?? null }))}
+        onMode={(mode) => setDialog((d) => d && { ...d, mode })}
         service={service}
         onClose={() => setDialog(null)}
         onSignIn={signIn}

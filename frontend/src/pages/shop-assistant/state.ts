@@ -1,6 +1,7 @@
 /* The chat widget's state, kept free of React so it can be tested: messages built from the stream's events, the
    pieces each reply carries (products, a comparison, a question with quick replies, a confirmation, an order), the
    activity log, the basket the agent last reported, and the context the chat sends about where the shopper is. */
+import type { ComposerFile } from '@/components/chat/ChatComposer';
 import type { Basket, ChatContext, Comparison, Confirmation, Order, Product, ShopEvent } from '@/services/shopService';
 
 export type Block =
@@ -29,7 +30,8 @@ export interface UserMessage {
   role: 'user';
   id: string;
   text: string;
-  attachments: string[];
+  /** The pictures sent with it, kept in the browser: the server deletes its copy once the reply has used it. */
+  attachments: ComposerFile[];
   time: number;
 }
 
@@ -76,7 +78,12 @@ let counter = 0;
 const nextId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${(counter++).toString(36)}`;
 
 /** Adds the shopper's message and an empty reply that the stream will fill. */
-export function startTurn(state: ChatState, text: string, attachments: string[] = [], now = Date.now()): ChatState {
+export function startTurn(
+  state: ChatState,
+  text: string,
+  attachments: ComposerFile[] = [],
+  now = Date.now(),
+): ChatState {
   const user: UserMessage = { role: 'user', id: nextId('u'), text, attachments, time: now };
   const bot: BotMessage = {
     role: 'bot',
