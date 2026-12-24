@@ -17,8 +17,10 @@ from __future__ import annotations
 import hashlib
 import importlib
 import json
+import os
 import re
 import shutil
+import stat
 import time
 import urllib.request
 import uuid
@@ -54,18 +56,34 @@ class Workspace:
         return WORKSPACES / self.id
 
     def prepare(self, skills: list[str]) -> None:
-        for d in ("inputs", "work", OUTPUTS):
-            (self.root / d).mkdir(parents=True, exist_ok=True)
+        for d in ("inputs", "work", OUTPUTS, "skills"):
+            self.folder(d)
         for name in skills:
             target = self.root / "skills" / name
             if not target.exists():
                 shutil.copytree(SKILLS_DIR / name, target, ignore=shutil.ignore_patterns("__pycache__"))
 
+    def folder(self, name: str) -> Path:
+        """One of the workspace's own folders, made if need be. Code in the sandbox can put a link in its place, and
+        this process, which is outside the sandbox, must not write through one."""
+        folder = self.root / name
+        if folder.is_symlink():
+            folder.unlink()
+        folder.mkdir(parents=True, exist_ok=True)
+        return folder
+
+    def touch(self) -> None:
+        """Marks the workspace as in use, so prune keeps it: writing inside its folders does not."""
+        if self.root.is_dir():
+            os.utime(self.root)
+
     def add_input(self, name: str, content: bytes) -> str:
         """Saves a file the user attached in inputs/, and returns its path in the workspace."""
         safe = re.sub(r"[^\w.\- ]", "_", Path(name).name).strip() or "file"
-        (self.root / "inputs").mkdir(parents=True, exist_ok=True)
-        (self.root / "inputs" / safe).write_bytes(content)
+        target = self.folder("inputs") / safe
+        if target.is_symlink():
+            target.unlink()
+        target.write_bytes(content)
         return f"inputs/{safe}"
 
     def delete(self) -> None:
@@ -85,7 +103,9 @@ def prune(keep: int = 50, max_age_s: float = 24 * 3600) -> None:
 
 def workspace(container_id: str | None) -> Workspace:
     if container_id and re.fullmatch(r"[0-9a-f]{32}", container_id) and (WORKSPACES / container_id).is_dir():
-        return Workspace(container_id)
+        ws = Workspace(container_id)
+        ws.touch()
+        return ws
     return Workspace()
 
 
@@ -94,7 +114,25 @@ def current_files(container_id: str | None, pattern: str) -> dict[str, Path]:
     if not container_id or not re.fullmatch(r"[0-9a-f]{32}", container_id):
         return {}
     out = WORKSPACES / container_id / OUTPUTS
-    return {file_id(p): p for p in sorted(out.glob(pattern)) if p.is_file()}
+    return {file_id(p, content): p for p in sorted(out.glob(pattern)) if (content := read_output(p)) is not None}
+
+
+def read_output(path: Path) -> bytes | None:
+    """A made file's contents, or None when it is not an ordinary file in a workspace's own outputs/. Code in the
+    sandbox can leave a link there, or swap outputs/ itself for one, to have this process, which is outside the
+    sandbox, read a file it may not; so neither the folder nor the file is ever opened through a link."""
+    try:
+        folder = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    except OSError:
+        return None
+    try:
+        with open(os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=folder), "rb") as f:
+            found = os.fstat(f.fileno())  # one name only: a second could be a file outside, linked the other way
+            return f.read() if stat.S_ISREG(found.st_mode) and found.st_nlink == 1 else None
+    except OSError:
+        return None
+    finally:
+        os.close(folder)
 
 
 def describe_skills(names: list[str]) -> str:
@@ -107,9 +145,9 @@ def describe_skills(names: list[str]) -> str:
     return "Skills you can read with read_skill:\n" + "\n".join(lines)
 
 
-def file_id(path: Path) -> str:
+def file_id(path: Path, content: bytes) -> str:
     """An id for one version of a made file: the same file changed later gets a new id."""
-    digest = hashlib.sha256(str(path).encode() + b"\0" + path.read_bytes()).hexdigest()
+    digest = hashlib.sha256(str(path).encode() + b"\0" + content).hexdigest()
     return f"sbx_{digest[:32]}"
 
 
@@ -155,9 +193,11 @@ class Runner:
         self.made: dict[str, Path] = {}
 
     def _snapshot(self) -> dict[Path, str]:
+        """Every file in outputs/, with the id of its present version."""
         out = self.ws.root / OUTPUTS
-        return {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(out.iterdir()) if p.is_file()} \
-            if out.is_dir() else {}
+        if out.is_symlink() or not out.is_dir():
+            return {}
+        return {p: file_id(p, content) for p in sorted(out.iterdir()) if (content := read_output(p)) is not None}
 
     def _new_files(self) -> list[str]:
         now = self._snapshot()
@@ -165,19 +205,19 @@ class Runner:
         self.seen = now
         ids = []
         for p in fresh:
-            i = file_id(p)
-            self.made[i] = p
-            ids.append(i)
+            self.made[now[p]] = p
+            ids.append(now[p])
         return ids
 
     def call(self, name: str, args: dict) -> tuple[str, bool, list[str]]:
         """(result text, is_error, ids of files made) for one tool call."""
+        self.ws.touch()
         if name == "read_skill":
             skill = str(args.get("name", "")).strip()
             self.emit({"type": "step", "name": "read_skill", "detail": skill})
             if skill not in self.skills:
                 return f"No skill called {skill!r}. Skills: {', '.join(self.skills)}", True, []
-            return (self.ws.root / "skills" / skill / "SKILL.md").read_text(), False, []
+            return (SKILLS_DIR / skill / "SKILL.md").read_text(), False, []  # ours, not the copy code can change
         if name == "write_file":
             rel = str(args.get("path", ""))
             target = (self.ws.root / rel).resolve()

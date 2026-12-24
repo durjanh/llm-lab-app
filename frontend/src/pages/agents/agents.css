@@ -28,3 +28,13 @@
 .page-agents .crit{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
 .page-agents .crit .card h3{margin:0 0 4px;font-size:15px}
 .page-agents .crit .card p{font-size:14px;margin:0}
+/* What parallel tool calls save */
+.page-agents .pc-way{margin:14px 0}
+.page-agents .pc-way p{margin:2px 0 6px}
+.page-agents .pc-way svg{width:100%;height:auto;display:block;background:var(--surface2);border-radius:6px}
+.page-agents .pc-head{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.page-agents .pc rect.model{fill:var(--brand)}
+.page-agents .pc rect.tool{fill:var(--s2)}
+.page-agents .pc-key{display:inline-block;width:12px;height:10px;border-radius:2px;margin-left:6px}
+.page-agents .pc-key.model{background:var(--brand);margin-left:0}
+.page-agents .pc-key.tool{background:var(--s2)}

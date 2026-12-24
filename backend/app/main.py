@@ -12,6 +12,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
+import anyio.to_thread
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, Response
@@ -51,6 +52,7 @@ logging.getLogger("uvicorn.error").addFilter(_QuietShutdown())
 
 MAX_BODY_BYTES = 256 * MB
 SHUTDOWN_WAIT_S = 10
+STREAM_THREADS = 200  # requests worked on at once; nearly all of them only wait
 
 
 def create_app(settings: Settings | None = None, client: Any = None, browser: Any = None,
@@ -63,6 +65,9 @@ def create_app(settings: Settings | None = None, client: Any = None, browser: An
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # The MCP lab's server is a mounted app; mounted apps' startup does not run by itself.
         mcp_app = app.state.container.mcp_lab.app
+        # A page's stream holds one of these threads while it waits for the next event. The default of 40 would let a busy
+        # Genie, with its line of people waiting, hold up every other route.
+        anyio.to_thread.current_default_thread_limiter().total_tokens = STREAM_THREADS
         hooks = app.state.container.lifecycle()
         await start_all(hooks)
         try:

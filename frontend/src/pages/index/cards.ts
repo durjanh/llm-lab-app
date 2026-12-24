@@ -239,6 +239,14 @@ export const CARDS: Record<Section, LabCard[]> = {
       needs: 'Runs in your browser',
     },
     {
+      path: '/genie',
+      num: 'Lab 131',
+      title: 'Genie: talk to your data',
+      text: 'Ask the shop’s data in plain English: Claude writes PostgreSQL at run time over read-only views, searches the policy documents, and answers with the SQL, a table and a chart. It makes Excel, PowerPoint and PDF files in a sandbox, and a dashboard drafts widgets from a sentence.',
+      decides: 'what a curated space (instructions, trusted queries, benchmarks) needs before people can trust the answers.',
+      needs: 'Needs the backend, PostgreSQL with the shop’s data, and a model',
+    },
+    {
       path: '/tabular',
       num: 'Lab 82',
       title: 'Tabular foundation models',

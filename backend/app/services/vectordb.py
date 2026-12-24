@@ -20,6 +20,7 @@ from ..gateways.claude import ClaudeGateway
 from ..gateways.local_embeddings import LocalEmbedder, LocalEmbeddingsUnavailable
 from ..gateways.pgvector import Filters, Labels, VectorDbUnavailable, VectorStore, create_sql
 from ..shared import DEFAULT_MODEL, HANDBOOK, ROOT, text_of
+from . import genie_docs
 from .spend import SpendTracker
 
 CHUNK_CHARS = 700  # about 150 words: small enough to be about one thing, big enough to make sense alone
@@ -106,6 +107,8 @@ def samples() -> dict[str, dict[str, Any]]:
                        "documents": {name: text for name, (text, _, _) in RESTRICTED.items()},
                        "labels": {name: Labels(access=access, tags=tuple(tags))
                                   for name, (_, access, tags) in RESTRICTED.items()}},
+        "shop": {"collection": genie_docs.COLLECTION, "title": "Northwind shop policies (Genie's documents)",
+                 "documents": genie_docs.DOCUMENTS},
         "tickets": {"collection": "tickets", "title": "Support tickets (regions, dates and metadata)",
                     "documents": {name: text for name, text, _ in TICKETS},
                     "labels": {name: labels for name, _, labels in TICKETS}},

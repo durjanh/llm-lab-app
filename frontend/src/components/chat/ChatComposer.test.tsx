@@ -103,6 +103,15 @@ describe('the + menu', () => {
   });
 });
 
+describe('a page that takes no files', () => {
+  it('has no + menu', () => {
+    const { onPick: _, ...rest } = base();
+    const html = renderToString(<ChatComposer {...rest} />);
+    expect(html).not.toContain('Attach files');
+    expect(html).toContain('aria-label="Send"');
+  });
+});
+
 describe('Auto', () => {
   const auto = (on: boolean, last: string | null = null) => ({ on, onToggle: () => {}, last });
 

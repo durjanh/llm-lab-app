@@ -78,6 +78,9 @@ function summary(config: ServeConfig, concurrency: number): ReplaySummary {
 }
 
 const show = () => render(<ServeAdapter adapters={[adapter]} system="Extract the order." />);
+/** Waits for the running endpoint's own line. "Serving" alone is also in a paragraph that is there from the start, so a
+    test that waited for that could click Replay before the status had arrived, while it was still disabled. */
+const serving = () => screen.findByText(/^Serving at/);
 /** The replay's results table, found by its first column. */
 const results = () => screen.getByRole('columnheader', { name: 'Configuration' }).closest('table')!;
 
@@ -138,7 +141,7 @@ describe('from checkpoint to endpoint', () => {
     fireEvent.change(screen.getByLabelText('Activations'), { target: { value: 'vr-sparsequant' } });
     fireEvent.change(screen.getByLabelText('VR-SparseQuant p'), { target: { value: '0.4' } });
     fireEvent.click(screen.getByRole('button', { name: 'Start the endpoint' }));
-    await screen.findByText(/Serving/);
+    await serving();
     expect(start).toHaveBeenCalledWith(adapter.id, {
       device: 'gpu',
       dtype: 'bfloat16',
@@ -222,7 +225,7 @@ describe('from checkpoint to endpoint', () => {
       onEvent({ type: 'done' });
     });
     show();
-    await screen.findByText(/Serving/);
+    await serving();
     fireEvent.click(screen.getByLabelText('C=2')); // on
     fireEvent.click(screen.getByLabelText('C=16')); // off
     fireEvent.change(screen.getByLabelText('Emails per level'), { target: { value: '60' } });
@@ -236,12 +239,15 @@ describe('from checkpoint to endpoint', () => {
   });
 
   it('reports a failed replay, and a cancelled one quietly', async () => {
-    vi.spyOn(loraService, 'serveStatus').mockResolvedValue(running());
+    vi.spyOn(loraService, 'serveStatus').mockImplementation(async () => {
+      await new Promise((r) => setTimeout(r, 20)); // as a busy machine would: Replay stays disabled until then
+      return running();
+    });
     const replay = vi.spyOn(loraService, 'replay').mockImplementation(async (_n, _l, onEvent) => {
       onEvent({ type: 'error', message: 'A replay is already running.' });
     });
     show();
-    await screen.findByText(/Serving/);
+    await serving();
     fireEvent.click(screen.getByRole('button', { name: 'Replay' }));
     expect(await screen.findByText('A replay is already running.')).toBeTruthy();
 
@@ -267,7 +273,7 @@ describe('from checkpoint to endpoint', () => {
       onEvent({ type: 'summary', ...summary({ ...CONFIG, max_batch: batch }, 1) });
     });
     show();
-    await screen.findByText(/Serving/);
+    await serving();
     for (batch = 1; batch <= 5; batch++) {
       status.mockResolvedValue(running({ ...CONFIG, max_batch: batch + 1 }));
       fireEvent.click(screen.getByRole('button', { name: 'Replay' }));
@@ -288,7 +294,7 @@ describe('from checkpoint to endpoint', () => {
       });
     });
     show();
-    await screen.findByText(/Serving/);
+    await serving();
     fireEvent.click(screen.getByRole('button', { name: 'Replay' }));
     expect(await screen.findByText(/measure the simulation, not the format/)).toBeTruthy();
     expect(within(results()).getByText(/W4A4 VR-SQ p 0.85/)).toBeTruthy();

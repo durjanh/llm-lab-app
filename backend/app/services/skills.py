@@ -80,7 +80,12 @@ class SkillsService:
     def file_bytes(self, file_id: str) -> bytes:
         """The content of a made file, wherever it was made. A sandbox file is read as it is now."""
         path = self.files.path(file_id)
-        return path.read_bytes() if path is not None else self.claude.file_bytes(file_id)
+        if path is None:
+            return self.claude.file_bytes(file_id)
+        content = S.read_output(path)
+        if content is None:
+            raise FileNotFoundError(path)
+        return content
 
     def download(self, file_id: str) -> tuple[str, str, bytes]:
         """(name, media type, content) of a file a skill made here."""

@@ -188,8 +188,10 @@
   **A:** The Generative AI Engineer Associate: chunking and retrieval, chains and agents, guardrails, Vector Search, MLflow evaluation and monitoring. The Context Engineer Associate goes further into what an agent sees: system prompts, memory, tool design, compaction and multi-agent hand-offs.
 - **Q:** How much can you practise without Databricks?
   **A:** The ideas, a fair amount: retrieval, evaluation, guardrails, tuning, cross-validation and the medallion layers run in the lab. The platform features (Unity Catalog grants, Lakeflow, Genie, Model Serving, bundles) need a workspace, and the maps say which.
+- **Q:** How do you choose a chunking strategy?
+  **A:** From the documents, the questions and the limits, then measure. Clear headings suit section chunks; unstructured prose suits fixed size with 10 to 20% overlap, or semantic chunks where the topic drifts; precise questions that need context suit parent-child or sentence windows. Every chunk must fit the embedding model's context length, or its end is never read. Then score two to four strategies by Hit@k and MRR on questions with known answers; `/embeddings` does this for five strategies.
 
-**What I built:** one page per certification from the exam guides each certification page links, read on 22 December 2026. Each objective is matched to lab pages by its wording; anything platform-only is marked "in Databricks". Each map lists the courses its guide recommends, linked to their pages in Databricks' catalogue.
+**What I built:** one page per certification from the exam guides each certification page links, read on 22 December 2026. Each objective is matched to lab pages by its wording; anything platform-only is marked "in Databricks". Each map lists the courses its guide recommends, linked to their pages in Databricks' catalogue. The Generative AI map ends with 30 practice questions written for the lab, each answered with the reason and the labs that cover it.
 
 ## GenAI Engineering Roadmap (`/roadmap`)
 

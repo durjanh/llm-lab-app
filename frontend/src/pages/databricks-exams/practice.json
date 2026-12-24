@@ -1,0 +1,459 @@
+{
+  "db-genai": [
+    {
+      "section": 1,
+      "objective": "1.1",
+      "question": "A downstream service parses the model's reply into a category and a priority. Replies sometimes arrive with an introduction or in a different shape. What should change in the prompt?",
+      "options": [
+        "Add \"please answer in JSON\" at the end",
+        "Raise the temperature so the model tries other formats",
+        "Give the exact JSON shape with the allowed values, one worked example, and say to return only the JSON object",
+        "Ask for a markdown table instead, which is easier to read"
+      ],
+      "answer": 2,
+      "why": "A named shape, allowed values and an example leave nothing to guess, and \"only the JSON\" removes the introduction. Where the platform offers structured output, use it as well, and validate before use.",
+      "links": [
+        ["Prompting", "/prompting"],
+        ["Structured extraction", "/extraction"]
+      ]
+    },
+    {
+      "section": 1,
+      "objective": "1.2",
+      "question": "A retailer wants every incoming customer email sent to one of twelve departments. Which model task fits?",
+      "options": ["Classification", "Summarisation", "Translation", "Open-ended text generation"],
+      "answer": 0,
+      "why": "The output is one label from a fixed set, which is classification. A summary or free text would still need something to turn it into a department.",
+      "links": [["AI engineering", "/ai-engineering"]]
+    },
+    {
+      "section": 1,
+      "objective": "1.5",
+      "question": "An agent must answer \"Is my order late, and can I have a refund?\" and may issue refunds within policy. In what order should it use its tools?",
+      "options": [
+        "Issue the refund, then look up the order to confirm",
+        "Check the refund policy, issue the refund, then look up the customer",
+        "Look up the customer, get the order status, check the refund policy, then issue the refund if allowed",
+        "Ask the model to decide without tools, then log the answer"
+      ],
+      "answer": 2,
+      "why": "Gather knowledge first and take the action last, once the facts and the rules say it is allowed. An action that cannot be undone should never come before the checks.",
+      "links": [
+        ["Agents", "/agents"],
+        ["Agent frameworks", "/agent-frameworks"]
+      ]
+    },
+    {
+      "section": 1,
+      "objective": "1.4",
+      "question": "Claim handlers want a short summary of a claim's documents, with each statement traceable to a document. Which description of the pipeline's inputs and outputs fits?",
+      "options": [
+        "Input: a handler's free-text question. Output: the raw retrieved documents",
+        "Input: the whole claims database on every call. Output: a summary",
+        "Input: the claim id. Output: a yes or no decision on paying the claim",
+        "Input: the claim id, used to retrieve that claim's documents. Output: a summary whose statements cite document ids"
+      ],
+      "answer": 3,
+      "why": "The goal names both the input (one claim) and what the output must carry (a summary with sources). Deciding payment is a different goal, and passing the whole database is neither possible nor needed.",
+      "links": [["Embeddings and RAG", "/embeddings"]]
+    },
+    {
+      "section": 2,
+      "objective": "2.1",
+      "question": "Product manuals have clear headings, and most answers sit inside one subsection. The embedding model reads 512 tokens, and some subsections run to 1,500 tokens. Which chunking strategy fits?",
+      "options": [
+        "Split by heading, then split long subsections into pieces under 512 tokens, keeping the heading on each piece",
+        "One chunk per manual",
+        "Fixed chunks of 2,000 tokens, so no subsection is split",
+        "One chunk per sentence, with the headings dropped"
+      ],
+      "answer": 0,
+      "why": "Headings follow the author's own topics, and every chunk must fit the embedding model or its end is never read. Keeping the heading on each piece keeps its context.",
+      "links": [
+        ["Embeddings and RAG: chunking strategies compared", "/embeddings#chunking-strategies"],
+        ["Embeddings and RAG: context length", "/embeddings#context-length"]
+      ]
+    },
+    {
+      "section": 2,
+      "objective": "2.7",
+      "question": "Users ask precise questions whose answer is one sentence, but the model needs the surrounding paragraph to answer well. Which retrieval design fits?",
+      "options": [
+        "A higher temperature",
+        "Larger fixed chunks only",
+        "Keyword search only",
+        "Parent-child: embed small chunks for matching, and send each match's parent section to the model"
+      ],
+      "answer": 3,
+      "why": "Small chunks match precise questions well; sending their parent gives the model the context. Larger chunks alone dilute the match.",
+      "links": [["Embeddings and RAG: chunking strategies compared", "/embeddings#chunking-strategies"]]
+    },
+    {
+      "section": 2,
+      "objective": "2.2",
+      "question": "Retrieval often returns chunks that hold only the company's legal disclaimer and a page footer. What is the best fix?",
+      "options": [
+        "Retrieve more chunks per question",
+        "Remove repeated headers, footers and boilerplate from the documents before chunking, and re-index",
+        "Switch to a larger LLM",
+        "Add \"ignore disclaimers\" to the system prompt"
+      ],
+      "answer": 1,
+      "why": "The noise is in the index, so it competes with real content for every question. Cleaning at ingestion removes it for good; the other options work around it and still spend context on it.",
+      "links": [["Embeddings and RAG: filtering what does not belong", "/embeddings#cleaning"]]
+    },
+    {
+      "section": 2,
+      "objective": "2.3",
+      "question": "The source documents are scanned paper invoices saved as PDFs. pypdf returns almost no text. Why, and what should you use?",
+      "options": [
+        "The pages are images with no text layer, so the text must be recognised with OCR (for example pytesseract or a document service)",
+        "pypdf needs a licence key; buy one",
+        "The PDFs are encrypted; use python-docx instead",
+        "The text is there but in another language; translate first"
+      ],
+      "answer": 0,
+      "why": "pypdf reads a PDF's text layer, and a scan has none. OCR recognises the characters in the image; check its quality before indexing.",
+      "links": [["Embeddings and RAG: which package for which source", "/embeddings#extraction"]]
+    },
+    {
+      "section": 2,
+      "objective": "2.6",
+      "question": "You have 50 questions, each with the one passage that answers it. You want to know how often that passage appears in the top 5 results. Which measure is that?",
+      "options": ["BLEU", "Recall at 5 (hit rate at 5)", "Perplexity", "Time to first token"],
+      "answer": 1,
+      "why": "Recall at k counts how often the right passage is in the top k. MRR adds how high it ranks. BLEU and perplexity score generated text, not retrieval.",
+      "links": [
+        ["Embeddings and RAG: Hit@k and MRR", "/embeddings#chunking-strategies"],
+        ["Search ingestion and relevance", "/search-pipeline"]
+      ]
+    },
+    {
+      "section": 2,
+      "objective": "2.8",
+      "question": "The right passage is usually somewhere in the top 20 results but rarely in the top 3 that are sent to the model. What should you add?",
+      "options": [
+        "More passages: send all 20",
+        "A reranker that reads the question with each of the 20 passages and reorders them, then send the best 3",
+        "A larger embedding dimension",
+        "A lower temperature"
+      ],
+      "answer": 1,
+      "why": "A cross-encoder judges relevance more precisely than comparing vectors, but is too slow for the whole index, so it reorders a shortlist. Sending all 20 costs tokens and buries the answer.",
+      "links": [["Embeddings and RAG: reranking", "/embeddings"]]
+    },
+    {
+      "section": 3,
+      "objective": "3.8",
+      "question": "The embedding model reads 512 tokens, and chunks are about 1,200 tokens. Answers near the end of a chunk are never retrieved. What is happening, and what fixes it?",
+      "options": [
+        "The vector index is corrupt; rebuild it",
+        "The LLM's context window is too small; use a larger LLM",
+        "The similarity threshold is too high; lower it",
+        "Text past the model's context length is ignored, so make chunks shorter than the limit or use a model with a longer one"
+      ],
+      "answer": 3,
+      "why": "An embedding model drops what it cannot read without an error, so the end of each chunk never reaches its vector. Fit the chunks to the model, or the model to the chunks, then re-embed.",
+      "links": [["Embeddings and RAG: context length, measured", "/embeddings#context-length"]]
+    },
+    {
+      "section": 3,
+      "objective": "3.6",
+      "question": "A public chatbot's users try to make it reveal its instructions and to discuss topics it should not. What protects it best?",
+      "options": [
+        "A longer system prompt asking the model to refuse",
+        "A larger model, which is harder to trick",
+        "A guardrail that checks inputs for injection and off-topic requests before the model, and checks outputs before they are shown",
+        "Logging every conversation for review"
+      ],
+      "answer": 2,
+      "why": "Checks outside the model hold even when the prompt is attacked; instructions inside it can be talked around. Logging helps afterwards but prevents nothing.",
+      "links": [
+        ["Guardrails", "/guardrails"],
+        ["Prompt injection", "/injection"]
+      ]
+    },
+    {
+      "section": 3,
+      "objective": "3.7",
+      "question": "A high-volume service classifies short messages and must answer in under a second. Which model should you choose?",
+      "options": [
+        "The largest model available, to be safe",
+        "A model fine-tuned on unrelated data",
+        "A model chosen by its general benchmark ranking",
+        "The smallest, cheapest model that meets the quality bar on your evaluation set"
+      ],
+      "answer": 3,
+      "why": "Choose on the task's own measure: if a small model meets the bar, its speed and cost win at volume. General benchmarks do not measure your task.",
+      "links": [
+        ["Cost and quality frontier", "/pareto"],
+        ["Evals", "/evals"]
+      ]
+    },
+    {
+      "section": 3,
+      "objective": "3.4",
+      "question": "A signed-in customer asks \"What is the warranty on my order?\". The app knows their customer id. How should the prompt be built?",
+      "options": [
+        "Send the question alone and let the model guess",
+        "Look up the order's product and purchase date, add them to the prompt, and use them to filter retrieval of the warranty terms",
+        "Ask the customer to paste their order details",
+        "Put every product's warranty terms in the prompt"
+      ],
+      "answer": 1,
+      "why": "Key fields the app already holds make the question answerable and narrow retrieval to the right terms, at little cost.",
+      "links": [
+        ["Prompting", "/prompting"],
+        ["Vector database: filters", "/vector-db"]
+      ]
+    },
+    {
+      "section": 3,
+      "objective": "3.2",
+      "question": "Answers read well but sometimes cite policies that do not exist in the retrieved documents. What kind of problem is this, and how do you check for it?",
+      "options": [
+        "A latency problem; measure response times",
+        "A tokenisation problem; change the tokenizer",
+        "A formatting problem; add a JSON schema",
+        "A groundedness problem; check each answer's claims against the retrieved context"
+      ],
+      "answer": 3,
+      "why": "Fluent text that the sources do not support is a hallucination. A groundedness (faithfulness) check compares the answer with the context it was given.",
+      "links": [
+        ["Evals", "/evals"],
+        ["Evaluation harness", "/eval-harness"]
+      ]
+    },
+    {
+      "section": 3,
+      "objective": "3.12",
+      "question": "Which statement about evaluation and monitoring is right?",
+      "options": [
+        "They are the same thing at different times of day",
+        "Evaluation needs live users; monitoring needs labelled data",
+        "Monitoring replaces evaluation once the app is live",
+        "Evaluation scores a version on a fixed set of examples before release; monitoring watches live traffic for quality, cost, latency and errors after release"
+      ],
+      "answer": 3,
+      "why": "Evaluation decides whether a version is good enough to release. Monitoring finds what changes afterwards, and its examples feed the next evaluation set.",
+      "links": [
+        ["Evaluation harness", "/eval-harness"],
+        ["Observability", "/observability"]
+      ]
+    },
+    {
+      "section": 3,
+      "objective": "3.3",
+      "question": "Users search by exact product codes such as \"XR-2210\", and semantic search keeps returning similar products instead. What helps most?",
+      "options": [
+        "Bigger chunks",
+        "A larger embedding model",
+        "Hybrid search: keyword and vector results merged",
+        "A higher similarity threshold"
+      ],
+      "answer": 2,
+      "why": "Embeddings blur exact codes and names; keyword search matches them. Merging both rankings keeps meaning search for everything else.",
+      "links": [
+        ["Embeddings and RAG: hybrid search", "/embeddings"],
+        ["Vector database", "/vector-db"]
+      ]
+    },
+    {
+      "section": 4,
+      "objective": "4.5",
+      "question": "How do you register a model to Unity Catalog with MLflow?",
+      "options": [
+        "Set the registry URI to \"databricks-uc\" and register under a three-level name: catalog.schema.model",
+        "Save the model as a file in DBFS and share the path",
+        "Register under a one-word name in the workspace registry",
+        "Export the model to ONNX first; Unity Catalog accepts only ONNX"
+      ],
+      "answer": 0,
+      "why": "Unity Catalog models live in a catalog and schema like tables, so they get its permissions, lineage and sharing.",
+      "links": [["MLOps: the model registry", "/mlops#register"]]
+    },
+    {
+      "section": 4,
+      "objective": "4.8",
+      "question": "The documents to search live in a Delta table that a pipeline updates. You want the vector index to follow the table without writing vectors yourself. Which Vector Search index type fits?",
+      "options": [
+        "A Direct Vector Access index",
+        "A materialised view",
+        "A Delta Sync index",
+        "No index: scan the table for each query"
+      ],
+      "answer": 2,
+      "why": "A Delta Sync index updates from its source table, and Databricks can compute the embeddings. A Direct Vector Access index is for vectors you write and delete through the API yourself.",
+      "links": [["Vector database", "/vector-db"]]
+    },
+    {
+      "section": 4,
+      "objective": "4.10",
+      "question": "The source documents change once a night, and cost matters more than freshness within the day. How should the Delta Sync index be updated?",
+      "options": [
+        "Continuous sync",
+        "Never; build it once",
+        "Rebuild the index from scratch every hour",
+        "Triggered sync, run after the nightly load"
+      ],
+      "answer": 3,
+      "why": "Continuous sync keeps compute running to pick up changes within seconds; with one change a night, a triggered sync after the load gives the same freshness for less.",
+      "links": [["Vector database", "/vector-db"]]
+    },
+    {
+      "section": 4,
+      "objective": "4.9",
+      "question": "Two million support tickets in a Delta table must be classified overnight. Nothing needs an answer in real time. What is the simplest fit?",
+      "options": [
+        "A notebook loop that calls a serving endpoint once per ticket",
+        "A chatbot that staff paste tickets into",
+        "Batch inference with ai_query() in SQL over the table",
+        "Fine-tune a new model first"
+      ],
+      "answer": 2,
+      "why": "ai_query() runs a model over a table's rows as a batch, in SQL, with the results written back as a column. A per-row loop is slower and needs its own retries and rate handling.",
+      "links": [["Structured extraction: a batch of documents", "/extraction#batch"]]
+    },
+    {
+      "section": 4,
+      "objective": "4.1",
+      "question": "A chain must clean the input text, call the model, and turn the reply into a fixed JSON shape, deployed as one model. How do you package it?",
+      "options": [
+        "As three separate endpoints called by the client in turn",
+        "As a custom MLflow pyfunc model whose predict does the pre-processing, the call and the post-processing",
+        "As a SQL view",
+        "As a notebook scheduled every minute"
+      ],
+      "answer": 1,
+      "why": "A pyfunc wraps any Python, so the steps travel together, are versioned together and are served by one endpoint.",
+      "links": [
+        ["MLOps", "/mlops"],
+        ["LLMOps", "/llmops"]
+      ]
+    },
+    {
+      "section": 4,
+      "objective": "4.2",
+      "question": "A served agent must query a Vector Search index and call an external API that needs a key. How should it get access?",
+      "options": [
+        "Declare the Databricks resources it uses when logging the model, and read the external key from a secret scope",
+        "Hard-code the key in the model's code",
+        "Give the endpoint an administrator's personal token",
+        "Put the key in the prompt"
+      ],
+      "answer": 0,
+      "why": "Declared resources let the endpoint authenticate to them, and secrets keep keys out of code, logs and prompts. A personal token gives the endpoint far more access than it needs.",
+      "links": [["LLMOps", "/llmops"]]
+    },
+    {
+      "section": 4,
+      "objective": "4.14",
+      "question": "A prompt change made production answers worse. You want to undo it in minutes, and test future changes before release. What practice fits?",
+      "options": [
+        "Edit the prompt in production and watch the results",
+        "Store the prompt in a comment in the code",
+        "Keep prompts in a versioned registry, evaluate each new version on a fixed set before promoting it, and roll back by pointing the production alias at the previous version",
+        "Ask users to report bad answers"
+      ],
+      "answer": 2,
+      "why": "Versions make a change reversible, evaluation catches it before users do, and an alias lets you promote or roll back without redeploying.",
+      "links": [
+        ["LLMOps: versions", "/llmops#versions"],
+        ["LLMOps: the release pipeline", "/llmops#pipeline"]
+      ]
+    },
+    {
+      "section": 5,
+      "objective": "5.1",
+      "question": "Support call transcripts contain names, phone numbers and card numbers, and you want to index them for a RAG assistant. When should the personal data be masked?",
+      "options": [
+        "Before chunking and embedding, so it never enters the index, with a check on outputs as well",
+        "Only in the model's answers",
+        "Never; the index is internal",
+        "After a complaint"
+      ],
+      "answer": 0,
+      "why": "Data in the index can be retrieved and repeated to anyone who asks. Masking at ingestion removes it at the source; an output check catches what slips through.",
+      "links": [["Guardrails", "/guardrails"]]
+    },
+    {
+      "section": 5,
+      "objective": "5.3",
+      "question": "A team wants to use a dataset licensed CC BY-NC in a commercial assistant. What is the issue?",
+      "options": [
+        "NC means non-commercial, so the licence does not allow this use; use a source whose licence does, or get permission",
+        "None; anything public can be used",
+        "It only needs a citation in the answers",
+        "It is fine if the data is embedded rather than copied"
+      ],
+      "answer": 0,
+      "why": "The licence sets what you may do, and embedding the text is still using it. Check the licence of every source before it enters the pipeline.",
+      "links": [["EU AI Act", "/eu-ai-act"]]
+    },
+    {
+      "section": 6,
+      "objective": "6.7",
+      "question": "Which LLM judge needs a ground-truth expected answer for each question?",
+      "options": [
+        "Safety",
+        "Relevance of the answer to the question",
+        "Correctness against the expected answer",
+        "Groundedness of the answer in the retrieved context"
+      ],
+      "answer": 2,
+      "why": "Correctness compares the answer with a known right one. Safety, relevance and groundedness judge the answer against itself, the question or the context, so they need no label.",
+      "links": [
+        ["Evals", "/evals"],
+        ["Evaluation harness", "/eval-harness"]
+      ]
+    },
+    {
+      "section": 6,
+      "objective": "6.2",
+      "question": "Which set of measures should you monitor for a customer-facing RAG endpoint?",
+      "options": [
+        "Training loss and learning rate",
+        "Latency, error rate, token use and cost, and quality signals such as groundedness and user feedback",
+        "The number of GPUs in the cluster",
+        "Only the request count"
+      ],
+      "answer": 1,
+      "why": "A live endpoint can fail on speed, reliability, cost or quality, so watch each. Training measures belong to training.",
+      "links": [
+        ["Observability", "/observability"],
+        ["Tracing", "/tracing"]
+      ]
+    },
+    {
+      "section": 6,
+      "objective": "6.6",
+      "question": "You want to review the real requests and replies of a served model later, and turn some into evaluation examples. What should you turn on?",
+      "options": [
+        "Inference tables, which log each request and reply to a Delta table",
+        "Verbose logging in the client",
+        "A daily screenshot of the endpoint page",
+        "Nothing; replies cannot be stored"
+      ],
+      "answer": 0,
+      "why": "Inference tables keep the traffic as data you can query, monitor and sample into evaluation sets.",
+      "links": [["Observability", "/observability"]]
+    },
+    {
+      "section": 6,
+      "objective": "6.8",
+      "question": "One team's app uses most of the budget for a shared model endpoint. What stops it while keeping the endpoint shared?",
+      "options": [
+        "A separate copy of the model for every team",
+        "Rate limits per user or group on the endpoint's gateway, with usage tracking to see who spends what",
+        "Asking the team to slow down",
+        "Turning the endpoint off at night"
+      ],
+      "answer": 1,
+      "why": "Limits at the gateway apply to every caller without code changes, and usage tables show where the spend goes.",
+      "links": [
+        ["Control layer", "/control-layer"],
+        ["Resilience", "/resilience"]
+      ]
+    }
+  ]
+}

@@ -53,6 +53,7 @@ from .gateways.core_model import CoreModel
 from .services.pentest import PentestService
 from .services.red_team import RedTeamService
 from .services.vectordb import VectorDbService
+from .gateways.pg_pool import Pool
 from .gateways.pgvector import PgVector
 from .gateways.semantic_cache import PgSemanticCache
 from .services.semantic_cache import SemanticCacheService
@@ -89,6 +90,14 @@ from .services.assistant_mcp import McpServers
 from .services.assistant_router import RoutingLog
 from .gateways.remote_mcp import StreamableHttpMcp
 from .services.dataagent import DataAgentService
+from .services.genie import GenieService
+from .services.genie import Space as GenieSpace
+from .services.genie_boards import Boards
+from .services.genie_cache import GenieCache
+from .services.genie_spaces import SPACES as GENIE_SPACES
+from .services.genie_db import OWNER_AT_ONCE, GenieDb
+from .services.genie_sizes import Sizes as GenieSizes
+from .services.genie_store import GenieStore
 from .services.decks import DeckChats, DeckService
 from .services.documents import DocumentService
 from .services.foundryops import FoundryOpsService
@@ -206,6 +215,7 @@ class Container:
     translate: TranslateService
     foundryops: FoundryOpsService
     dataagent: DataAgentService
+    genie: GenieService
     coding: CodingService
     assistant: AssistantService
     software_factory: SoftwareFactoryService
@@ -224,7 +234,7 @@ class Container:
         """What starts with the app and stops with it. Deck and harness runs end at once, so their streams close and
         a Ctrl+C stops the server in seconds; the shop's import stops after its batch (it carries on from there next
         time) with its embedding worker; the LoRA lab's endpoint stops serving; voice replies stop paying for model
-        and voice calls, and the local voice server lets go of its port."""
+        and voice calls, and the local voice server lets go of its port; Genie closes its database connections."""
         hooks = [Hook("Runs in progress", stop=self._end_runs)]
         if self.shop is not None:
             hooks.append(Hook("The shop's import and embedding worker", start=self.shop.start, stop=self.shop.shutdown))
@@ -233,6 +243,7 @@ class Container:
                               stop=self.cowork.stop_scheduler))
         hooks.append(Hook("The fine-tuned model's endpoint", stop=self.lora_serving.shutdown))
         hooks.append(Hook("Voice replies", stop=self.voice_agent.shutdown))
+        hooks.append(Hook("Genie's database connections", stop=self.genie.close))
         hooks.append(Hook("Telemetry still to send", stop=self.otel.shutdown))
         return hooks
 
@@ -320,6 +331,8 @@ class Container:
         lora = LoraService(settings.generated_dir / "lora", streamer)
         quant_bench = QuantBench(lora, streamer)
         helpdesk = Helpdesk(settings.generated_dir / "helpdesk")
+        vectordb = VectorDbService(PgVector(settings.pgvector_url), local_embeddings, claude, spend)
+        genie_pool = Pool(settings.pgvector_url, OWNER_AT_ONCE)  # one for every space and the saved answers
         return cls(
             settings=settings,
             spend=spend,
@@ -349,7 +362,7 @@ class Container:
             aftercare=aftercare,
             token_counter=TokenCounterService(claude, HfTokenizers(settings.generated_dir / "tokenizers")),
             local_embeddings=local_embeddings,
-            vectordb=VectorDbService(PgVector(settings.pgvector_url), local_embeddings, claude, spend),
+            vectordb=vectordb,
             semantic_cache=SemanticCacheService(PgSemanticCache(settings.pgvector_url), local_embeddings, claude, spend),
             songbird=SongbirdService(claude, spend),
             fitness=FitnessService(claude, spend),
@@ -420,6 +433,13 @@ class Container:
             translate=TranslateService(tools, spend, understanding),
             foundryops=FoundryOpsService(tools, search, spend),
             dataagent=DataAgentService(claude, spend, streamer, settings.generated_dir / "data-agent"),
+            genie=GenieService(claude, spend, streamer, [
+                GenieSpace(defn, GenieDb(settings.pgvector_url, defn, owner=genie_pool),
+                           GenieStore(settings.generated_dir / "genie" / defn.folder, defn))
+                for defn in GENIE_SPACES.values()], vectordb, Boards(genie_pool),
+                GenieSizes(genie_pool),
+                cache=GenieCache(settings.pgvector_url, settings.genie_cache_s, pool=genie_pool),
+                at_once=settings.genie_at_once, run_budget_usd=settings.run_budget_usd),
             coding=CodingService(claude, spend, registry, streamer, settings.generated_dir / "coding-agent", gpt=gpt,
                                  memory=memory_stores,
                                  run_budget_usd=settings.run_budget_usd, approval_timeout_s=settings.approval_timeout_s),

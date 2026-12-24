@@ -7,6 +7,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
 from backend.app.api import deps
@@ -346,7 +347,10 @@ def test_the_desk_hands_out_a_copy_of_the_incidents_and_keeps_calls_bounded(tmp_
     assert set(d.calls) == {"c3", "c4", "live"}  # the oldest finished calls went first
 
 
-def test_a_reply_talked_over_runs_no_more_tools(tmp_path: Path) -> None:
+@pytest.mark.parametrize("early", (False, True))
+def test_a_reply_talked_over_runs_no_more_tools(tmp_path: Path, early: bool) -> None:
+    """Whether its tools run once the turn has ended, or `early`, while the reply is still speculative: which of the two
+    happens is otherwise up to how busy the machine is."""
     two = ToolStream(["[calm] ", "Checking. "], [{"name": "check_service", "input": {"service": "vpn"}},
                                                  {"name": "search_knowledge", "input": {"query": "vpn"}}])
     svc, clock, d = helpdesk_service(tmp_path, [two])
@@ -355,11 +359,19 @@ def test_a_reply_talked_over_runs_no_more_tools(tmp_path: Path) -> None:
 
     def run_then_barge_in(c: str, tool: str, args: dict, **kw: Any) -> dict:
         out = real(c, tool, args, **kw)
-        svc.sessions[c].job.halt.set()  # type: ignore[union-attr]  (the caller talks over the reply here)
+        svc.sessions[c].jobs[-1].halt.set()  # the caller talks over the reply here
         return out
 
     d.run = run_then_barge_in  # type: ignore[method-assign]
-    say(svc, clock, cid, "is the VPN down")
+    if early:
+        eager(svc, clock, cid, "is the VPN down")
+        svc.sessions[cid].jobs[-1].llm.join(5)
+        assert svc.sessions[cid].job is None  # its tool ran before the turn ended
+        for _ in range(12):
+            clock.t += 50
+            svc.poll(cid)
+    else:
+        say(svc, clock, cid, "is the VPN down")
     settle(svc, cid)
     assert [a["tool"] for a in d.calls[cid].actions] == ["check_service"]  # found in review: the second still ran
 

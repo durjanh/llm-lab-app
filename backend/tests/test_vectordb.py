@@ -137,7 +137,7 @@ def test_chunks_keep_their_heading_and_stay_under_the_size() -> None:
 
 def test_every_sample_set_loads_and_chunks() -> None:
     sets = samples()
-    assert set(sets) == {"handbook", "medassist", "restricted", "tickets"} and len(sets["medassist"]["documents"]) == 3
+    assert set(sets) == {"handbook", "medassist", "restricted", "tickets", "shop"} and len(sets["medassist"]["documents"]) == 3
     assert {labels.access for labels in sets["restricted"]["labels"].values()} == {"hr", "managers"}
     assert set(sets["tickets"]["labels"]) == set(sets["tickets"]["documents"])
     assert all(chunk(t) for s in sets.values() for t in s["documents"].values())

@@ -1,0 +1,69 @@
+/* The practice questions under a Databricks exam map, scoped to their own wrapper. */
+
+.dbx-practice .dbx-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0;
+}
+.dbx-practice .dbx-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 14px;
+}
+.dbx-practice .dbx-chips button {
+  padding: 3px 10px;
+  border: 1px solid var(--line2);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink2);
+  cursor: pointer;
+}
+.dbx-practice .dbx-chips button.on {
+  border-color: var(--brand);
+  color: var(--brand);
+  font-weight: 600;
+}
+.dbx-practice .dbx-questions {
+  padding-left: 22px;
+}
+.dbx-practice .dbx-questions > li {
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--line2);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.dbx-practice .dbx-q {
+  margin: 4px 0 8px;
+  font-weight: 600;
+}
+.dbx-practice .dbx-options {
+  display: grid;
+  gap: 6px;
+}
+.dbx-practice .dbx-options button {
+  text-align: left;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface2);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.dbx-practice .dbx-options button:disabled {
+  cursor: default;
+}
+.dbx-practice .dbx-options button.right {
+  border-color: var(--good);
+  box-shadow: inset 3px 0 0 var(--good);
+}
+.dbx-practice .dbx-options button.wrong {
+  border-color: var(--bad);
+  box-shadow: inset 3px 0 0 var(--bad);
+}
+.dbx-practice .dbx-why {
+  margin: 8px 0 0;
+}

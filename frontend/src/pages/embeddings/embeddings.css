@@ -433,3 +433,39 @@
     animation: none;
   }
 }
+
+/* Preparing documents: extraction, cleaning, chunking strategies and context length */
+.page-embeddings .prep > h3 {
+  margin-top: 18px;
+}
+.page-embeddings .err {
+  color: var(--bad);
+}
+.page-embeddings table.t tr.best td {
+  background: var(--surface2);
+  font-weight: 600;
+}
+.page-embeddings table.t tr.below td {
+  color: var(--muted);
+}
+.page-embeddings .clean-filters {
+  display: grid;
+  gap: 6px;
+}
+.page-embeddings .clean-removed {
+  margin: 0;
+  padding-left: 18px;
+}
+.page-embeddings .clean-removed s {
+  color: var(--muted);
+}
+.page-embeddings .clean-text {
+  white-space: pre-wrap;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface2);
+  max-height: 260px;
+  overflow: auto;
+}

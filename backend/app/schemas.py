@@ -303,6 +303,84 @@ class DataSql(BaseModel):
     limit: int = Field(default=500, ge=1, le=5000)
 
 
+GenieId = Annotated[str, Field(min_length=1, max_length=40, pattern=r"^[a-z0-9-]+$")]
+
+
+class GenieAsk(ModelChoice):
+    question: str = Field(min_length=1, max_length=2000)
+    chat_id: GenieId | None = None
+    fresh: bool = False  # ask the model again, even when the answer was saved within the hour
+
+
+class GenieSql(BaseModel):
+    """SQL typed or edited on the Genie page; it runs as the read-only reader, like the model's."""
+    sql: str = Field(min_length=1, max_length=8000)
+
+
+class GenieInstruction(BaseModel):
+    id: GenieId | None = None
+    text: str = Field(min_length=1, max_length=1000)
+    source: Literal["author", "feedback"] | None = None
+
+
+class GenieTrusted(BaseModel):
+    id: GenieId | None = None
+    name: str = Field(min_length=1, max_length=120)
+    question: str = Field(min_length=1, max_length=500)
+    sql: str = Field(min_length=1, max_length=8000)
+
+
+class GenieBenchmark(BaseModel):
+    id: GenieId | None = None
+    question: str = Field(min_length=1, max_length=500)
+    sql: str = Field(min_length=1, max_length=8000)
+
+
+class GenieSpaceEdit(BaseModel):
+    """The parts of a Genie space being replaced; parts left out stay as they are."""
+    title: str | None = Field(default=None, min_length=1, max_length=120)
+    description: str | None = Field(default=None, max_length=500)
+    tables: list[Annotated[str, Field(max_length=40)]] | None = Field(default=None, max_length=40)  # checked by the store
+    samples: list[Annotated[str, Field(min_length=1, max_length=300)]] | None = Field(default=None, max_length=12)
+    instructions: list[GenieInstruction] | None = Field(default=None, max_length=40)
+    trusted: list[GenieTrusted] | None = Field(default=None, max_length=40)
+    benchmarks: list[GenieBenchmark] | None = Field(default=None, max_length=40)
+
+
+class GenieFeedback(BaseModel):
+    chat_id: GenieId
+    turn: int = Field(ge=0, le=1000)
+    rating: Literal["up", "down"]
+    note: str = Field(default="", max_length=1000)
+
+
+class GenieViz(BaseModel):
+    kind: Literal["bar", "hbar", "stacked", "line", "area", "pie", "scatter", "number", "table"]
+    title: str = Field(default="", max_length=120)
+    x: str | None = Field(default=None, max_length=80)
+    y: list[Annotated[str, Field(max_length=80)]] | None = Field(default=None, max_length=4)
+    series: str | None = Field(default=None, max_length=80)
+
+
+class GenieWidget(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    sql: str = Field(min_length=1, max_length=8000)
+    viz: GenieViz
+    chat_id: GenieId | None = None  # the answer it comes from, to keep its rows exactly as they were shown
+    turn: int | None = Field(default=None, ge=0, le=1000)
+
+
+class GenieBriefing(BaseModel):
+    """A person's wording of the briefing in Genie's system prompt, and the version they started from ("" for none)."""
+    text: str = Field(max_length=6000)  # genie_prompt.MAX_CHARS
+    base: str = Field(max_length=40)
+
+
+class GenieDraft(ModelChoice):
+    """A sentence asking for a dashboard widget, such as "pie chart of sales by category"."""
+    request: str = Field(min_length=1, max_length=500)
+
+
 class McpAskRequest(ModelChoice):
     """A question for Claude to answer with the MCP lab server's tools."""
     task: str = Field(min_length=1, max_length=2000)

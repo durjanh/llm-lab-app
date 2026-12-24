@@ -11,7 +11,7 @@ import {
   type Tile,
   type Viz,
 } from '@/services';
-import { Chart, label, Table } from './Chart';
+import { Chart, label, Table } from '@/components/chart/Chart';
 import './dataagent.css';
 
 const MODELS = ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5']; // until the status says more

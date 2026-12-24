@@ -159,19 +159,20 @@ export interface ChatComposerProps {
   blocked?: string | null;
   /** A warning shown above the box that does not stop sending, such as a model that may not read pictures. */
   notice?: string | null;
-  attachments: ComposerFile[];
-  uploading: Uploading[];
-  problems: string[];
-  onPick: (files: File[]) => void;
-  onRemove: (id: string) => void;
+  /** Attachments. A page that leaves out onPick takes none: no "+" button, and dropped or pasted files are ignored. */
+  attachments?: ComposerFile[];
+  uploading?: Uploading[];
+  problems?: string[];
+  onPick?: (files: File[]) => void;
+  onRemove?: (id: string) => void;
   /** The file types the picker offers, as an accept attribute. */
-  accept: string;
+  accept?: string;
   maxFiles?: number;
   models: ComposerModel[];
   model: string;
   effort: string;
   onModel: (model: string, effort: string) => void;
-  onEffort: (effort: string) => void;
+  onEffort?: (effort: string) => void;
   /** The page's own items in the "+" menu, after Attach files. `close` shuts the menu. */
   menu?: (close: () => void) => ReactNode;
   /** Small tags shown beside "+", such as the settings that are on. */
@@ -199,9 +200,9 @@ export function ChatComposer({
   running,
   blocked = null,
   notice = null,
-  attachments,
-  uploading,
-  problems,
+  attachments = [],
+  uploading = [],
+  problems = [],
   onPick,
   onRemove,
   accept,
@@ -258,7 +259,7 @@ export function ChatComposer({
 
   // A pasted screenshot or file becomes an attachment; pasted text goes into the box as usual.
   const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
-    if (running) return;
+    if (running || !onPick) return;
     const files = filesFromClipboard(e.clipboardData);
     if (!files.length) return;
     if (!e.clipboardData.getData('text/plain')) e.preventDefault();
@@ -268,7 +269,7 @@ export function ChatComposer({
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
     setDrag(false);
-    if (!running && e.dataTransfer.files.length) onPick([...e.dataTransfer.files]);
+    if (!running && e.dataTransfer.files.length) onPick?.([...e.dataTransfer.files]);
   };
 
   return (
@@ -280,7 +281,7 @@ export function ChatComposer({
       }}
       onDragOver={(e) => {
         e.preventDefault();
-        if (!running) setDrag(true);
+        if (!running && onPick) setDrag(true);
       }}
       onDragLeave={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node)) setDrag(false);
@@ -305,7 +306,7 @@ export function ChatComposer({
                 <button
                   type="button"
                   className="cc-chip-x"
-                  onClick={() => onRemove(f.id)}
+                  onClick={() => onRemove?.(f.id)}
                   aria-label={`Remove ${f.name}`}
                 >
                   ×
@@ -346,34 +347,36 @@ export function ChatComposer({
         onPaste={onPaste}
       />
       <div className="cc-bar">
-        <div className="cc-pop-wrap" ref={plus.box}>
-          <button
-            type="button"
-            className="cc-iconbtn"
-            onClick={() => plus.setOpen((o) => !o)}
-            aria-expanded={plus.open}
-            aria-label="Attach files and settings"
-          >
-            <ComposerIcon name="plus" />
-          </button>
-          {plus.open && (
-            <div className="cc-pop cc-plus-menu" role="menu">
-              <MenuItem
-                disabled={running}
-                onClick={() => {
-                  plus.setOpen(false);
-                  picker.current?.click();
-                }}
-                meta={maxFiles ? `up to ${maxFiles}` : undefined}
-              >
-                <ComposerIcon name="files" />
-                Attach files
-              </MenuItem>
-              <MenuNote>You can also drop files here, or paste a screenshot.</MenuNote>
-              {menu?.(() => plus.setOpen(false))}
-            </div>
-          )}
-        </div>
+        {onPick && (
+          <div className="cc-pop-wrap" ref={plus.box}>
+            <button
+              type="button"
+              className="cc-iconbtn"
+              onClick={() => plus.setOpen((o) => !o)}
+              aria-expanded={plus.open}
+              aria-label="Attach files and settings"
+            >
+              <ComposerIcon name="plus" />
+            </button>
+            {plus.open && (
+              <div className="cc-pop cc-plus-menu" role="menu">
+                <MenuItem
+                  disabled={running}
+                  onClick={() => {
+                    plus.setOpen(false);
+                    picker.current?.click();
+                  }}
+                  meta={maxFiles ? `up to ${maxFiles}` : undefined}
+                >
+                  <ComposerIcon name="files" />
+                  Attach files
+                </MenuItem>
+                <MenuNote>You can also drop files here, or paste a screenshot.</MenuNote>
+                {menu?.(() => plus.setOpen(false))}
+              </div>
+            )}
+          </div>
+        )}
         <input
           ref={picker}
           type="file"
@@ -381,7 +384,7 @@ export function ChatComposer({
           hidden
           accept={accept}
           onChange={(e) => {
-            if (e.target.files?.length) onPick([...e.target.files]);
+            if (e.target.files?.length) onPick?.([...e.target.files]);
             e.target.value = '';
           }}
         />
@@ -446,7 +449,7 @@ export function ChatComposer({
                         role="radio"
                         aria-checked={effort === ef}
                         className={effort === ef ? 'on' : undefined}
-                        onClick={() => onEffort(ef)}
+                        onClick={() => onEffort?.(ef)}
                       >
                         {EFFORT_LABEL[ef] ?? ef}
                       </button>

@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { useEngine } from '@/lib/useEngine';
 import { mount } from './engine';
 import { CodeBlock } from '@/components/CodeBlock';
+import { ParallelCalls } from './ParallelCalls';
 import * as S from './snippets';
 import './agents.css';
 
@@ -67,6 +68,7 @@ export default function AgentsPage() {
           </div>
         </div>
       </div>
+      <ParallelCalls />
       <h2>Before you build one: should this be an agent?</h2>
       <p>
         An agent lets the model choose its own steps. That is powerful and expensive. A single call, or a fixed workflow

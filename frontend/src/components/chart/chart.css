@@ -1,0 +1,228 @@
+/* The charts and result tables Chart.tsx draws, under its own .da-viz wrapper, so they look the same on every page. */
+
+.da-viz .da-chart {
+  width: 100%;
+  height: auto;
+}
+.da-viz .da-tick {
+  font-size: 11px;
+  fill: var(--muted);
+}
+.da-viz .da-axis {
+  font-size: 12px;
+  fill: var(--ink2);
+}
+.da-viz .da-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 12px;
+  color: var(--ink2);
+}
+.da-viz .da-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 5px;
+}
+.da-viz .da-number {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 30px 0;
+}
+.da-viz .da-number b {
+  font-size: 44px;
+}
+.da-viz .da-number span {
+  color: var(--muted);
+}
+.da-viz .da-table-wrap {
+  overflow-x: auto;
+}
+.da-viz .da-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.da-viz .da-table th,
+.da-viz .da-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.da-viz .da-table th {
+  font-size: 12px;
+  color: var(--muted);
+}
+.da-viz .da-table td.n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.da-viz .da-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+.da-viz .da-pie svg {
+  width: 220px;
+  max-width: 100%;
+  height: auto;
+}
+.da-viz .da-pie .da-legend {
+  flex-direction: column;
+}
+.da-viz .da-pie .da-legend span {
+  font-variant-numeric: tabular-nums;
+}
+.da-viz {
+  position: relative;
+}
+.da-viz .da-plot {
+  position: relative;
+}
+.da-viz .da-chart {
+  display: block;
+  touch-action: pan-y;
+}
+.da-viz .da-mid {
+  font-size: 20px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+.da-viz .da-guide {
+  stroke: var(--muted);
+  stroke-dasharray: 3 3;
+}
+.da-viz .da-band {
+  fill: var(--soft);
+  opacity: 0.7;
+}
+.da-viz .dim {
+  opacity: 0.35;
+}
+.da-viz path,
+.da-viz g {
+  transition: opacity 0.15s;
+}
+.da-viz .da-legend span.on {
+  color: var(--ink);
+  font-weight: 600;
+}
+.da-viz .da-tip {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  gap: 2px;
+  max-width: 260px;
+  margin-left: 12px;
+  padding: 7px 10px;
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+  color: var(--ink2);
+  font-size: 12px;
+  pointer-events: none;
+}
+.da-viz .da-tip.left {
+  margin-left: -12px;
+  transform: translateX(-100%);
+}
+.da-viz .da-tip b {
+  color: var(--ink);
+}
+.da-viz .da-tip i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 2px;
+}
+.da-viz .da-tip em {
+  float: right;
+  margin-left: 14px;
+  color: var(--ink);
+  font-style: normal;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.da-viz .da-enlarge {
+  position: absolute;
+  top: -2px;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.da-viz .da-enlarge:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+.da-viz .da-enlarge path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.da-viz .da-big {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(10, 12, 18, 0.55);
+}
+.da-viz .da-big > div {
+  width: min(1200px, 100%);
+  max-height: 100%;
+  padding: 16px 20px 20px;
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: auto;
+}
+.da-viz .da-big-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.da-viz .da-big .da-pie svg {
+  width: min(440px, 100%);
+}
+.da-viz .grow-y,
+.da-viz .grow-x {
+  transform-box: fill-box;
+  animation: da-grow-y 0.35s ease-out;
+  transform-origin: bottom;
+}
+.da-viz .grow-x {
+  animation-name: da-grow-x;
+  transform-origin: left;
+}
+@keyframes da-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes da-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .da-viz .grow-y,
+  .da-viz .grow-x {
+    animation: none;
+  }
+}

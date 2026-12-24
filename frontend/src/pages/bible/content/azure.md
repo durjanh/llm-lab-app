@@ -165,6 +165,44 @@
 
 **What I built:** Claude drives nine tools (search the model, describe a topic, look up values, run a query, create a field, describe the schema, run SQL, set a chart, add to a dashboard) in a streamed background run. People can edit the agent's query in a field list or SQL tab, which runs through the same checks at no model cost.
 
+## Genie: Talk to Your Data (`/genie`)
+
+**In one line:** an assistant that writes PostgreSQL at run time over a curated space of read-only views, answers with the SQL, a table and a chart, and gets more accurate as the space's authors add instructions, trusted queries and benchmarks.
+
+**Key terms**
+
+- **Space**: the curated unit of Databricks AI/BI Genie: the tables it may use, instructions, sample questions, trusted queries and benchmarks.
+- **Trusted query**: SQL the authors checked; when it answers the question as asked, Genie runs it instead of its own, and says so.
+- **Benchmark**: a question with known right SQL; a run compares Genie's result with the benchmark's by rows and values, not wording.
+- **Read-only reader**: a login role that can only SELECT from the views, with read-only sessions and a statement timeout. Logging in as it matters: a session that starts as a superuser and switches role with SET ROLE can switch back.
+- **Row-level security**: policies on a table that PostgreSQL adds to every query, so each login gets only the rows it may see, whatever the SQL says.
+- **Connection pool**: connections kept open and lent out in turn, because opening one costs a login and a new process. What one borrower set must be cleared before the next.
+- **Briefing**: the editable part of the system prompt: notes on how the tables fit together, drafted by the model from the schema and corrected by a person.
+- **Saved answer**: an answer kept in PostgreSQL for an hour and served again for the same question while nothing it rests on has changed, with when its data was retrieved.
+- **Lease**: a row that says who is working an answer out and until when, so others asking the same thing wait for it instead of paying again.
+- **Join relationships**: the joins between views, given to the model, because a table listed without a join condition multiplies every figure.
+
+**Questions they could ask**
+
+- **Q:** How do you stop a model from changing data when it writes SQL?
+  **A:** In layers, none of them the prompt. Only one SELECT is accepted; the SQL runs on a connection that logged in as a role with no rights but SELECT on curated views; the transaction is read-only; and a statement timeout stops runaway queries. A write fails at the database even if the checks miss it.
+- **Q:** How do you make sure each person sees only their own rows, when a model writes the SQL?
+  **A:** Leave it to the database, by who is logged in. Each person's queries run under their own login, and row-level security compares `session_user` with a table of rights. A setting such as `app.user_id` is the usual pattern with a trusted application, but it is not safe here: a SELECT can call `set_config` and change it. Three details matter. A view reads its tables as its owner, so the owner must not be a superuser, or the policies are skipped. Policies are joined with OR unless one is RESTRICTIVE, so an older, looser policy can let rows through. And a saved answer must be kept apart by rights, or the cache leaks what the database protected. Measure it too: the planner misjudges how many rows a policy lets through, and here it turned a 1.4-second query into 3.1 seconds until nested loops were switched off for those logins, which made it 0.6.
+- **Q:** How does the model know the schema, and who writes the system prompt?
+  **A:** Three parts, by who can be trusted with each. Code writes the tables, columns, notes and joins from the database's own catalogue for every question, so none is invented or out of date. The authors write what the business means. The model drafts a briefing on how the tables fit together, a person corrects it, and the last two versions are kept to compare or restore. A fingerprint of the schema says when the briefing was written for other tables. Never let the model be the source of the schema itself.
+- **Q:** What makes text-to-SQL answers wrong, and how do you catch it?
+  **A:** Plausible but wrong SQL: a missing join condition, a business word read differently ("sales" with unpaid orders), the wrong year. A small local model in this lab produced a cross join that reported £208 million for one brand. Instructions define the words, trusted queries cover the common questions, join relationships go to the model with the tables, and benchmarks measure accuracy before and after each change.
+- **Q:** How do you test it under load?
+  **A:** Know how much data is behind each time: this page shows the records and their size, counted exactly and stored, at most twice a day. Then scale the data and run the real queries many at once against the same reader. At 5 million order lines the first run showed a query timing out; the plan showed a cast on the join key and sorts spilling to disk. Widening the key, storing each line's total and giving the reader more working memory took it from 4.7 seconds to 0.5. Past the reader's connection limit PostgreSQL refuses a login, so the backend holds extra queries back until a place is free.
+- **Q:** How do you let it make a workbook or a chart nobody planned for, without letting model-written code near the data?
+  **A:** Split the two. The queries run as the read-only reader; the code runs in a sandbox container with no database address, key or password, and gets only the rows of queries it names, as CSV files. The figures therefore come from the data and are never typed by the model, and a bad script can spoil only its own workspace.
+- **Q:** Several people ask the same question within the hour. How do you avoid paying for each, without serving a stale answer?
+  **A:** Save the answer in the database under a key made of everything it depends on: the normalised question, the conversation before it, the model, the space's settings, the prompts and a version of the data. PostgreSQL already counts the rows inserted, updated and deleted in each table, so the version costs one small query, and a new order changes the key. The hour is a limit on top. Show when the data was retrieved and offer to ask again. Match exactly, not by meaning: "sales in March" and "sales in May" are close in an embedding and have different answers.
+- **Q:** What else lets it take more users?
+  **A:** Share one answer between people asking the same thing at the same moment, with a lease in the table so it works across servers. Limit how many questions run at once and queue the rest in order, with an end to the queue. Hold queries back before the database's connection limit instead of failing at it. Run the queries of one turn side by side. Cap what one question can spend. Pool the database connections, and clear each one between borrowers. What still ties this lab to one server is the chats and files on its disk; they would move to the database and blob storage next.
+
+**What I built:** two spaces in PostgreSQL, an invented shop with its policy documents and Microsoft's Northwind (scaled to 5 million lines with a script), each with its own views, chats and benchmarks. Four people use it, each with a login limited to their rows by row-level security, their own chats and their own dashboard; one more dashboard is shared, and shares its SQL and never its rows. For Excel, PowerPoint, Word, PDF and pictures it writes Python that runs in the Docker sandbox, following the lab's skills. Every answer keeps an activity log: each model turn's tokens and cost, and each tool call's SQL or code, result and time. Answers are saved per chat, a thumbs down becomes an instruction, and the dashboard drafts a widget from a sentence for someone to accept or reject.
+
 ## AI-103 Exam Map (`/ai-103`)
 
 **In one line:** every skill in the AI-103 "Developing AI Apps and Agents on Azure" study guide (as of 16 April 2026), mapped to a lab page where it runs or is explained.

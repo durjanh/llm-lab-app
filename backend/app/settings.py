@@ -50,6 +50,8 @@ class Settings:
     core_model: str = ""
     medical_model: str = ""
     pgvector_url: str = ""
+    genie_cache_s: int = 3600  # how long Genie serves the same question from the database; 0 is off
+    genie_at_once: int = 8  # questions Genie answers at the same time; the rest wait in line
     local_openai_url: str = "http://localhost:12434/engines/v1"
     local_url: str = "http://localhost:12434/anthropic"
     # Azure AI Search, for the case-handling lab's policy retrieval. Signed in with your Azure login.
@@ -148,6 +150,8 @@ class Settings:
             core_model=env.core_model,
             medical_model=env.medical_model,
             pgvector_url=env.pgvector_url,
+            genie_cache_s=env.genie_cache_s,
+            genie_at_once=env.genie_at_once,
             local_openai_url=env.local_openai_url,
             local_url=env.local_url,
             azure_search_endpoint=env.azure_search_endpoint,

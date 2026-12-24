@@ -4,6 +4,10 @@ import { mount } from './engine';
 import { CodeBlock } from '@/components/CodeBlock';
 import * as S from './snippets';
 import RagVsCag from './RagVsCag';
+import Extraction from './Extraction';
+import Cleaning from './Cleaning';
+import ChunkingLab from './ChunkingLab';
+import ContextLength from './ContextLength';
 import './embeddings.css';
 
 export default function EmbeddingsPage() {
@@ -182,6 +186,18 @@ export default function EmbeddingsPage() {
         <div className="assembled" id="assembled" />
         <p className="small muted" id="assembledInfo" style={{ marginTop: '6px' }} />
       </section>
+      <div className="prep">
+        <h2>Preparing documents for retrieval</h2>
+        <p>
+          The demo above starts from clean text. Real documents need four decisions first: how to get the text out, what
+          to throw away, how to cut it, and whether each piece fits the embedding model. Each one decides what retrieval
+          can find.
+        </p>
+        <Extraction />
+        <Cleaning />
+        <ChunkingLab />
+        <ContextLength />
+      </div>
       <RagVsCag />
       <div className="takeaways">
         <h3>Engineering takeaways</h3>

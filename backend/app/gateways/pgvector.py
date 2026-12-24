@@ -43,7 +43,21 @@ RRF_K = 60  # reciprocal rank fusion: score = 1/(60 + rank) per list, so a top p
 
 
 class VectorDbUnavailable(RuntimeError):
-    """The database is not running, or does not have pgvector."""
+    """The database is not running, or does not have pgvector. `reason` says which kind of no it was, for callers that
+    treat them differently: "down", "full" (it has no connection to spare) or "login" (it refused the name or password)."""
+
+    def __init__(self, message: str, reason: str = "down"):
+        super().__init__(message)
+        self.reason = reason
+
+
+def refusal(said: str) -> str:
+    """The reason in PostgreSQL's words. A refused connection has no error code to go by, only its text."""
+    if "too many" in said or "remaining connection slots" in said:
+        return "full"
+    if "password authentication failed" in said or re.search(r'role "[^"]*" does not exist', said):
+        return "login"
+    return "down"
 
 
 @dataclass(frozen=True)
@@ -280,7 +294,7 @@ def connect(url: str, timeout_s: int, **options: Any) -> Any:
         return psycopg.connect(url, connect_timeout=timeout_s, **options)
     except psycopg.OperationalError as exc:
         raise VectorDbUnavailable(f"PostgreSQL at {where(url)} did not answer. Start it with "
-                                  "./tools/vector-db.sh (Docker Desktop must be running).") from exc
+                                  "./tools/vector-db.sh (Docker Desktop must be running).", refusal(str(exc))) from exc
 
 
 class PgVector:

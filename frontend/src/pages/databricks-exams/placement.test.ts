@@ -40,12 +40,53 @@ describe('placing an objective', () => {
     );
     expect(
       place('Create Genie spaces with sample questions and domain-specific instructions', 'Genie').labs[0][1],
-    ).toBe('/data-agent');
+    ).toBe('/genie');
     expect(place('Apply Change Data Feed to expose row-level changes', 'Cost').labs[0][1]).toBe(
       '/data-integration#streaming',
     );
     expect(place('Select an embedding model context length based on source documents', 'Development').labs[0][1]).toBe(
-      '/embeddings',
+      '/embeddings#context-length',
+    );
+  });
+
+  it('sends Genie spaces and dashboards to /genie, and keeps what only Databricks has as a platform feature', () => {
+    const at = (text: string) => {
+      const t = place(text, 'Genie');
+      return [t.status, t.labs.map((l) => l[1])];
+    };
+    expect(at('Create Genie Agents (Genie spaces) by defining sample questions and trusted assets')).toEqual(['run', ['/genie', '/data-agent']]);
+    expect(at('Assign permissions via the UI and distribute Genie Agents')).toEqual(['product', ['/genie']]);
+    expect(at('Enable multi-agent systems to leverage Genie Spaces or conversational API')[0]).toBe('part');
+    expect(at('Utilize Genie Code (Databricks Assistant) within a Notebook')).toEqual(['part', ['/data-agent', '/genie']]);
+    expect(at('Use Unity Catalog metadata to describe datasets')).toEqual(['part', ['/data-agent']]);
+    expect(at('Build dashboards using AI/BI Dashboards, with widgets')).toEqual(['part', ['/genie', '/data-agent']]);
+    expect(at('Schedule an automatic dashboard refresh')).toEqual(['product', ['/genie', '/data-agent']]);
+  });
+
+  it('sends extraction, cleaning, chunking and context length to the sections of /embeddings that run them', () => {
+    const at = (text: string) => {
+      const t = place(text, 'Data Preparation');
+      return [t.status, t.labs[0][1]];
+    };
+    expect(at('Filter extraneous content in source documents that degrades quality')).toEqual([
+      'run',
+      '/embeddings#cleaning',
+    ]);
+    expect(at('Choose the appropriate Python package to extract document content from provided source data')).toEqual([
+      'explained',
+      '/embeddings#extraction',
+    ]);
+    expect(at('Design retrieval systems using advanced chunking strategies')).toEqual([
+      'run',
+      '/embeddings#chunking-strategies',
+    ]);
+    expect(at('Select a chunking strategy given document structure, embedding model context length and queries')).toEqual([
+      'run',
+      '/embeddings#context-length',
+    ]);
+    // An agent's own context length is about compaction, not the embedding model.
+    expect(at('Identify the point at which context length is causing measurable degradation')[1]).not.toMatch(
+      /^\/embeddings/,
     );
   });
 

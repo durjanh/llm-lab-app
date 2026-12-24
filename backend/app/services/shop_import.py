@@ -203,8 +203,7 @@ class ShopImporter:
                                   lambda a, b: store.upsert_customers([D.generate_customer(j) for j in range(a, b)]))
                 elif phase == "orders":
                     self._batches(customers, ORDER_CUSTOMERS, "customers' orders",
-                                  lambda a, b: store.insert_orders([o for j in range(a, b)
-                                                                    for o in D.generate_orders(j, n)]))
+                                  lambda a, b: self._load_orders(store, range(a, b), n))
                 elif phase == "embedding":
                     self._embed()
                 elif phase == "index":
@@ -219,13 +218,22 @@ class ShopImporter:
             c = store.counts()
             self._save(state="done", done=c["products"], total=c["products"], finished_at=_now(),
                        message=f"Ready: {c['products']:,} products, {c['customers']:,} shoppers, {c['orders']:,} orders, "
-                               f"{c['embedded']:,} embedded." + (f" {self.worker.message}" if self.worker.message
+                               f"{c['returns']:,} returns, {c['embedded']:,} embedded." + (f" {self.worker.message}" if self.worker.message
                                                                  else ""))
         except VectorDbUnavailable as exc:
             self._save(state="failed", message=str(exc))
         except Exception as exc:  # noqa: BLE001  (the page shows it; generating again carries on)
             log.exception("Shop: the import failed.")
             self._save(state="failed", message=f"{type(exc).__name__}: {exc}. Generate the same size again to carry on.")
+
+    @staticmethod
+    def _orders(customers: range, products: int) -> list[dict[str, Any]]:
+        return [o for j in customers for o in D.generate_orders(j, products)]
+
+    def _load_orders(self, store: Any, customers: range, products: int) -> None:
+        orders = self._orders(customers, products)
+        store.insert_orders(orders)
+        store.insert_returns(D.generate_returns(orders))
 
     def _batches(self, total: int, step: int, what: str, write: Callable[[int, int], None]) -> None:
         cursor = int(self._state.get("cursor", 0))
@@ -259,32 +267,49 @@ class ShopImporter:
                 break
             time.sleep(0.5)  # retries waiting out their backoff, or another worker holding a batch
 
+    @contextmanager
+    def _on_finished_shop(self) -> Iterator[int]:
+        """Holds the locks for work on the generated shop and gives how many products it has, or 409 when there is
+        none, or it stopped part-way. The state is read again under the lock: another process may have generated a
+        shop of another size since."""
+        with self._exclusive():
+            release = self._job_lock()
+            try:
+                self._state = self._load()
+                size = self._state.get("size") if self._state.get("kind") == "generate" else None
+                if self._state.get("state") != "done" or not size:
+                    raise ApiError(409, "not_generated", "There is no finished generated shop. Generate one first.")
+                yield size
+            finally:
+                release()
+
+    def add_returns(self) -> int:
+        """Adds the generator's returns to a shop generated before it made any, and changes nothing else. Returns how
+        many it added: none when they are all there."""
+        with self._on_finished_shop() as size:
+            store, customers = self.store(), D.customer_count(size)
+            batches = (range(a, min(customers, a + ORDER_CUSTOMERS)) for a in range(0, customers, ORDER_CUSTOMERS))
+            return sum(store.insert_returns(D.generate_returns(self._orders(b, size))) for b in batches)
+
     def refresh(self, progress: Callable[[int, int], None] | None = None) -> int:
         """Rewrites the generated products from the generator as the code now stands (after a change to its wording,
         attributes or prices), keeping every shopper, order, basket and each product's current stock. The trigger
         marks only products whose embedded text changed, and the embedding worker re-embeds those. It overwrites
         edits made to generated products in the Lab tab. Returns how many products it rewrote."""
-        size = self._state.get("size") if self._state.get("kind") == "generate" else None
-        if self._state.get("state") != "done" or not size:
-            raise ApiError(409, "not_generated", "There is no finished generated shop to refresh. Generate one first.")
-        with self._exclusive():
-            release = self._job_lock()
-            try:
-                store = self.store()
-                for start in range(0, size, self.product_batch):
-                    end = min(size, start + self.product_batch)
-                    rows = [D.generate_product(i) for i in range(start, end)]
-                    current = store.get_products_owner([r["id"] for r in rows])
-                    for r in rows:
-                        if r["id"] in current:
-                            r["stock"] = current[r["id"]]["stock"]
-                    store.upsert_products([r for r in rows if r["id"] in current])  # deleted ones stay deleted
-                    if progress:
-                        progress(end, size)
-                store.bump_data_version()  # cached answers quoted the old wording
-                return size
-            finally:
-                release()
+        with self._on_finished_shop() as size:
+            store = self.store()
+            for start in range(0, size, self.product_batch):
+                end = min(size, start + self.product_batch)
+                rows = [D.generate_product(i) for i in range(start, end)]
+                current = store.get_products_owner([r["id"] for r in rows])
+                for r in rows:
+                    if r["id"] in current:
+                        r["stock"] = current[r["id"]]["stock"]
+                store.upsert_products([r for r in rows if r["id"] in current])  # deleted ones stay deleted
+                if progress:
+                    progress(end, size)
+            store.bump_data_version()  # cached answers quoted the old wording
+            return size
 
     # ----- a person's own file -----
     def import_file(self, kind: str, name: str, raw: bytes) -> dict[str, Any]:

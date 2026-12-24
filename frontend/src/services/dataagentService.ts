@@ -63,7 +63,7 @@ export interface Viewer {
 }
 
 export interface Viz {
-  kind: 'line' | 'bar' | 'area' | 'table' | 'number';
+  kind: 'line' | 'bar' | 'hbar' | 'stacked' | 'area' | 'pie' | 'scatter' | 'table' | 'number';
   title: string;
   x?: string | null;
   y?: string[] | null;

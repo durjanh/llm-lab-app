@@ -185,7 +185,8 @@ class MemoryShopStore:
         self._check()
         return {"products": len(self.products_),
                 "customers": sum(1 for c in self.rows["customers"] if c["customer_id"] != PROBE),
-                "orders": len(self.rows["orders"]), "embedded": len(self.vectors)}
+                "orders": len(self.rows["orders"]), "returns": len(self.rows["returns"]),
+                "embedded": len(self.vectors)}
 
     def upsert_products(self, rows: list[dict[str, Any]]) -> None:
         self._check()
@@ -224,6 +225,20 @@ class MemoryShopStore:
                 self.rows["orders"].append({k: v for k, v in o.items() if k != "items"})
                 for it in o["items"]:
                     self.rows["order_items"].append({**it, "customer_id": o["customer_id"], "order_id": o["id"]})
+
+    def insert_returns(self, returns: list[dict[str, Any]]) -> int:
+        """Adds generated returns, each only to a delivered line that has none yet. Returns how many it added."""
+        with self.lock:
+            delivered = {o["id"] for o in self.rows["orders"] if o["status"] == "delivered"}
+            lines = {i["id"]: i["customer_id"] for i in self.rows["order_items"] if i["order_id"] in delivered}
+            have = {r["order_item_id"] for r in self.rows["returns"]}
+            new = [{**r, "customer_id": lines[r["order_item_id"]], "status": "requested"} for r in returns
+                   if r["order_item_id"] in lines and r["order_item_id"] not in have]
+            self.rows["returns"] += new
+            theirs = {r["customer_id"] for r in new}
+            for c in self.rows["customers"]:
+                c["state_version"] += c["customer_id"] in theirs
+            return len(new)
 
     def create_customer(self, row: dict[str, Any]) -> bool:
         with self.lock:
@@ -830,10 +845,11 @@ class PgShopStore:
         with self._owner() as c:
             row = c.execute(f"SELECT (SELECT count(*) FROM {s}.products), "
                             f"(SELECT count(*) FROM {s}.customers WHERE customer_id <> %(probe)s), "
-                            f"(SELECT count(*) FROM {s}.orders), "
+                            f"(SELECT count(*) FROM {s}.orders), (SELECT count(*) FROM {s}.returns), "
                             f"(SELECT count(*) FROM {s}.products WHERE embedding IS NOT NULL)",
                             {"probe": PROBE}).fetchone()
-        return {"products": row[0], "customers": row[1], "orders": row[2], "embedded": row[3]}
+        return {"products": row[0], "customers": row[1], "orders": row[2], "returns": row[3],
+                "embedded": row[4]}
 
     def _copy_products(self, c: Any, rows: list[dict[str, Any]], bulk: bool = True) -> None:
         """COPY into a temporary table, then one upsert: COPY is the fast way in, and the upsert lets a batch that
@@ -896,6 +912,26 @@ class PgShopStore:
     def insert_orders(self, orders: list[dict[str, Any]]) -> None:
         with self._owner() as c:
             self._orders(c, orders)
+
+    def insert_returns(self, returns: list[dict[str, Any]]) -> int:
+        """Adds generated returns, each only to a delivered line that has none yet, so a real one is never doubled. Their
+        shoppers' state versions go up, so an answer cached before does not still offer the return. Returns how many
+        it added."""
+        s = self.schema
+        with self._owner() as c:
+            return c.execute(
+                f"""WITH added AS (
+                      INSERT INTO {s}.returns (id, customer_id, order_item_id, reason, status, created_at)
+                      SELECT n.id, i.customer_id, i.id, n.reason, 'requested', n.at
+                      FROM unnest(%s::text[], %s::text[], %s::text[], %s::timestamptz[]) AS n (id, item, reason, at)
+                      JOIN {s}.order_items i ON i.id = n.item
+                      JOIN {s}.orders o ON o.id = i.order_id AND o.status = 'delivered'
+                      WHERE NOT EXISTS (SELECT 1 FROM {s}.returns r WHERE r.order_item_id = i.id)
+                      ON CONFLICT (id) DO NOTHING RETURNING customer_id),
+                    changed AS (UPDATE {s}.customers SET state_version = state_version + 1
+                                WHERE customer_id IN (SELECT customer_id FROM added))
+                    SELECT count(*) FROM added""",
+                tuple([r[k] for r in returns] for k in ("id", "order_item_id", "reason", "created_at"))).fetchone()[0]
 
     def create_customer(self, row: dict[str, Any]) -> bool:
         with self._owner() as c:

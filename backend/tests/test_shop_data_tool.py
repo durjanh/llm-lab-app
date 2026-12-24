@@ -48,6 +48,7 @@ def test_setup_status_and_generate_fill_the_shop_and_run_again_safely(tmp_path, 
     assert "Ready: 300 products" in out
     c = s.store.counts()
     assert c["products"] == 300 and c["embedded"] == 300 and s.store.indexed
+    assert c["returns"] > 0 and f"{c['returns']} returns" in out
     assert tool.main(["embed"], s) == 0 and "Embedding 0 pending" in capsys.readouterr().out
     assert tool.main(["status"], s) == 0
     assert "300 products" in capsys.readouterr().out
@@ -177,6 +178,56 @@ def test_refresh_rewrites_generated_products_and_keeps_shoppers_orders_stock_and
     embedded = sum(len(c) for c in s.embedder.calls[calls:])
     assert embedded == 30  # only the reworded tenth is embedded again
     assert s.store.get_meta("data_version") != version  # cached answers quoting the old wording are not reused
+
+
+def test_returns_are_added_to_a_shop_made_without_them_and_never_twice(tmp_path, capsys):
+    s = shop(tmp_path)
+    assert tool.main(["returns"], s) == 1  # nothing generated yet
+    assert "Generate one first" in capsys.readouterr().err
+    assert tool.main(["generate", "300"], s) == 0
+    rows = s.store.rows
+    made = sorted(rows["returns"], key=lambda r: r["id"])
+    real = {**made[0], "id": "r-real", "reason": "A shopper's own words"}  # one started on the page, for a line
+    rows["returns"][:] = [real]  # the generator would return too; and none of the generator's, as in an older shop
+    cancelled = next(o for o in rows["orders"] if made[1]["order_item_id"].startswith(o["id"]))
+    cancelled["status"] = "cancelled"  # changed since it was generated
+    gone = {r["id"] for r in made if r["order_item_id"].startswith(cancelled["id"])} | {made[0]["id"]}
+    before = {t: json.dumps(rows[t]) for t in ("orders", "order_items")}
+    versions = {c["customer_id"]: c["state_version"] for c in rows["customers"]}
+    capsys.readouterr()
+    assert tool.main(["returns"], s) == 0
+    assert f"Added {len(made) - len(gone)} return(s)" in capsys.readouterr().out
+    assert rows["returns"][0] == real
+    assert sorted(rows["returns"][1:], key=lambda r: r["id"]) == [r for r in made if r["id"] not in gone]
+    assert before == {t: json.dumps(rows[t]) for t in before}
+    theirs = {r["customer_id"] for r in rows["returns"][1:]}
+    assert {c["customer_id"] for c in rows["customers"] if c["state_version"] != versions[c["customer_id"]]} == theirs
+    assert tool.main(["returns"], s) == 0 and "Added 0 return(s)" in capsys.readouterr().out
+
+
+def test_returns_go_by_the_shop_another_process_has_just_made(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(D, "SIZES", (300, 400))
+    s = shop(tmp_path)
+    assert tool.main(["generate", "300"], s) == 0
+    other = shop(tmp_path, s.store)  # the backend, with the same store and state file
+    assert tool.main(["generate", "400"], other) == 0
+    made = sorted(s.store.rows["returns"], key=lambda r: r["id"])
+    s.store.rows["returns"].clear()
+    assert tool.main(["returns"], s) == 0
+    assert sorted(s.store.rows["returns"], key=lambda r: r["id"]) == made
+    state = json.loads(tool.state_path(s.settings).read_text())
+    tool.state_path(s.settings).write_text(json.dumps({**state, "state": "stopped", "phase": "orders"}))
+    assert tool.main(["returns"], s) == 1 and "Generate one first" in capsys.readouterr().err
+
+
+def test_returns_wait_for_another_process_and_let_the_lock_go(tmp_path, capsys):
+    s = shop(tmp_path)
+    assert tool.main(["generate", "300"], s) == 0
+    release = s.store.try_job_lock()
+    assert tool.main(["returns"], s) == 1 and "Another process" in capsys.readouterr().err
+    release()
+    assert tool.main(["returns"], s) == 0
+    assert s.store.try_job_lock() is not None
 
 
 def test_generate_if_empty_fills_a_new_shop_once_and_leaves_a_full_one(tmp_path, monkeypatch, capsys):

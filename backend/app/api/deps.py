@@ -52,6 +52,7 @@ from ..services.assistant import AssistantService
 from ..services.software_factory import SoftwareFactoryService
 from ..services.data_model import VIEWERS, Viewer
 from ..services.dataagent import DataAgentService
+from ..services.genie import GenieService
 from ..services.decks import DeckService
 from ..services.foundryops import FoundryOpsService
 from ..services.guardrails import GuardrailsService
@@ -375,6 +376,10 @@ def foundryops(c: Container = Depends(container)) -> FoundryOpsService:
 
 def dataagent(c: Container = Depends(container)) -> DataAgentService:
     return c.dataagent
+
+
+def genie(c: Container = Depends(container)) -> GenieService:
+    return c.genie
 
 
 def storewatch(c: Container = Depends(container)) -> StoreWatchService:

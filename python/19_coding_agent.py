@@ -484,7 +484,7 @@ class Sandbox:
                "GIT_CEILING_DIRECTORIES": str(root.parent)}
         try:
             proc = subprocess.run(self.argv(command, root, tmp), cwd=root, capture_output=True, text=True,
-                                  timeout=timeout, env=env)
+                                  errors="replace", timeout=timeout, env=env)  # a command may print any bytes
         except subprocess.TimeoutExpired:
             raise ToolError(f"The command ran for more than {timeout} s and was stopped.")
         return proc.returncode, proc.stdout + proc.stderr

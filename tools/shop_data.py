@@ -66,7 +66,8 @@ def status(shop: Shop) -> int:
     q = shop.store.embedding_status()
     print(f"Schema: shop, version {shop.store.get_meta('schema_version') or '?'} (this code: {SCHEMA_VERSION}), "
           f"{shop.store.dims_()} numbers per vector")
-    print(f"Rows: {c['products']:,} products, {c['customers']:,} shoppers, {c['orders']:,} orders")
+    print(f"Rows: {c['products']:,} products, {c['customers']:,} shoppers, {c['orders']:,} orders, "
+          f"{c['returns']:,} returns")
     print(f"Embeddings: {q['done']:,} done, {q['pending']:,} pending, {q['failed_count']:,} failed; "
           f"vector index {'built' if shop.store.has_index() else 'not built'}")
     print(f"Embedding model: {shop.worker.model() or 'none (set LLM_LAB_LOCAL_EMBED_MODEL)'}")
@@ -183,6 +184,13 @@ def refresh(shop: Shop) -> int:
     return embed(shop, retry=False)
 
 
+def add_returns(shop: Shop) -> int:
+    """Gives a shop generated before the generator made returns the ones it would have had."""
+    added = shop.importer.add_returns()
+    print(f"Added {added:,} return(s). The shop now has {shop.store.counts()['returns']:,}.")
+    return 0
+
+
 def reindex(shop: Shop) -> int:
     """Builds the HNSW index, or rebuilds it without blocking searches when it exists."""
     started = time.time()
@@ -214,6 +222,7 @@ def main(argv: list[str] | None = None, shop: Shop | None = None) -> int:
     e.add_argument("--retry", action="store_true", help="try the failed ones again too")
     sub.add_parser("refresh", help="after changing the generator: rewrite the generated products, keeping "
                                    "shoppers, orders and stock, and re-embed what changed")
+    sub.add_parser("returns", help="add invented returns to a shop generated without them; changes nothing else")
     sub.add_parser("reindex", help="build or rebuild the vector index")
     args = parser.parse_args(argv)
 
@@ -240,6 +249,8 @@ def main(argv: list[str] | None = None, shop: Shop | None = None) -> int:
             return embed(shop, args.retry)
         if args.command == "refresh":
             return refresh(shop)
+        if args.command == "returns":
+            return add_returns(shop)
         if args.command == "reindex":
             return reindex(shop)
         if args.command == "status":

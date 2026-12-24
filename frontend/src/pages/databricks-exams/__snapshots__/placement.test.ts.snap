@@ -9,7 +9,7 @@ db-analyst 2.2 product: /data-integration#lakehouse /multicloud
 db-analyst 2.3 run: /data-integration#lakehouse
 db-analyst 3.1 product: /data-integration#streaming
 db-analyst 3.2 product: /data-integration
-db-analyst 4.1 part: /data-agent
+db-analyst 4.1 part: /data-agent /genie
 db-analyst 4.2 product: /data-agent
 db-analyst 4.3 product: /data-agent
 db-analyst 4.4 product: /data-integration#streaming
@@ -24,17 +24,17 @@ db-analyst 5.3 explained: /data-integration#lakehouse
 db-analyst 5.4 product: /data-agent
 db-analyst 5.5 product: /data-integration#lakehouse
 db-analyst 5.6 product: /data-agent
-db-analyst 6.1 product: /data-agent
-db-analyst 6.2 product: /data-agent
-db-analyst 6.3 product: /data-agent
-db-analyst 6.4 product: /data-agent
-db-analyst 6.5 product: /data-agent
+db-analyst 6.1 part: /genie /data-agent
+db-analyst 6.2 product: /genie /data-agent
+db-analyst 6.3 product: /genie /data-agent
+db-analyst 6.4 product: /genie /data-agent
+db-analyst 6.5 product: /genie /data-agent
 db-analyst 6.6 product: /tracing
-db-analyst 6.7 product: /data-agent
-db-analyst 7.1 part: /data-agent
-db-analyst 7.2 part: /data-agent
-db-analyst 7.3 part: /data-agent
-db-analyst 7.4 part: /data-agent
+db-analyst 6.7 product: /genie /data-agent
+db-analyst 7.1 run: /genie /data-agent
+db-analyst 7.2 run: /genie /data-agent
+db-analyst 7.3 product: /genie
+db-analyst 7.4 run: /genie /data-agent
 db-analyst 8.1 part: /data-agent
 db-analyst 8.2 run: /data-integration#lakehouse
 db-analyst 9.1 product: /data-agent /multicloud
@@ -226,27 +226,27 @@ db-genai 1.3 part: /agents /agent-frameworks
 db-genai 1.4 explained: /ai-engineering /agent-types
 db-genai 1.5 part: /agents /agent-frameworks
 db-genai 1.6 product: /agent-types /workflows
-db-genai 2.1 run: /vector-db /embeddings /search-pipeline
-db-genai 2.2 run: /embeddings /vector-db /graphrag
-db-genai 2.3 part: /search-pipeline /extraction
+db-genai 2.1 run: /embeddings#chunking-strategies /vector-db /search-pipeline
+db-genai 2.2 run: /embeddings#cleaning /search-pipeline
+db-genai 2.3 explained: /embeddings#extraction /search-pipeline
 db-genai 2.4 product: /vector-db
 db-genai 2.5 run: /embeddings /vector-db /graphrag
-db-genai 2.6 run: /search-pipeline /embeddings
-db-genai 2.7 run: /vector-db /embeddings /search-pipeline
+db-genai 2.6 run: /search-pipeline /embeddings#chunking-strategies
+db-genai 2.7 run: /embeddings#chunking-strategies /vector-db /search-pipeline
 db-genai 2.8 run: /embeddings /vector-db
 db-genai 3.1 part: /agents /agent-frameworks
 db-genai 3.2 run: /eval-harness /evals /pareto
-db-genai 3.3 run: /vector-db /embeddings /search-pipeline
+db-genai 3.3 run: /embeddings#chunking-strategies /vector-db /search-pipeline
 db-genai 3.4 run: /prompting /extraction
 db-genai 3.5 run: /prompting /extraction
 db-genai 3.6 run: /guardrails /injection /red-team
 db-genai 3.7 run: /eval-harness /evals /pareto
-db-genai 3.8 run: /embeddings /vector-db
+db-genai 3.8 run: /embeddings#context-length /embeddings#chunking-strategies
 db-genai 3.9 explained: /benchmarks /software-eras
 db-genai 3.10 run: /eval-harness /evals /pareto
 db-genai 3.11 part: /agents /agent-frameworks
 db-genai 3.12 part: /observability /tracing
-db-genai 3.13 part: /data-agent
+db-genai 3.13 part: /genie /workflows
 db-genai 4.1 part: /agents /agent-frameworks
 db-genai 4.2 product: /llmops /mlops
 db-genai 4.3 part: /agents /agent-frameworks
@@ -283,18 +283,18 @@ db-context 1.4 product: /data-integration#lakehouse /multicloud
 db-context 1.5 explained: /history-compression /agent-memory /context
 db-context 1.6 run: /reasoning-models /effort-and-cost
 db-context 1.7 run: /history-compression /context
-db-context 2.1 part: /data-agent
+db-context 2.1 run: /genie /data-agent
 db-context 2.2 run: /prompting /extraction#few-shot
 db-context 2.3 run: /prompting /extraction
 db-context 2.4 run: /prompting /extraction
 db-context 3.1 part: /data-agent
-db-context 3.2 part: /data-agent
-db-context 3.3 run: /search-pipeline /embeddings
-db-context 3.4 run: /vector-db /embeddings /search-pipeline
-db-context 3.5 run: /vector-db /embeddings /search-pipeline
+db-context 3.2 run: /genie /data-agent
+db-context 3.3 run: /search-pipeline /embeddings#chunking-strategies
+db-context 3.4 run: /embeddings#chunking-strategies /vector-db /search-pipeline
+db-context 3.5 run: /embeddings#context-length /embeddings#chunking-strategies
 db-context 3.6 explained: /history-compression /agent-memory /context
 db-context 3.7 run: /embeddings /vector-db /graphrag
-db-context 3.8 run: /search-pipeline /embeddings
+db-context 3.8 run: /search-pipeline /embeddings#chunking-strategies
 db-context 3.9 product: /agents /workflows
 db-context 4.1 part: /agent-memory /history-compression
 db-context 4.2 part: /agent-memory /history-compression

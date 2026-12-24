@@ -220,3 +220,26 @@ export { WhiteboardService, whiteboardService, type BoardReading, type ReadResul
 export { BrainService, brainService, type BrainResult } from './brainService';
 export { ScanService, scanService, type ScanReading, type ScanResult } from './scanService';
 export { TabularService, tabularService, type TabularResult } from './tabularService';
+export {
+  GenieService,
+  genieService,
+  type Benchmark as GenieBenchmark,
+  type Briefing as GenieBriefing,
+  type ChatInfo as GenieChatInfo,
+  type Dashboard as GenieDashboard,
+  type GenieEvent,
+  type Instruction as GenieInstruction,
+  type MadeFile as GenieFile,
+  type Passage as GeniePassage,
+  type Prompt as GeniePrompt,
+  type Size as GenieSize,
+  type Result as GenieResult,
+  type Space as GenieSpace,
+  type SpaceEdit as GenieSpaceEdit,
+  type Step as GenieStep,
+  type TableInfo as GenieTableInfo,
+  type Trusted as GenieTrusted,
+  type Turn as GenieTurn,
+  type Widget as GenieWidget,
+  type Working as GenieWorking,
+} from './genieService';

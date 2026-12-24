@@ -10,7 +10,9 @@ const DI = '/data-integration',
   MLO = '/mlops',
   LLMO = '/llmops',
   EV = '/model-evaluation',
-  PS = '/probability-stats';
+  PS = '/probability-stats',
+  GENIE = '/genie';
+const GENIE_SPACE = 'Genie: a space with instructions, sample questions, trusted queries, feedback and benchmarks';
 
 const MULTICLOUD: Link = ['One AI architecture on three clouds (Databricks)', '/multicloud'];
 const PLATFORM: Link[] = [['Data integration: the lakehouse and where Databricks fits', `${DI}#lakehouse`], MULTICLOUD];
@@ -41,7 +43,38 @@ const RULES: Rule[] = [
   ],
   [/into Delta Lake tables/i, 'product', [['Vector database: chunks stored with their vectors', '/vector-db']]],
   [
-    /Genie|trusted SQL|Unity Catalog metadata|Unity Catalog objects/i,
+    /Genie Code|Databricks Assistant/i,
+    'part',
+    [
+      ['Data agent: a model that writes SQL over a semantic model, step by step', '/data-agent'],
+      ['Genie: SQL written at run time over curated views', GENIE],
+    ],
+    'The assistant inside the notebook and SQL editor is practised in Databricks.',
+  ],
+  [
+    /(permissions|distribute).*Genie/i,
+    'product',
+    [[GENIE_SPACE, GENIE]],
+  ],
+  [
+    /Genie Spaces or conversational API/i,
+    'part',
+    [
+      [GENIE_SPACE, GENIE],
+      ['Agent workflows: a supervisor over other agents', '/workflows'],
+    ],
+    'Here Genie is a page; calling a space from another agent through the conversational API is practised in Databricks.',
+  ],
+  [
+    /Genie|trusted SQL|Unity Catalog objects/i,
+    'run',
+    [
+      [GENIE_SPACE, GENIE],
+      ['Data agent: a semantic model compiled to SQL', '/data-agent'],
+    ],
+  ],
+  [
+    /Unity Catalog metadata/i,
     'part',
     [['Data agent: a model that writes SQL over a semantic model, step by step', '/data-agent']],
     'Genie spaces themselves are practised in Databricks.',
@@ -229,11 +262,19 @@ const RULES: Rule[] = [
     ],
   ],
   [
+    /embedding model context length|context length based on source/i,
+    'run',
+    [
+      ['Embeddings and RAG: an embedding model’s context length, measured', '/embeddings#context-length'],
+      ['Embeddings and RAG: chunking strategies compared', '/embeddings#chunking-strategies'],
+    ],
+  ],
+  [
     /chunk/i,
     'run',
     [
+      ['Embeddings and RAG: five chunking strategies scored on the same questions', '/embeddings#chunking-strategies'],
       ['Vector database: chunks cut under their headings', '/vector-db'],
-      ['Embeddings and RAG', '/embeddings'],
       ['Search ingestion and relevance', '/search-pipeline'],
     ],
   ],
@@ -245,7 +286,7 @@ const RULES: Rule[] = [
         'Search ingestion: keyword, vector, hybrid and semantic search scored on labelled questions',
         '/search-pipeline',
       ],
-      ['Embeddings and RAG', '/embeddings'],
+      ['Embeddings and RAG: Hit@k and MRR for five chunking strategies', '/embeddings#chunking-strategies'],
     ],
   ],
   [
@@ -266,7 +307,15 @@ const RULES: Rule[] = [
     ],
   ],
   [
-    /\bRAG\b|source documents|extraneous content|pre-inference retrieval|just-in-time/i,
+    /extraneous content|boilerplate/i,
+    'run',
+    [
+      ['Embeddings and RAG: filtering headers, footers and page furniture', '/embeddings#cleaning'],
+      ['Search ingestion and relevance', '/search-pipeline'],
+    ],
+  ],
+  [
+    /\bRAG\b|source documents|pre-inference retrieval|just-in-time/i,
     'run',
     [
       ['Embeddings and RAG: RAG, CAG and reading everything compared', '/embeddings'],
@@ -276,12 +325,11 @@ const RULES: Rule[] = [
   ],
   [
     /extract document content/i,
-    'part',
+    'explained',
     [
+      ['Embeddings and RAG: which Python package for which source', '/embeddings#extraction'],
       ['Search ingestion: every format through Content Understanding', '/search-pipeline'],
-      ['Structured extraction', '/extraction'],
     ],
-    'Not here: choosing between Python packages such as pypdf or unstructured.',
   ],
   [
     /model hub|model cards/i,
@@ -473,7 +521,23 @@ const RULES: Rule[] = [
     'product',
     [['LLMOps: a pipeline of stages that stops on failure', `${LLMO}#pipeline`]],
   ],
-  [/dashboard|visuali[sz]ation/i, 'product', [['Data agent: charts and dashboard tiles from the rows', '/data-agent']]],
+  [
+    /Build dashboards/i,
+    'part',
+    [
+      ['Genie: a dashboard of counters and charts, with widgets drafted from a sentence', GENIE],
+      ['Data agent: charts and dashboard tiles from the rows', '/data-agent'],
+    ],
+    'Multi-page layouts, several datasets, text and images are practised in Databricks.',
+  ],
+  [
+    /dashboard|visuali[sz]ation/i,
+    'product',
+    [
+      ['Genie: a dashboard of counters and charts', GENIE],
+      ['Data agent: charts and dashboard tiles from the rows', '/data-agent'],
+    ],
+  ],
   [/alert/i, 'product', [['Tracing, KQL and alerts: an alert rule', '/tracing']]],
   [
     /system tables|cost analysis|cost models/i,

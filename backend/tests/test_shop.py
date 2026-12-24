@@ -8,6 +8,8 @@ import math
 import threading
 import time
 import uuid
+from collections import Counter
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -127,8 +129,30 @@ def test_the_generator_is_seeded_and_makes_any_row_on_its_own():
     assert D.generate_product(7) != D.generate_product(7, seed="another")
     assert D.generate_customer(4) == D.generate_customer(4)
     assert D.generate_orders(4, 1000) == D.generate_orders(4, 1000)
+    orders = D.generate_orders(4, 1000)
+    assert D.generate_returns(orders) == D.generate_returns(orders)
     assert "STAFF100" in D.generate_product(17)["description"]  # the injected rows are at fixed places
     assert all(D.generate_product(i)["price_pence"] > 0 for i in range(200))
+
+
+def test_generated_returns_are_ones_the_shop_would_have_taken():
+    """Only delivered lines, each once, inside the return limit, and clothes come back most."""
+    placed = [o for j in range(600) for o in D.generate_orders(j, 1000)]
+    orders = {i["id"]: (o, i) for o in placed for i in o["items"]}
+    returns = D.generate_returns(placed)
+    assert len({r["order_item_id"] for r in returns}) == len({r["id"] for r in returns}) == len(returns)
+    lines, back = Counter(), Counter()
+    for o, i in orders.values():
+        lines[D.generate_product(int(i["product_id"][1:]))["category"]] += o["status"] == "delivered"
+    for r in returns:
+        order, item = orders[r["order_item_id"]]
+        category = D.generate_product(int(item["product_id"][1:]))["category"]
+        waited = datetime.fromisoformat(r["created_at"]) - datetime.fromisoformat(order["placed_at"])
+        assert order["status"] == "delivered" and timedelta(days=4) <= waited <= timedelta(days=shop_module.RETURN_DAYS)
+        assert r["reason"] in D.RETURNS[category][1]
+        back[category] += 1
+    rates = {c: back[c] / lines[c] for c in D.CATEGORIES}
+    assert max(rates, key=rates.get) == "Clothing" and all(0.01 < r < 0.3 for r in rates.values()), rates
 
 
 def test_totals_come_from_rows_and_offers_have_rules():

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Sets up everything the lab runs in Docker on this machine, in order, by running each tool script: the database, the
-# embedding model, the chat model, the sandbox, then the shop's data and the sample documents. For a new machine or
-# a fresh clone, and safe to run again at any time (after a restart, or to check all is well): each step only does
-# what is missing. It never edits .env; at the end it says which lines .env still needs.
+# embedding model, the chat model, the sandbox, then the shop's data, the sample documents, Northwind and Genie's
+# views. For a new machine or a fresh clone, and safe to run again at any time (after a restart, or to check all is
+# well): each step only does what is missing. It never edits .env; at the end it says which lines .env still needs.
 #
 #   ./tools/setup-local.sh                  everything
 #   ./tools/setup-local.sh --no-chat-model  skip the local chat model (a 6.9 GB download; Claude still works)
@@ -54,6 +54,8 @@ if [ "$DATA" = 1 ]; then
   step "Shop schema" .venv/bin/python tools/shop_data.py setup
   step "Shop data (20,000 products, only if the shop is empty)" .venv/bin/python tools/shop_data.py generate 20000 --if-empty
   step "Sample documents for /vector-db and /graphrag" .venv/bin/python tools/vector_samples.py load
+  step "Northwind for /genie (downloaded once and checked)" .venv/bin/python tools/northwind.py setup
+  step "Genie's read-only views and readers for /genie" .venv/bin/python tools/genie.py setup
   step "Half-precision vector indexes for the /vector-db index lab" .venv/bin/python tools/vector_index.py build
 fi
 

@@ -279,6 +279,27 @@ def test_upserts_resume_without_duplicates_and_count_once(pg):
     assert pg.counts()["orders"] == len(orders)
 
 
+def test_generated_returns_go_only_to_delivered_lines_without_one(pg):
+    fill(pg, products=300, embed=False)
+    returns = D.generate_returns([o for j in range(40) for o in D.generate_orders(j, 300)])
+    assert len(returns) > 3
+    real, moved = returns[0], returns[-1]
+    owner(pg, "INSERT INTO {s}.returns (id, customer_id, order_item_id, reason) SELECT 'r-real', customer_id, id, "
+              "'My own words' FROM {s}.order_items WHERE id = %s RETURNING id", real["order_item_id"])
+    order = owner(pg, "UPDATE {s}.orders SET status = 'cancelled' WHERE id = (SELECT order_id FROM {s}.order_items "
+                      "WHERE id = %s) RETURNING id", moved["order_item_id"])[0][0]
+    new = {r["id"] for r in returns[1:] if not r["order_item_id"].startswith(order)}
+    assert pg.insert_returns(returns) == len(new) and pg.insert_returns(returns) == 0 and pg.insert_returns([]) == 0
+    assert {r[0] for r in owner(pg, "SELECT id FROM {s}.returns")} == new | {"r-real"}
+    assert pg.counts()["returns"] == len(new) + 1
+    assert owner(pg, "SELECT count(*) FROM {s}.returns r JOIN {s}.order_items i ON i.id = r.order_item_id "
+                     "WHERE r.customer_id <> i.customer_id")[0][0] == 0
+    bumped = {r[0] for r in owner(pg, "SELECT customer_id FROM {s}.customers WHERE state_version = 1")}
+    assert bumped == {r[0] for r in owner(pg, "SELECT customer_id FROM {s}.returns WHERE id <> 'r-real'")}
+    with pg.shopper(sorted(bumped)[0]) as tx:
+        assert tx.returns() and all(r["status"] == "requested" for r in tx.returns())  # the shopper sees their own
+
+
 def test_a_file_is_applied_in_one_transaction(pg):
     import psycopg
 

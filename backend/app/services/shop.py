@@ -179,7 +179,7 @@ class ShopService:
 
     def info(self) -> dict[str, Any]:
         db = self.store.status()
-        data: dict[str, Any] = {"products": 0, "customers": 0, "orders": 0, "embedded": 0, "data_version": 0,
+        data: dict[str, Any] = {"products": 0, "customers": 0, "orders": 0, "returns": 0, "embedded": 0, "data_version": 0,
                                 "embed_model": getattr(self.embedder, "model", "") or "",
                                 "import": self.importer.state()}
         if db["available"]:

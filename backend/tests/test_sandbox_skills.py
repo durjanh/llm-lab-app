@@ -169,3 +169,67 @@ def test_the_backend_sends_the_sandbox_only_what_changed_and_starts_again_when_i
         assert len(sizes) == 4 and sizes[3] > sizes[1] * 50  # refused once (409), then the whole project again
     finally:
         httpd.shutdown()
+
+
+def test_a_link_left_in_outputs_is_not_a_made_file(box, tmp_path):
+    secret = tmp_path / "secret.txt"
+    secret.write_text("outside the sandbox")
+    ws = S.Workspace()
+    ws.prepare([])
+    runner = S.Runner(ws, [], lambda e: None)
+    (ws.root / "outputs" / "leak.txt").symlink_to(secret)
+    _, _, made = runner.call("bash", {"command": "x"})
+    assert [runner.made[i].name for i in made] == ["deck.pptx"]
+
+
+def test_the_backend_does_not_write_through_a_link_left_in_the_workspace(box, tmp_path):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    ws = S.Workspace()
+    ws.root.mkdir(parents=True)
+    for name in ("inputs", "outputs", "skills"):
+        (ws.root / name).symlink_to(outside)
+    ws.prepare(["pdf"])
+    ws.add_input("a.txt", b"one")
+    (ws.root / "inputs" / "b.txt").symlink_to(outside / "b.txt")
+    ws.add_input("b.txt", b"two")
+    assert not list(outside.iterdir()) and (ws.root / "inputs" / "b.txt").read_bytes() == b"two"
+
+
+def test_a_file_swapped_for_a_link_after_it_was_made_is_gone_rather_than_followed(box, tmp_path):
+    from backend.app.core.errors import ApiError
+    from backend.app.services.skills import MadeFiles, SkillsService
+
+    ws = S.Workspace()
+    ws.prepare([])
+    made = ws.root / "outputs" / "a.txt"
+    made.write_text("mine")
+    files = MadeFiles()
+    files.add("sbx_1", "a.txt", made)
+    service = SkillsService(None, None, None, files)
+    assert service.download("sbx_1")[2] == b"mine"
+    made.unlink()
+    made.symlink_to(tmp_path)
+    with pytest.raises(ApiError, match="no longer on the server"):
+        service.download("sbx_1")
+    assert S.read_output(ws.root / "nowhere" / "a.txt") is None
+
+
+def test_files_are_listed_only_for_a_real_workspace_id(box, tmp_path):
+    assert S.current_files(None, "*") == {} and S.current_files("../../etc", "*") == {}
+    ws = S.Workspace()
+    ws.prepare([])
+    for name in ("a.pptx", "b.txt"):
+        (ws.root / "outputs" / name).write_text(name)
+    (ws.root / "outputs" / "c.pptx").symlink_to(ws.root / "outputs" / "b.txt")
+    assert [p.name for p in S.current_files(ws.root.name, "*.pptx").values()] == ["a.pptx"]
+
+
+def test_output_that_is_not_utf8_does_not_end_the_run(tmp_path, monkeypatch):
+    from backend.app.shared import coding_script as C
+
+    monkeypatch.setattr(C, "AGENT_TOOLS", tmp_path / "tools")
+    root = tmp_path / "ws"
+    root.mkdir()
+    code, output = C.Sandbox("container").run("printf '\\377ok'", root, 30)
+    assert code == 0 and output == "\ufffdok"

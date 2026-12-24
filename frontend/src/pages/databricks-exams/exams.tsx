@@ -1,5 +1,6 @@
 import type { Domain, Exam } from '../claude-architect/examMap';
 import { place } from './placement';
+import { Practice } from './Practice';
 import { PAGES } from '../registry';
 import data from './exams.json';
 import courseData from './courses.json';
@@ -113,6 +114,7 @@ export function databricksExam(id: string): Exam {
           The other Databricks exam maps are in the switcher at the top. Courses from Databricks and others, where their
           pages could be checked, are in the <a href="/courses">course directory</a>.
         </p>
+        <Practice key={g.id} examId={g.id} sections={g.sections.map((s) => s.name)} />
       </>
     ),
   };

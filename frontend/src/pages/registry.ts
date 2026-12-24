@@ -845,6 +845,15 @@ export const PAGES: PageDef[] = [
     Component: lazy(() => import('./dataagent/DataAgentPage')),
   },
   {
+    id: 'genie',
+    path: '/genie',
+    title: 'Genie: Talk to Your Data',
+    label: 'Genie',
+    group: 'Building',
+    bodyClass: 'lab',
+    Component: lazy(() => import('./genie/GeniePage')),
+  },
+  {
     id: 'mlops',
     path: '/mlops',
     title: 'MLOps: from Notebook to Production',

@@ -60,6 +60,11 @@ class EnvSettings:
     # LLM_LAB_PGVECTOR_URL: PostgreSQL with pgvector, for the vector database page. The default is the one
     # tools/vector-db.sh starts in Docker on this machine. Azure Database for PostgreSQL works too.
     pgvector_url: str = "postgresql://lab:lab@127.0.0.1:5433/vectors"
+    # LLM_LAB_GENIE_CACHE_S: how long /genie serves the same question from the database, in seconds, while its data has
+    # not changed. 0 asks the model every time.
+    genie_cache_s: int = 3600
+    # LLM_LAB_GENIE_AT_ONCE: how many questions /genie answers at the same time; the rest wait in line.
+    genie_at_once: int = 8
     # LLM_LAB_RATE_LIMIT_FALLBACK: the model that answers when a model is rate limited or overloaded (429 or 529)
     # after the SDK's own retries. auto: a GPT deployment for Claude (or the local model when there is no GPT), and
     # Claude for GPT. none: no fallback. Or a model id.
@@ -252,6 +257,8 @@ class EnvSettings:
             core_model=get("LLM_LAB_CORE_MODEL", cls.core_model).strip(),
             medical_model=get("LLM_LAB_MEDICAL_MODEL", cls.medical_model).strip(),
             pgvector_url=(get("LLM_LAB_PGVECTOR_URL") or cls.pgvector_url).strip(),
+            genie_cache_s=num("LLM_LAB_GENIE_CACHE_S", cls.genie_cache_s, 0, 86400),
+            genie_at_once=num("LLM_LAB_GENIE_AT_ONCE", cls.genie_at_once, 1, 100),
             port=num("LLM_LAB_PORT", cls.port, 1, 65535),
             budget_usd=num("LLM_LAB_BUDGET", cls.budget_usd, 0.0),
             dev_port=num("LLM_LAB_DEV_PORT", cls.dev_port, 1, 65535),
