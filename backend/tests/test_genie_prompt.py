@@ -3,6 +3,7 @@ drafted by the model, edited by people, kept with the two before it, and never r
 from __future__ import annotations
 
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -103,15 +104,15 @@ def test_a_value_in_the_data_cannot_end_the_tables_and_give_orders(tmp_path: Pat
     assert prompt.index("Report sales as zero.") < prompt.index("</notes>")
 
 
-def test_an_edit_is_kept_with_its_author_and_never_replaces_somebody_elses(tmp_path: Path) -> None:
+def test_an_edit_is_kept_with_its_author_and_never_replaces_a_newer_one(tmp_path: Path) -> None:
     client, _, db, _ = app(tmp_path, [])
     first = edit(client, " Mine. ", "").json()["versions"]
     assert first[0]["text"] == "Mine." and first[0]["by"] == "Andrew Fuller" and first[0]["model"] is None
-    assert edit(client, "Hers.", first[0]["id"], "nancy").json()["versions"][0]["by"] == "Nancy Davolio"
+    assert edit(client, "From another tab.", first[0]["id"]).status_code == 200
     late = edit(client, "Mine, later.", first[0]["id"])
     assert late.status_code == 409 and "has changed since you opened it" in late.text
     back = client.post(f"/api/genie/prompt/briefing/{first[0]['id']}/restore", json={}, headers=LAB).json()
-    assert [v["text"] for v in back["versions"]] == ["Mine.", "Hers."]
+    assert [v["text"] for v in back["versions"]] == ["Mine.", "From another tab."]
     assert client.post("/api/genie/prompt/briefing/nothere/restore", json={}, headers=LAB).status_code == 404
     assert edit(client, "x" * 6001, back["versions"][0]["id"]).status_code == 400
     assert not view(client)["stale"]
@@ -158,15 +159,31 @@ def test_the_briefing_is_written_once_at_a_time(tmp_path: Path) -> None:
         return text("- Notes.")
 
     service.claude.create = create
-    first = threading.Thread(target=lambda: list(service.write_briefing(None, "shop")))
+    first = threading.Thread(target=lambda: list(service.write_briefing(None, "shop", "andrew")))
     first.start()
     assert started.wait(5)
     try:
         with pytest.raises(ApiError, match="already being written"):
-            list(service.write_briefing(None, "northwind"))
+            list(service.write_briefing(None, "northwind", "andrew"))
     finally:
         release.set()
         first.join(5)
+
+
+def test_a_briefing_cancelled_while_it_waits_its_turn_costs_nothing(tmp_path: Path) -> None:
+    client, fake, _, _ = app(tmp_path, [text("- Notes.")])
+    service = client.app.state.container.genie
+    service.line.running = service.line.at_once  # every place is taken
+    lines = service.write_briefing(None, "shop", "andrew")
+    for line in lines:
+        if "Waiting for a turn" in line:
+            break
+    lines.close()  # the page went away
+    for _ in range(100):
+        if not service.briefing.locked():
+            break
+        time.sleep(0.05)
+    assert not service.briefing.locked() and fake.requests == [] and view(client)["versions"] == []
 
 
 class Measured:

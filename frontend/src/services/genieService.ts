@@ -111,6 +111,7 @@ export interface Space {
   key: string;
   spaces: { key: string; title: string }[];
   person: string;
+  editable: boolean; // whether this person may change the space, its benchmarks and its briefing
   people: Person[];
 }
 

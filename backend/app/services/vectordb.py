@@ -12,15 +12,18 @@ from __future__ import annotations
 
 import re
 import time
+from collections import Counter
 from datetime import date
 from typing import Any
+
+import numpy as np
 
 from ..core.errors import ApiError, to_api_error
 from ..gateways.claude import ClaudeGateway
 from ..gateways.local_embeddings import LocalEmbedder, LocalEmbeddingsUnavailable
 from ..gateways.pgvector import Filters, Labels, VectorDbUnavailable, VectorStore, create_sql
 from ..shared import DEFAULT_MODEL, HANDBOOK, ROOT, text_of
-from . import genie_docs
+from . import diversify, genie_docs, reviews_sample
 from .spend import SpendTracker
 
 CHUNK_CHARS = 700  # about 150 words: small enough to be about one thing, big enough to make sense alone
@@ -28,6 +31,7 @@ MAX_DOCUMENT_CHARS = 200_000
 HEADING = re.compile(r"^#{1,6}\s+\S")
 ACCESS = ["everyone", "hr", "managers"]  # who may read a document
 REGIONS = ["UK", "EU", "US"]  # the regions a document can belong to, to filter by
+POOL = 1000  # the nearest chunks diversified search picks from: Azure AI Search's default pool size
 READERS: dict[str, list[str]] = {  # the people a search can run as, and the groups each belongs to
     "Sam (staff)": ["everyone"],
     "Priya (HR)": ["everyone", "hr"],
@@ -96,7 +100,8 @@ TICKETS = [
 
 def samples() -> dict[str, dict[str, Any]]:
     """Sets of example documents, by key: the lab's invented handbook, restricted HR and board documents, MedAssist's
-    invented practice documents and invented support tickets. A set's "labels" give a document its metadata."""
+    invented practice documents, the shop's policies, invented support tickets and invented product reviews. A set's
+    "labels" give a document its metadata."""
     medassist = ROOT / "examples" / "medassist" / "knowledge"
     return {
         "handbook": {"collection": "handbook", "title": "Northwind employee handbook",
@@ -112,6 +117,8 @@ def samples() -> dict[str, dict[str, Any]]:
         "tickets": {"collection": "tickets", "title": "Support tickets (regions, dates and metadata)",
                     "documents": {name: text for name, text, _ in TICKETS},
                     "labels": {name: labels for name, _, labels in TICKETS}},
+        "reviews": {"collection": reviews_sample.COLLECTION, "title": "Headphone reviews (for diversified search)",
+                    "documents": reviews_sample.documents()},
     }
 
 
@@ -288,6 +295,36 @@ class VectorDbService:
         [vector], _ = self._embed([query], "query")
         plan = self._db(self.store.plan_before, self.embedder.model, len(vector), collection, vector, k, filters)
         return {"plan": plan}
+
+    def diversify(self, collection: str, query: str, k: int, reader: str | None, factor: float, weight: float,
+                  groups: int | None) -> dict[str, Any]:
+        """One question's top k chosen several ways from the same pool: the nearest, topic sampling at the default
+        factor and at `factor` (once, if they are the same), balanced, and MMR at `weight`. Topics are the documents,
+        or `groups` groups found from the vectors. They are worked out from the chunks this reader may see, so they
+        give nothing away about the rest."""
+        readers = self.groups_of(reader)
+        [vector], _ = self._embed([query], "query")
+        pool = self._db(self.store.candidates, self.embedder.model, len(vector), collection, vector, POOL, readers)
+        if not pool:
+            return {"pool": 0, "topics": [], "methods": []}
+        vectors = np.array([c["vector"] for c in pool])
+        names, topics = diversify.topics_of(vectors, [c["source"] for c in pool], groups)
+        relevance = [c["similarity"] for c in pool]
+        ways: list[tuple[str, float | None, list[int]]] = [
+            ("none", None, list(range(min(k, len(pool))))),
+            *(("diverse", f, diversify.diverse(relevance, topics, k, f))
+              for f in dict.fromkeys((diversify.DEFAULT_FACTOR, factor))),
+            ("balanced", diversify.DEFAULT_FACTOR, diversify.balanced(relevance, topics, k)),
+            ("mmr", weight, diversify.mmr(vectors, relevance, k, weight))]
+        return {
+            "pool": len(pool),
+            "topics": [{"name": names[t], "chunks": size, "example": pool[topics.index(t)]["content"]}
+                       for t, size in Counter(sorted(topics)).most_common()],  # largest first, then by name
+            "methods": [{"kind": kind, "setting": setting, "topics": len({topics[p] for p in places}),
+                         "similarity": round(sum(relevance[p] for p in places) / len(places), 3),
+                         "rows": [{"place": p + 1, "topic": names[topics[p]], "content": pool[p]["content"],
+                                   "similarity": round(relevance[p], 3)} for p in places]}
+                        for kind, setting, places in ways]}
 
     def index_lab(self, collection: str, k: int) -> dict[str, Any]:
         """Recall at each ef_search for the full and half-precision HNSW indexes, and how often the exact answers at

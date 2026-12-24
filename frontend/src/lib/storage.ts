@@ -1,19 +1,23 @@
-/* Choices a page remembers in this browser. Private browsing, a full store or a blocked site makes localStorage throw;
-   these never do, so a choice that cannot be kept lasts for the visit and the page carries on. */
+/* Choices a page remembers in this browser, or only for this visit (until the browser tab closes). Private browsing, a
+   full store or a blocked site makes the browser's storage throw; these never do, so a choice that cannot be kept is
+   forgotten with the page and everything else carries on. */
+
+type Lasts = 'always' | 'visit';
+const store = (lasts: Lasts) => (lasts === 'visit' ? sessionStorage : localStorage); // reading either can throw too
 
 /** The value kept under `key`, or null when there is none or it cannot be read. */
-export function recall(key: string): string | null {
+export function recall(key: string, lasts: Lasts = 'always'): string | null {
   try {
-    return localStorage.getItem(key);
+    return store(lasts).getItem(key);
   } catch {
     return null;
   }
 }
 
 /** Keeps `value` under `key`; false when the browser would not keep it. */
-export function keep(key: string, value: string): boolean {
+export function keep(key: string, value: string, lasts: Lasts = 'always'): boolean {
   try {
-    localStorage.setItem(key, value);
+    store(lasts).setItem(key, value);
     return true;
   } catch {
     return false;
@@ -21,9 +25,9 @@ export function keep(key: string, value: string): boolean {
 }
 
 /** Removes what is kept under `key`, if anything. */
-export function forget(key: string): void {
+export function forget(key: string, lasts: Lasts = 'always'): void {
   try {
-    localStorage.removeItem(key);
+    store(lasts).removeItem(key);
   } catch {
     /* nothing could have been kept */
   }

@@ -73,3 +73,6 @@ export function buildFilters(raw: {
     metadata: raw.metadata,
   };
 }
+
+/** What a “read as” list calls searching as nobody in particular: the trusted server. */
+export const TRUSTED = 'The server (sees everything)';

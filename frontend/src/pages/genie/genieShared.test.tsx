@@ -65,6 +65,7 @@ const SPACE = {
   key: 'shop',
   spaces: [{ key: 'shop', title: 'Shop' }],
   person: 'andrew',
+  editable: true,
   people: [
     { key: 'andrew', name: 'Andrew Fuller', title: 'Vice President', sees: 'every order' },
     { key: 'nancy', name: 'Nancy Davolio', title: 'Sales Representative', sees: 'her own orders' },
@@ -100,12 +101,18 @@ describe('working as somebody', () => {
     expect(await screen.findByText('Sees every order.')).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'System prompt' }));
     expect(await screen.findByLabelText('Briefing')).toBeTruthy();
-    svc.space.mockResolvedValueOnce({ ...SPACE, person: 'nancy' });
+    expect(button('Regenerate from the tables')).toBeTruthy();
+    svc.space.mockResolvedValueOnce({ ...SPACE, person: 'nancy', editable: false });
     fireEvent.change(screen.getByLabelText(/Working as/), { target: { value: 'nancy' } });
     expect(await screen.findByText('Sees her own orders.')).toBeTruthy();
     expect(svc.space).toHaveBeenLastCalledWith('shop', 'nancy');
     expect(svc.use).toHaveBeenCalledWith('shop', 'nancy');
     await waitFor(() => expect(svc.prompt).toHaveBeenCalledTimes(2)); // read again: her prompt says what she may see
+    expect(((await screen.findByLabelText('Briefing')) as HTMLTextAreaElement).readOnly).toBe(true);
+    expect(screen.getByText(/only whoever looks after this space can change it/)).toBeTruthy();
+    for (const name of ['Regenerate from the tables', 'Save changes', 'Use this one'])
+      expect(screen.queryByRole('button', { name })).toBeNull();
+    expect(screen.getByText('Compare versions')).toBeTruthy(); // still there to read
     expect(svc.size).toHaveBeenCalledTimes(1); // the size is the same for everybody
   });
 });
@@ -222,7 +229,7 @@ describe('the system prompt', () => {
 
   it('shows the whole prompt and the kept versions side by side', async () => {
     svc.prompt.mockResolvedValue({ ...PROMPT, stale: true });
-    render(<PromptTab />);
+    render(<PromptTab editable />);
     expect((await screen.findByText('You are Genie. The tables: orders.')).tagName).toBe('PRE');
     expect(box().value).toBe('Start from orders.');
     expect(screen.getByText(/The tables have changed since this briefing was written/)).toBeTruthy();
@@ -240,7 +247,7 @@ describe('the system prompt', () => {
   });
 
   it('saves an edit against the version it started from, or undoes it', async () => {
-    render(<PromptTab />);
+    render(<PromptTab editable />);
     await screen.findByLabelText('Briefing');
     expect(button('Save changes').disabled).toBe(true);
     fireEvent.change(box(), { target: { value: 'My own words.' } });
@@ -263,7 +270,7 @@ describe('the system prompt', () => {
 
   it('writes the first briefing from the tables', async () => {
     svc.prompt.mockResolvedValue({ ...PROMPT, versions: [] });
-    render(<PromptTab model="claude-haiku-5-5" />);
+    render(<PromptTab editable model="claude-haiku-5-5" />);
     await screen.findByLabelText('Briefing');
     expect(screen.queryByText('Compare versions')).toBeNull();
     fireEvent.change(box(), { target: { value: 'First words.' } });
@@ -290,7 +297,7 @@ describe('the system prompt', () => {
   it('asks before losing an edit, and says when nothing was written', async () => {
     const sure = vi.fn(() => false);
     vi.stubGlobal('confirm', sure);
-    render(<PromptTab />);
+    render(<PromptTab editable />);
     await screen.findByLabelText('Briefing');
     fireEvent.change(box(), { target: { value: 'Unsaved.' } });
     fireEvent.click(button('Regenerate from the tables'));
@@ -307,7 +314,7 @@ describe('the system prompt', () => {
 
   it('says when the prompt cannot be read', async () => {
     svc.prompt.mockRejectedValue(new Error('The backend is not running.'));
-    render(<PromptTab />);
+    render(<PromptTab editable />);
     expect(await screen.findByText('The backend is not running.')).toBeTruthy();
   });
 });

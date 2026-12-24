@@ -215,6 +215,7 @@ export default function GeniePage() {
             <ChatTab
               key={who}
               shown={tab === 'Chat'}
+              editable={space.editable}
               samples={space.samples}
               chats={space.chats}
               onChats={() => void refreshChats()}
@@ -224,7 +225,7 @@ export default function GeniePage() {
             />
           </div>
           {tab === 'Dashboard' && <DashboardTab key={who} model={model || undefined} />}
-          {tab === 'System prompt' && <PromptTab key={who} model={model || undefined} />}
+          {tab === 'System prompt' && <PromptTab key={who} model={model || undefined} editable={space.editable} />}
           {tab === 'Space' && <SpaceTab key={who} space={space} onSaved={show} />}
           {tab === 'Benchmarks' && <BenchmarksTab key={who} space={space} onSaved={show} model={model || undefined} />}
         </>

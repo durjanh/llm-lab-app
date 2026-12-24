@@ -134,6 +134,15 @@ def test_a_shared_widget_says_whether_you_have_kept_it(boards: Boards) -> None:
     assert "kept" not in boards.widgets("shop", "nancy", False)[0]
 
 
+def test_a_chart_saved_from_a_chat_is_the_same_as_the_shared_one(boards: Boards) -> None:
+    boards.start("shop", [PIE, BAR])
+    chat = {**PIE, "title": "Sales?", "viz": {**PIE["viz"], "title": "Sales by category", "series": None}}
+    saved = boards.add("shop", "nancy", False, chat)
+    assert saved["viz"]["title"] == "Sales by category"  # kept, for the enlarged chart
+    assert [w["kept"] for w in boards.widgets("shop", "nancy", True)] == [True, False]
+    assert boards.add("shop", "nancy", False, PIE)["id"] == saved["id"]  # so the star adds no second copy
+
+
 def test_only_the_curator_resets_the_shared_dashboard(boards: Boards) -> None:
     boards.add("shop", "nancy", True, BAR)
     boards.add("shop", "nancy", False, BAR)

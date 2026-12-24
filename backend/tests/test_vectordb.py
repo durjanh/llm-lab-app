@@ -102,6 +102,14 @@ class FakeStore:
                 "hybrid": {"sql": "", "ms": 0, "rows": shape(semantic)}, "plan": "",
                 "visible": len(rows), "hidden": len(everything) - len(rows)}
 
+    def candidates(self, model: str, dims: int, collection: str, vector: list[float], n: int,
+                   groups: list[str] | None = None) -> list[dict[str, Any]]:
+        self._check()
+        rows = [{"source": r["source"], "chunk": r["chunk"], "content": r["content"], "vector": r["v"],
+                 "similarity": sum(a * b for a, b in zip(r["v"], vector))} for r in self.rows
+                if (r["model"], r["collection"]) == (model, collection) and (groups is None or r["access"] in groups)]
+        return sorted(rows, key=lambda r: -r["similarity"])[:n]
+
     def plan_before(self, model: str, dims: int, collection: str, vector: list[float], k: int,
                     filters: Filters = Filters()) -> str | None:
         self._check()
@@ -137,7 +145,7 @@ def test_chunks_keep_their_heading_and_stay_under_the_size() -> None:
 
 def test_every_sample_set_loads_and_chunks() -> None:
     sets = samples()
-    assert set(sets) == {"handbook", "medassist", "restricted", "tickets", "shop"} and len(sets["medassist"]["documents"]) == 3
+    assert set(sets) == {"handbook", "medassist", "restricted", "tickets", "shop", "reviews"} and len(sets["medassist"]["documents"]) == 3
     assert {labels.access for labels in sets["restricted"]["labels"].values()} == {"hr", "managers"}
     assert set(sets["tickets"]["labels"]) == set(sets["tickets"]["documents"])
     assert all(chunk(t) for s in sets.values() for t in s["documents"].values())

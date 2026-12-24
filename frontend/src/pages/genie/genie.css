@@ -805,6 +805,14 @@
 .page-genie .gn-space .gn-tables label {
   display: inline;
 }
+/* A space's own fields as one group, so they can all be switched off for those who may only read them. */
+.page-genie .gn-fields {
+  display: contents;
+}
+.page-genie .gn-fields:disabled .btn,
+.page-genie .gn-fields:disabled .gn-x {
+  display: none;
+}
 .page-genie .gn-row {
   display: flex;
   align-items: flex-start;

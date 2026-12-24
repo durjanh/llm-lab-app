@@ -170,8 +170,11 @@ def drop_sql(schema: str) -> str:
 _LITERAL = r"\b[eE]'(?:\\.|''|[^'\\])*'|'(?:[^']|'')*'|\$(?P<tag>\w*)\$.*?\$(?P=tag)\$"
 _NAME = r'"(?:[^"]|"")*"'
 _COMMENTS = re.compile(rf"(?P<keep>{_LITERAL}|{_NAME})|--[^\n]*|/\*.*?\*/", re.S)
-_LITERALS = re.compile(_LITERAL, re.S)
 _QUOTED = re.compile(rf"{_LITERAL}|{_NAME}", re.S)
+_PART = rf"(?:{_NAME}|\w+)"
+_WORDS = re.compile(rf"(?P<name>{_PART}(?:\s*\.\s*{_PART})*)|[(),]")  # schema.table is one word
+_ENDS_FROM = {"where", "group", "having", "window", "order", "limit", "offset", "fetch", "union", "intersect", "except",
+              "select", "with"}
 
 
 def check_sql(sql: str) -> str:
@@ -190,12 +193,57 @@ def check_sql(sql: str) -> str:
     return text
 
 
+def _tables_read(sql: str) -> set[str]:
+    """The names, in lower case, that the SQL takes rows from: those after FROM, JOIN or TABLE, or a comma in a FROM
+    list. A column or an alias of the same name is not one of them."""
+    text = _QUOTED.sub(lambda m: m[0] if m[0].startswith('"') else "''", sql).lower()  # names stay, strings go
+    found: set[str] = set()
+    in_from: list[bool | None] = [False]  # by open bracket: whether in a FROM list, or None where nothing is selected
+    due = False  # whether a table's name comes next
+    for m in _WORDS.finditer(text):
+        word = m[0]
+        if word == "(":
+            in_from.append(due or None)  # FROM (a JOIN b), or a subquery, whose SELECT changes this
+        elif word == ")":
+            if len(in_from) > 1:
+                in_from.pop()
+            due = False
+        elif word == ",":
+            due = bool(in_from[-1])
+        elif word == "from" and in_from[-1] is None:
+            pass  # extract(year FROM placed_at)
+        elif word in ("from", "join", "table"):
+            in_from[-1] = in_from[-1] or word == "from"
+            due = True
+        elif word in _ENDS_FROM:
+            in_from[-1] = due = False
+        elif due and word not in ("lateral", "only"):
+            found.add(re.findall(_PART, word)[-1].strip('"'))
+            due = False
+    return found
+
+
 def hidden_tables(sql: str, hidden: list[str]) -> list[str]:
-    """The space's hidden tables that the SQL names. Hiding is a curation choice (the model is not told about them);
+    """The space's hidden tables that the SQL reads. Hiding is a curation choice (the model is not told about them);
     the reader can still read every view, so this check keeps the model's SQL to the space's tables."""
-    bare = _LITERALS.sub("''", sql).lower()  # quoted names stay: "customers" is the table
-    bare = re.sub(r'\bas\s+"?\w+"?', " ", bare)  # but not a column's new name: count(*) AS customers
-    return [t for t in hidden if re.search(rf"\b{re.escape(t)}\b", bare)]
+    read = _tables_read(sql)
+    return [t for t in hidden if t in read]
+
+
+def apart(names: list[str]) -> list[str]:
+    """Column names with no two alike: a row is kept by name, so of two called id one would hide the other. The second
+    becomes id_2."""
+    taken, count = set(names), {}
+    out: list[str] = []
+    for name in names:
+        new = name
+        while name in count and new in taken:
+            count[name] += 1
+            new = f"{name}_{count[name]}"
+        count.setdefault(name, 1)
+        taken.add(new)
+        out.append(new)
+    return out
 
 
 def plain(value: Any) -> Any:
@@ -367,7 +415,7 @@ class GenieDb:
                         # PostgreSQL stops at the limit: psycopg would otherwise hold every row of a big table here.
                         cur = conn.execute(f"SELECT * FROM (\n{text}\n) AS answer LIMIT {limit + 1}")
                         fetched = cur.fetchall()
-                    columns = [d.name for d in cur.description]
+                    columns = apart([d.name for d in cur.description])
         except psycopg.Error as exc:
             raise GenieSqlError(_message(exc)) from exc
         rows = [{c: plain(v) for c, v in zip(columns, row)} for row in fetched[:limit]]
@@ -412,6 +460,8 @@ class GenieDb:
             raise GenieSqlError(_message(exc)) from exc
 
     def _read_views(self) -> dict[str, Any]:
+        from psycopg import sql
+
         with self._reader() as conn:
             cols = conn.execute(
                 """SELECT c.table_name, c.column_name, c.data_type,
@@ -426,8 +476,9 @@ class GenieDb:
                 rows = conn.execute(f"SELECT count(*) FROM {self.schema}.{table}").fetchone()[0]
                 for c in columns:
                     if c["type"] in ("text", "character varying") and not c["name"].endswith(("_id", "title", "name")):
+                        name = sql.Identifier(c["name"]).as_string(conn)
                         values = conn.execute(
-                            f"SELECT {c['name']}, count(*) FROM {self.schema}.{table} WHERE {c['name']} IS NOT NULL "
+                            f"SELECT {name}, count(*) FROM {self.schema}.{table} WHERE {name} IS NOT NULL "
                             f"GROUP BY 1 ORDER BY 2 DESC LIMIT 13").fetchall()
                         if 0 < len(values) <= 12:
                             c["values"] = [v for v, _ in values]

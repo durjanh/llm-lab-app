@@ -111,6 +111,39 @@ export interface IndexLabResult {
   sizes: { full: number | null; half: number | null };
 }
 
+/** One way of choosing the top k: plain search, topic sampling, balanced, or maximal marginal relevance. */
+export interface DiversifyMethod {
+  kind: 'none' | 'diverse' | 'balanced' | 'mmr';
+  /** The diversity factor, or MMR's weight on relevance; null for plain search, which has neither. */
+  setting: number | null;
+  topics: number;
+  similarity: number;
+  rows: {
+    /** Its place in plain similarity order, from 1. */
+    place: number;
+    topic: string;
+    content: string;
+    similarity: number;
+  }[];
+}
+
+export interface DiversifyResult {
+  pool: number;
+  topics: { name: string; chunks: number; example: string }[];
+  methods: DiversifyMethod[];
+}
+
+export interface DiversifyOptions {
+  collection: string;
+  query: string;
+  k: number;
+  reader: string | null;
+  factor: number;
+  weight: number;
+  /** How many topics to find from the vectors; null makes each document a topic. */
+  groups: number | null;
+}
+
 export interface HalfIndexResult {
   built?: boolean;
   dropped?: boolean;
@@ -169,6 +202,11 @@ export class VectorDbService {
   /** The search by meaning's plan with no HNSW index: null when the table was busy or the index could not be dropped. */
   planBefore(collection: string, query: string, k: number, filters: VectorFilters): Promise<{ plan: string | null }> {
     return this.client.post('/api/vectordb/plan-before', { collection, query, k, reader: null, ...filters });
+  }
+
+  /** One question's top k chosen several ways from the same pool, each result with its topic. */
+  diversify(options: DiversifyOptions): Promise<DiversifyResult> {
+    return this.client.post('/api/vectordb/diversify', options);
   }
 
   indexLab(collection: string, k: number): Promise<IndexLabResult> {

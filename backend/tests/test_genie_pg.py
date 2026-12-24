@@ -109,6 +109,14 @@ def test_describe_gives_notes_counts_and_short_value_lists_and_keeps_them(db: Ge
     assert db._described[2] is not before
 
 
+def test_a_column_whose_name_needs_quotes_is_described(db: GenieDb) -> None:
+    db.ensure()
+    with psycopg.connect(URL, autocommit=True) as conn:
+        conn.execute(f'ALTER VIEW {db.schema}.products RENAME COLUMN colour TO "Main ""colour"""')
+    products = next(t for t in db.describe()["tables"] if t["table"] == "products")
+    assert next(c for c in products["columns"] if c["name"] == 'Main "colour"')["values"] == ["green"]
+
+
 def test_a_view_that_goes_while_the_tables_are_read_is_said_plainly(db: GenieDb) -> None:
     db.ensure()
     with psycopg.connect(URL, autocommit=True) as conn:
@@ -124,7 +132,8 @@ def test_postgresql_stops_at_the_limit_and_keeps_the_querys_order(db: GenieDb) -
     assert [x["n"] for x in r["rows"]] == [1, 2, 3] and r["truncated"] and r["ms"] < 4000
     r = db.run("WITH t AS (SELECT * FROM products) SELECT product_id FROM t ORDER BY product_id DESC -- newest", limit=5)
     assert [x["product_id"] for x in r["rows"]] == ["p2", "p1"] and not r["truncated"]
-    assert db.run("SELECT 1 AS n, 2 AS n, 3")["row_count"] == 1  # two columns of one name, and one with none
+    r2 = db.run("SELECT 1 AS n, 2 AS n, 3")  # two columns of one name, and one with none
+    assert r2["columns"] == ["n", "n_2", "?column?"] and r2["rows"] == [{"n": 1, "n_2": 2, "?column?": 3}]
     assert r["sql"].startswith("WITH t") and "answer" not in r["sql"]  # shown as it was written
 
 

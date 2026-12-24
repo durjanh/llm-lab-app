@@ -42,18 +42,21 @@ def reset_space(service: GenieService = Depends(genie), space: str = SpaceKey, p
 
 
 @router.post("/genie/space/instructions")
-def add_instruction(body: GenieInstruction, service: GenieService = Depends(genie), space: str = SpaceKey) -> dict[str, Any]:
-    return service.add_to_space("instructions", {"text": body.text}, space)
+def add_instruction(body: GenieInstruction, service: GenieService = Depends(genie), space: str = SpaceKey,
+                    person: str = Who) -> dict[str, Any]:
+    return service.add_to_space("instructions", {"text": body.text}, space, person)
 
 
 @router.post("/genie/space/trusted")
-def add_trusted(body: GenieTrusted, service: GenieService = Depends(genie), space: str = SpaceKey) -> dict[str, Any]:
-    return service.add_to_space("trusted", body.model_dump(exclude={"id"}), space)
+def add_trusted(body: GenieTrusted, service: GenieService = Depends(genie), space: str = SpaceKey,
+                person: str = Who) -> dict[str, Any]:
+    return service.add_to_space("trusted", body.model_dump(exclude={"id"}), space, person)
 
 
 @router.post("/genie/space/benchmarks")
-def add_benchmark(body: GenieBenchmark, service: GenieService = Depends(genie), space: str = SpaceKey) -> dict[str, Any]:
-    return service.add_to_space("benchmarks", body.model_dump(exclude={"id"}), space)
+def add_benchmark(body: GenieBenchmark, service: GenieService = Depends(genie), space: str = SpaceKey,
+                  person: str = Who) -> dict[str, Any]:
+    return service.add_to_space("benchmarks", body.model_dump(exclude={"id"}), space, person)
 
 
 @router.get("/genie/prompt")
@@ -101,7 +104,8 @@ def measure_size(service: GenieService = Depends(genie), space: str = SpaceKey) 
 
 @router.post("/genie/setup")
 def setup(service: GenieService = Depends(genie), space: str = SpaceKey) -> dict[str, Any]:
-    """Creates the views and the read-only reader, and loads the policy documents. Safe to run again."""
+    """Creates the views and the read-only reader, and loads the policy documents. Safe to run again, and
+    open to everybody, as it always makes the same ones and changes nothing that the space says."""
     return service.setup(space)
 
 
@@ -117,7 +121,7 @@ def ask(body: GenieAsk, service: GenieService = Depends(genie), space: str = Spa
         person: str = Who) -> StreamingResponse:
     """Genie works on the question; each step, result, chart and passage is streamed as it happens. The same question
     asked within the hour is served from the database, unless `fresh`."""
-    return ndjson(service.ask(body.question.strip(), body.chat_id, body.model, space, body.fresh, person))
+    return ndjson(service.ask(body.question, body.chat_id, body.model, space, body.fresh, person))
 
 
 @media.get("/genie/chats/{chat_id}/files/{file_id}")
@@ -207,7 +211,7 @@ def reset_dashboard(service: GenieService = Depends(genie), space: str = SpaceKe
 def draft(body: GenieDraft, service: GenieService = Depends(genie), space: str = SpaceKey,
           person: str = Who) -> StreamingResponse:
     """A widget drafted from a sentence, for the page to accept or reject. Nothing is saved here."""
-    return ndjson(service.draft_widget(body.request.strip(), body.model, space, person))
+    return ndjson(service.draft_widget(body.request, body.model, space, person))
 
 
 @router.post("/genie/benchmarks/run", dependencies=[Depends(require_budget)])

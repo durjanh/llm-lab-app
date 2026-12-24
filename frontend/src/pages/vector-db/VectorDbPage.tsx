@@ -14,7 +14,8 @@ import {
 import './vector-db.css';
 import { IndexAnimation } from './IndexAnimation';
 import { VectorIndexes } from './indexes';
-import { badRange, badTags, buildFilters, parseMetadata, tagList } from './filters';
+import { badRange, badTags, buildFilters, parseMetadata, tagList, TRUSTED } from './filters';
+import { Diversify } from './diversify';
 import { IndexLab } from './lab';
 import { IndexMemory } from './memory';
 import { Plans } from './plans';
@@ -22,7 +23,6 @@ import { errorText, usd } from '@/lib/format';
 
 const kb = (bytes: number) => `${Math.round(bytes / 1024).toLocaleString('en-GB')} KB`;
 const NAME = /^[\w .,()'&-]{1,80}$/;
-const TRUSTED = 'The server (sees everything)';
 const readerOrNull = (r: string) => (r === TRUSTED ? null : r);
 
 const LISTS = [
@@ -698,6 +698,13 @@ export default function VectorDbPage() {
           there.
         </li>
       </ul>
+      <Diversify
+        collections={collections}
+        readers={Object.keys(status?.readers ?? {})}
+        sample={status?.samples?.reviews?.collection}
+        ready={ready}
+        onChanged={refresh}
+      />
       <IndexAnimation />
       <VectorIndexes />
       {db?.running && <IndexMemory database={db} />}

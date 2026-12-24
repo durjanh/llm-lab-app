@@ -307,7 +307,7 @@ GenieId = Annotated[str, Field(min_length=1, max_length=40, pattern=r"^[a-z0-9-]
 
 
 class GenieAsk(ModelChoice):
-    question: str = Field(min_length=1, max_length=2000)
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
     chat_id: GenieId | None = None
     fresh: bool = False  # ask the model again, even when the answer was saved within the hour
 
@@ -378,7 +378,7 @@ class GenieBriefing(BaseModel):
 
 class GenieDraft(ModelChoice):
     """A sentence asking for a dashboard widget, such as "pie chart of sales by category"."""
-    request: str = Field(min_length=1, max_length=500)
+    request: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
 class McpAskRequest(ModelChoice):

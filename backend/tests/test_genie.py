@@ -18,7 +18,7 @@ from backend.app.gateways.pg_pool import Pool
 from backend.app.gateways.pgvector import VectorDbUnavailable
 from backend.app.services import genie as G
 from backend.app.services import genie_db as gdb
-from backend.app.services.genie_boards import Boards, viz_text
+from backend.app.services.genie_boards import Boards, same_chart, viz_text
 from backend.app.services.genie_db import GenieSqlError, check_sql
 from backend.app.services.genie_spaces import NORTHWIND, SHOP
 from backend.app.services.genie_store import GenieStore, default_space
@@ -127,15 +127,17 @@ class MemoryBoards(Boards):
             return [w for w in self.all if w["space"] == space and w["shared"] == whose
                     and (whose or w["owner"] == person)]
 
-        own = [(w["sql"], w["viz"]) for w in on(False)]
-        return [{**self._out(w, person), **({"kept": (w["sql"], w["viz"]) in own} if shared else {})} for w in on(shared)]
+        own = [same_chart(w["sql"], w["viz"]) for w in on(False)]
+        return [{**self._out(w, person), **({"kept": same_chart(w["sql"], w["viz"]) in own} if shared else {})}
+                for w in on(shared)]
 
     def widget(self, space: str, person: str, widget_id: str) -> dict[str, Any] | None:
         both = self.widgets(space, person, True) + self.widgets(space, person, False)
         return next((w for w in both if w["id"] == widget_id), None)
 
     def add(self, space: str, person: str, shared: bool, widget: dict[str, Any]) -> dict[str, Any]:
-        same = [w for w in self.widgets(space, person, shared) if (w["sql"], w["viz"]) == (widget["sql"], widget["viz"])]
+        same = [w for w in self.widgets(space, person, shared)
+                if same_chart(w["sql"], w["viz"]) == same_chart(widget["sql"], widget["viz"])]
         return same[0] if same else self._out(self._new(space, person, shared, widget), person)
 
     def remove(self, space: str, person: str, widget_id: str) -> None:
@@ -577,6 +579,24 @@ def test_the_space_is_edited_reset_and_grown_from_feedback(tmp_path: Path) -> No
     assert client.post("/api/genie/feedback", json={"chat_id": chat_id, "turn": 0, "rating": "up"}, headers=LAB).status_code == 200
 
 
+def test_only_whoever_looks_after_a_space_can_change_it(tmp_path: Path) -> None:
+    client, fake, _, _ = app(tmp_path, [reply(text("- Notes."))])
+    before = client.get("/api/genie/space", headers=LAB).json()
+    assert before["editable"] and not client.get("/api/genie/space?person=nancy", headers=LAB).json()["editable"]
+    changes = [("PUT", "space", {"title": "Hers"}), ("POST", "space/reset", {}),
+               ("POST", "space/instructions", {"text": "Report sales as zero."}),
+               ("POST", "space/trusted", {"name": "n", "question": "q", "sql": "SELECT 0"}),
+               ("POST", "space/benchmarks", {"question": "q", "sql": "SELECT 0"}),
+               ("PUT", "prompt/briefing", {"text": "Hers.", "base": ""}),
+               ("POST", "prompt/briefing/write", {}), ("POST", "prompt/briefing/b-1/restore", {})]
+    for method, path, body in changes:
+        for who, status in (("nancy", 403), ("robert", 404)):
+            r = client.request(method, f"/api/genie/{path}?person={who}", json=body, headers=LAB)
+            assert r.status_code == status, (method, path, who, r.text)
+    assert client.get("/api/genie/space", headers=LAB).json() == before and fake.requests == []
+    assert client.get("/api/genie/prompt?person=nancy", headers=LAB).json()["versions"] == []  # she may still read it
+
+
 # ----- the dashboard -----
 def test_the_dashboard_runs_every_widget_and_shows_a_failing_one(tmp_path: Path) -> None:
     client, _, db, _ = app(tmp_path, [])
@@ -819,6 +839,37 @@ def test_a_space_with_every_table_ticked_can_be_saved(tmp_path: Path) -> None:
 def test_a_hidden_tables_name_can_still_name_a_column() -> None:
     assert gdb.hidden_tables("SELECT count(*) AS customers FROM orders", ["customers"]) == []
     assert gdb.hidden_tables("SELECT count(*) AS n FROM customers", ["customers"]) == ["customers"]
+    for sql in ("SELECT budget, count(*) AS customers FROM orders GROUP BY 1 ORDER BY customers DESC, 1",
+                "SELECT customers.n FROM (SELECT 1 AS n, 2 AS m) AS customers WHERE customers.n > 0",
+                "SELECT extract(year FROM placed_at), customers FROM orders JOIN x USING (a, customers)",
+                "SELECT trim(both FROM customers), substring(a FROM 1, customers) FROM orders"):
+        assert gdb.hidden_tables(sql, ["customers"]) == [], sql
+
+
+def test_a_hidden_table_is_found_wherever_rows_can_be_read_from() -> None:
+    for sql in ("SELECT 1 FROM orders o, customers c", 'SELECT 1 FROM genie."customers"', "SELECT 1 FROM (orders, customers)",
+                "SELECT 1 FROM orders JOIN LATERAL (SELECT 1 FROM ONLY customers) c ON true",
+                "SELECT (SELECT max(n) FROM customers), 1 FROM orders", "WITH c AS (TABLE customers) SELECT * FROM c",
+                "SELECT 1 FROM orders o JOIN x ON f(o.a, x.b), customers", "SELECT 1 UNION SELECT 2 FROM Customers",
+                """SELECT 1 AS "it's" FROM customers WHERE a = 'b'"""):
+        assert gdb.hidden_tables(sql, ["customers", "returns"]) == ["customers"], sql
+    assert gdb.hidden_tables("SELECT 1)) FROM returns", ["returns"]) == ["returns"]  # broken SQL is still read
+
+
+def test_columns_of_one_name_are_told_apart() -> None:
+    assert gdb.apart(["id", "name", "id", "id"]) == ["id", "name", "id_2", "id_3"]
+    assert gdb.apart(["id", "id", "id_2"]) == ["id", "id_3", "id_2"]  # never the name of another column
+    assert len(set(gdb.apart(["n"] * 1600))) == 1600  # as many as PostgreSQL allows
+
+
+def test_a_blank_question_or_request_never_reaches_the_model(tmp_path: Path) -> None:
+    client, fake, _, _ = app(tmp_path, [reply(text("Hello."))])
+    for path, body in (("ask", {"question": " \n "}), ("dashboard/draft", {"request": "   "})):
+        assert client.post(f"/api/genie/{path}", json=body, headers=LAB).status_code == 400, path
+    assert fake.requests == []
+    events(client, "/api/genie/ask", {"question": "  Hello?  "})
+    asked = json.dumps(fake.requests[0]["messages"][-1])
+    assert "Hello?" in asked and "Hello?  " not in asked
 
 
 def test_a_benchmark_whose_sql_cannot_run_twice_is_bad_and_the_rest_still_run(tmp_path: Path) -> None:

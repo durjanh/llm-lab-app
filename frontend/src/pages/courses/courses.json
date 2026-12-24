@@ -2841,6 +2841,356 @@
       "summary": "The follow-on course: reasoning and planning, agents for code and maths, and safety."
     },
     {
+      "id": "yt-khan-statistics",
+      "title": "Statistics",
+      "provider": "Khan Academy",
+      "kind": "community",
+      "url": "https://www.youtube.com/playlist?list=PL1328115D3D8A2566",
+      "level": "beginner",
+      "cost": "free",
+      "format": "video series",
+      "topics": ["maths"],
+      "summary": "Averages, variance, probability distributions, confidence intervals, hypothesis tests and regression, worked by hand.",
+      "lab": [
+        {
+          "label": "Probability and statistics",
+          "path": "/probability-stats"
+        }
+      ]
+    },
+    {
+      "id": "yt-freecodecamp-machine-learning",
+      "title": "Machine Learning",
+      "provider": "freeCodeCamp",
+      "kind": "community",
+      "url": "https://www.youtube.com/playlist?list=PLWKjhJtqVAblStefaz_YOVpDWqcRScc2s",
+      "level": "beginner",
+      "cost": "free",
+      "format": "video lectures",
+      "topics": ["machine learning", "deep learning", "python"],
+      "summary": "Full-length courses on core machine learning, TensorFlow, neural networks and practical projects.",
+      "lab": [
+        {
+          "label": "Machine learning",
+          "path": "/ml"
+        }
+      ]
+    },
+    {
+      "id": "yt-statquest-machine-learning",
+      "title": "Machine Learning",
+      "provider": "StatQuest with Josh Starmer",
+      "kind": "community",
+      "url": "https://www.youtube.com/playlist?list=PLblh5JKOoLUICTaGLRoHQDuF_7q2GfuJF",
+      "level": "beginner",
+      "cost": "free",
+      "format": "video series",
+      "topics": ["machine learning", "maths"],
+      "summary": "Machine learning methods explained step by step with pictures, from cross-validation to neural networks.",
+      "lab": [
+        {
+          "label": "Machine learning",
+          "path": "/ml"
+        },
+        {
+          "label": "Model evaluation",
+          "path": "/model-evaluation"
+        }
+      ]
+    },
+    {
+      "id": "yt-data-school-scikit-learn",
+      "title": "Machine learning in Python with scikit-learn",
+      "provider": "Data School",
+      "kind": "community",
+      "url": "https://www.youtube.com/playlist?list=PL5-da3qGB5ICeMbQuqbbCOQWcS6OYBr5A",
+      "level": "beginner",
+      "cost": "free",
+      "format": "video series",
+      "topics": ["machine learning", "python"],
+      "summary": "Training, evaluating and tuning models in Python with scikit-learn.",
+      "lab": [
+        {
+          "label": "Model evaluation",
+          "path": "/model-evaluation"
+        }
+      ]
+    },
+    {
+      "id": "yt-codebasics-machine-learning",
+      "title": "Machine Learning Tutorial Python",
+      "provider": "codebasics",
+      "kind": "community",
+      "url": "https://www.youtube.com/playlist?list=PLeo1K3hjS3uvCeTYTeyfe0-rN5r8zn9rw",
+      "level": "beginner",
+      "cost": "free",
+      "format": "video series",
+      "topics": ["machine learning", "python"],
+      "summary": "Common machine learning algorithms and feature engineering, with short Python exercises.",
+      "lab": [
+        {
+          "label": "Machine learning",
+          "path": "/ml"
+        }
+      ]
+    },
+    {
+      "id": "yt-sentdex-nnfs",
+      "title": "Neural Networks from Scratch in Python",
+      "provider": "sentdex",
+      "kind": "community",
+      "url": "https://www.youtube.com/playlist?list=PLQVvvaa0QuDcjD5BAw2DxE6OF2tius3V3",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "video series",
+      "topics": ["deep learning", "python"],
+      "summary": "Builds a neural network in Python by hand, up to its loss and the start of optimisation. The series stops at part 9.",
+      "lab": [
+        {
+          "label": "Deep learning",
+          "path": "/deep-learning"
+        }
+      ]
+    },
+    {
+      "id": "yt-krish-naik-machine-learning",
+      "title": "Complete Machine Learning playlist",
+      "provider": "Krish Naik",
+      "kind": "community",
+      "url": "https://www.youtube.com/playlist?list=PLZoTAELRMXVPBTrWtJkn3wWQxZkmTXGwe",
+      "level": "beginner",
+      "cost": "free",
+      "format": "video series",
+      "topics": ["machine learning", "python", "maths"],
+      "summary": "Python basics, statistics, feature engineering and the main machine learning algorithms.",
+      "lab": [
+        {
+          "label": "Machine learning",
+          "path": "/ml"
+        }
+      ]
+    },
+    {
+      "id": "yt-yannic-kilcher-papers",
+      "title": "Papers Explained",
+      "provider": "Yannic Kilcher",
+      "kind": "community",
+      "url": "https://www.youtube.com/playlist?list=PL1v8zpldgH3pR7LPuidEZK68kS6AaU1y7",
+      "level": "advanced",
+      "cost": "free",
+      "format": "video series",
+      "topics": ["deep learning", "transformers"],
+      "summary": "Machine learning research papers walked through one at a time, with their claims questioned.",
+      "lab": [
+        {
+          "label": "Transformer",
+          "path": "/transformer"
+        }
+      ]
+    },
+    {
+      "id": "yt-deeplizard-fundamentals",
+      "title": "Deep Learning Fundamentals",
+      "provider": "deeplizard",
+      "kind": "community",
+      "url": "https://www.youtube.com/playlist?list=PLZbbT5o_s2xq7LwI2y8_QtvuXZedL6tQU",
+      "level": "beginner",
+      "cost": "free",
+      "format": "video series",
+      "topics": ["deep learning"],
+      "summary": "How neural networks work and learn, one idea in each short video.",
+      "lab": [
+        {
+          "label": "Deep learning",
+          "path": "/deep-learning"
+        }
+      ]
+    },
+    {
+      "id": "yt-aladdin-persson-pytorch",
+      "title": "PyTorch Tutorials",
+      "provider": "Aladdin Persson",
+      "kind": "community",
+      "url": "https://www.youtube.com/playlist?list=PLhhyoLH6IjfxeoooqP9rhU3HJIAVAJ3Vz",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "video series",
+      "topics": ["deep learning", "python"],
+      "summary": "PyTorch by writing it: tensors, common networks, training loops and loading data.",
+      "lab": [
+        {
+          "label": "Deep learning",
+          "path": "/deep-learning"
+        }
+      ]
+    },
+    {
+      "id": "yt-assemblyai-ml-from-scratch",
+      "title": "Machine Learning From Scratch",
+      "provider": "AssemblyAI",
+      "kind": "company",
+      "url": "https://www.youtube.com/playlist?list=PLcWfeUsAys2k_xub3mHks85sBHZvg24Jd",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "video series",
+      "topics": ["machine learning", "python"],
+      "summary": "Classic algorithms such as regression, trees and k-means, written from scratch in Python.",
+      "lab": [
+        {
+          "label": "Machine learning",
+          "path": "/ml"
+        }
+      ]
+    },
+    {
+      "id": "yt-sam-witteveen-langchain",
+      "title": "LangChain How to and guides",
+      "provider": "Sam Witteveen",
+      "kind": "community",
+      "url": "https://www.youtube.com/playlist?list=PL8motc6AQftk1Bs42EW45kwYbyJ4jOdiZ",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "video series",
+      "topics": ["agents", "llms", "python"],
+      "summary": "LLM applications built with LangChain and LangGraph, with the code explained. The early videos use older versions.",
+      "lab": [
+        {
+          "label": "Agent frameworks",
+          "path": "/agent-frameworks"
+        }
+      ]
+    },
+    {
+      "id": "yt-prompt-engineering-rag",
+      "title": "Retrieval Augmentation Generation (RAG)",
+      "provider": "Prompt Engineering",
+      "kind": "community",
+      "url": "https://www.youtube.com/playlist?list=PLVEEucA9MYhNeiOqPLz5PgmVvd3JBDvju",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "video series",
+      "topics": ["rag", "llms"],
+      "summary": "Many ways of building retrieval over your own documents. A collection to pick from, rather than a course in order.",
+      "lab": [
+        {
+          "label": "Vector database",
+          "path": "/vector-db"
+        }
+      ]
+    },
+    {
+      "id": "yt-langchain-rag-from-scratch",
+      "title": "RAG From Scratch",
+      "provider": "LangChain",
+      "kind": "company",
+      "url": "https://www.youtube.com/playlist?list=PLfaIDFEXuae2LXbO1_PKyVJiQ23ZztA0x",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "video series",
+      "topics": ["rag", "python"],
+      "summary": "Retrieval-augmented generation built up from indexing and retrieval to rewriting and routing questions.",
+      "lab": [
+        {
+          "label": "Vector database",
+          "path": "/vector-db"
+        }
+      ]
+    },
+    {
+      "id": "yt-llamaindex-discover",
+      "title": "Discover LlamaIndex",
+      "provider": "LlamaIndex",
+      "kind": "company",
+      "url": "https://www.youtube.com/playlist?list=PLTZkGHtR085ZjK1srrSZIrkeEzQiMjO9W",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "video series",
+      "topics": ["rag", "agents", "python"],
+      "summary": "Answering questions over documents, and agents, with LlamaIndex. Some of the code is for older versions.",
+      "lab": [
+        {
+          "label": "Agent frameworks",
+          "path": "/agent-frameworks"
+        }
+      ]
+    },
+    {
+      "id": "yt-wandb-llm-apps",
+      "title": "Building LLM-Powered Apps",
+      "provider": "Weights & Biases",
+      "kind": "company",
+      "url": "https://www.youtube.com/playlist?list=PLD80i8An1OEFSltPIrg4jMVAoivNuAP3a",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "video series",
+      "topics": ["llms", "rag", "evals"],
+      "summary": "Building an LLM application: tokens, retrieval, vector databases, safety and tracing. On the channel of CoreWeave, which owns Weights & Biases.",
+      "lab": [
+        {
+          "label": "Evals",
+          "path": "/evals"
+        }
+      ]
+    },
+    {
+      "id": "yt-arize-evaluate-agents",
+      "title": "How to Evaluate AI Agents: Full Course",
+      "provider": "Arize AI",
+      "kind": "company",
+      "url": "https://www.youtube.com/playlist?list=PL86ARIu_ElO6oiHOCK-k0-jOIuUz6Wh06",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "video series",
+      "topics": ["evals", "agents"],
+      "summary": "Tracing, evaluating and monitoring AI agents, with practical labs.",
+      "lab": [
+        {
+          "label": "Evals",
+          "path": "/evals"
+        },
+        {
+          "label": "Tracing",
+          "path": "/tracing"
+        }
+      ]
+    },
+    {
+      "id": "yt-huggingface-course",
+      "title": "Hugging Face Course",
+      "provider": "Hugging Face",
+      "kind": "company",
+      "url": "https://www.youtube.com/playlist?list=PLo2EIpI_JMQvWfQndUesu0nPBAtZ9gP1o",
+      "level": "intermediate",
+      "cost": "free",
+      "format": "video series",
+      "topics": ["transformers", "llms", "nlp"],
+      "summary": "The videos of the Hugging Face course: transformers, tokenisers, datasets and fine-tuning with its libraries.",
+      "lab": [
+        {
+          "label": "LoRA",
+          "path": "/lora"
+        }
+      ]
+    },
+    {
+      "id": "yt-deeplearning-ai-neural-networks",
+      "title": "Neural Networks and Deep Learning",
+      "provider": "DeepLearning.AI",
+      "kind": "company",
+      "url": "https://www.youtube.com/playlist?list=PLkDaE6sCZn6Ec-XTbcX1uRg2_u4xOEky0",
+      "level": "beginner",
+      "cost": "free",
+      "format": "video lectures",
+      "topics": ["deep learning"],
+      "summary": "Andrew Ng explains neural networks, forward and backward propagation, and deep networks. Course 1 of the Deep Learning Specialization.",
+      "lab": [
+        {
+          "label": "Deep learning",
+          "path": "/deep-learning"
+        }
+      ]
+    },
+    {
       "id": "cs50x-ai-lecture",
       "title": "CS50x: Artificial Intelligence (lecture)",
       "provider": "Harvard University",

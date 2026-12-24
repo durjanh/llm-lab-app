@@ -405,3 +405,71 @@
     transition: none;
   }
 }
+
+.page-vector-db .vd-diversify {
+  margin-top: 28px;
+}
+.page-vector-db .vd-diversify-question {
+  flex: 1 1 320px;
+}
+.page-vector-db .vd-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 0;
+  margin: 6px 0 12px;
+  list-style: none;
+}
+.page-vector-db .vd-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.page-vector-db .vd-ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0 14px;
+}
+/* Each column's five parts share the grid's rows, so the lists start level however long the text above them is. */
+.page-vector-db .vd-way {
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  align-content: start;
+  min-width: 0;
+}
+.page-vector-db .vd-way h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.page-vector-db .vd-way p {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+.page-vector-db .vd-way ol {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 0;
+  margin: 8px 0;
+  list-style: none;
+}
+.page-vector-db .vd-way li {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-left-width: 5px;
+  border-radius: 6px;
+  background: var(--surface);
+}
+.page-vector-db .vd-way-topic {
+  font-size: 13px;
+  font-weight: 600;
+}
+.page-vector-db .vd-way-text {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}

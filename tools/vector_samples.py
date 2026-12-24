@@ -1,5 +1,5 @@
 """Loads the lab's sample documents into the vector database without the web server: the sets the /vector-db page's
-sample buttons load (handbook, medassist, restricted, tickets) and the /graphrag sample corpus.
+sample buttons load (handbook, medassist, restricted, shop, tickets, reviews) and the /graphrag sample corpus.
 
 Run it through ./tools/vector-samples.sh, which starts PostgreSQL and the embedding model first. It is safe to run
 again: adding a document replaces the one with the same name in its collection, so a set loaded twice is there once.
@@ -23,8 +23,6 @@ from backend.app.settings import Settings  # noqa: E402
 
 GRAPHRAG = "graphrag"
 SETS = (*samples(), GRAPHRAG)
-
-
 
 
 def load(svc: VectorDbService, key: str) -> dict[str, Any]:

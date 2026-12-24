@@ -26,7 +26,8 @@ class Person:
     title: str
     rows: Mapping[str, tuple[str, ...]]  # by space: the key values whose rows they see, or ALL
     sees: Mapping[str, str]  # by space: the same in words, for the page and the model
-    curator: bool = False  # looks after the shared dashboard: may remove anybody's widget from it, or reset it
+    curator: bool = False  # looks after the spaces and the shared dashboards: only they change a space, reset a
+    # shared dashboard, or remove somebody else's widget from it
 
     def limits(self, space: str) -> str:
         """What this person's rows are limited to in a space, in words, or "" when they see them all."""

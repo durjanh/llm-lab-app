@@ -81,6 +81,7 @@ const SPACE: GenieSpace = {
     { key: 'northwind', title: 'Northwind Traders' },
   ],
   person: 'andrew',
+  editable: true,
   people: [{ key: 'andrew', name: 'Andrew Fuller', title: 'Vice President', sees: 'every order' }],
 };
 const BOARD = {
@@ -123,6 +124,8 @@ const streaming =
 
 beforeEach(() => {
   svc.current = 'shop';
+  svc.person = 'andrew';
+  sessionStorage.clear();
   Object.values(svc).forEach((f) => typeof f === 'function' && f.mockReset());
   svc.space.mockResolvedValue(SPACE);
   svc.tables.mockResolvedValue({
@@ -318,6 +321,32 @@ describe('the page', () => {
     expect(screen.queryByText('What would you like to know?')).toBeNull();
   });
 
+  it('opens the chat again after leaving the page, for the same space and person', async () => {
+    const turns = [{ question: 'Old?', answer: 'Old answer.', result: null, chart: null, trusted: null, steps: [] }];
+    svc.chat.mockResolvedValue({ id: 'c1', title: 'Earlier chat', turns });
+    svc.use.mockImplementation((k: string) => void (svc.current = k));
+    const first = render(<GeniePage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Earlier chat' }));
+    expect(await screen.findByText('Old answer.')).toBeTruthy();
+    first.unmount(); // another lab's page
+    const second = render(<GeniePage />);
+    expect(await screen.findByText('Old answer.')).toBeTruthy();
+    expect(svc.chat).toHaveBeenCalledTimes(2);
+    svc.space.mockResolvedValueOnce(NORTHWIND);
+    fireEvent.click(screen.getByRole('button', { name: 'Northwind Traders' }));
+    await screen.findByRole('heading', { name: 'Northwind Traders' });
+    expect(svc.chat).toHaveBeenCalledTimes(2); // that chat is the shop's
+    svc.current = 'shop';
+    second.unmount();
+    const third = render(<GeniePage />);
+    expect(await screen.findByText('Old answer.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /New chat/ }));
+    third.unmount();
+    render(<GeniePage />);
+    expect(await screen.findByText('What would you like to know?')).toBeTruthy();
+    expect(svc.chat).toHaveBeenCalledTimes(3); // a new chat was chosen, so nothing is opened
+  });
+
   it('ignores a list of chats that arrives after switching space', async () => {
     svc.use.mockImplementation((k: string) => void (svc.current = k));
     let late: (r: { chats: GenieSpace['chats'] }) => void = () => {};
@@ -384,6 +413,7 @@ describe('the chat', () => {
     { type: 'done', turn: 0, ms: 5000, cost_usd: 0.001 },
   ];
   const props = {
+    editable: true,
     samples: SPACE.samples,
     chats: SPACE.chats,
     onChats: () => {},
@@ -601,6 +631,29 @@ describe('the chat', () => {
     expect(screen.queryByText('Old answer.')).toBeNull();
   });
 
+  it('starts afresh when the chat to open again is gone, and lets New chat win over a slow one', async () => {
+    const old = { question: 'Old?', answer: 'Old answer.', result: null, chart: null, trusted: null, steps: [] };
+    sessionStorage.setItem('genie-chat-shop-andrew', 'c1');
+    svc.chat.mockRejectedValueOnce(new Error('No such chat.'));
+    render(<ChatTab {...props} />);
+    await act(async () => {});
+    expect(screen.queryByText('No such chat.')).toBeNull(); // nobody asked for it just now
+    expect(screen.getByText('What would you like to know?')).toBeTruthy();
+    cleanup();
+    let open: (c: object) => void = () => {};
+    svc.chat.mockImplementationOnce(() => new Promise((r) => (open = r)));
+    render(<ChatTab {...props} />);
+    fireEvent.click(screen.getByRole('button', { name: /New chat/ }));
+    await act(async () => open({ id: 'c1', title: 'Earlier chat', turns: [old] }));
+    expect(screen.queryByText('Old answer.')).toBeNull();
+    let fail: (e: Error) => void = () => {};
+    svc.chat.mockImplementationOnce(() => new Promise((_, no) => (fail = no)));
+    fireEvent.click(screen.getByRole('button', { name: 'Earlier chat' }));
+    fireEvent.click(screen.getByRole('button', { name: /New chat/ }));
+    await act(async () => fail(new Error('Too late.')));
+    expect(screen.queryByText('Too late.')).toBeNull();
+  });
+
   it('keeps the newest line in view until someone scrolls up to read', async () => {
     const held = hanging();
     render(<ChatTab {...props} />);
@@ -713,6 +766,21 @@ describe('the chat', () => {
     fireEvent.click(add);
     expect(await first.findByText('Added as an instruction to the space.')).toBeTruthy();
     expect(svc.addInstruction).toHaveBeenCalledWith('Use line totals.');
+  });
+
+  it('takes a rating from anybody, but offers changes to the space only to whoever may make them', async () => {
+    const turn = { question: 'Q?', answer: 'A.', result: RESULT, chart: null, trusted: null, steps: [] };
+    svc.chat.mockResolvedValue({ id: 'c1', title: 't', turns: [turn] });
+    svc.feedback.mockResolvedValue({});
+    render(<ChatTab {...props} editable={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Earlier chat' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Good answer' }));
+    expect(await screen.findByText('Thanks: marked as a good answer.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Save as trusted query' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add as benchmark' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Wrong answer' }));
+    expect(await screen.findByText('Marked as wrong.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add as instruction' })).toBeNull();
   });
 
   it('shows the pictures and files Genie made, the newer of two with one name', async () => {
@@ -846,6 +914,21 @@ describe('a result', () => {
     expect(add().closest('.gn-result-do')).toBeTruthy();
     expect(add().closest('.gn-result-do')!.contains(kinds)).toBe(false);
     expect(add().compareDocumentPosition(kinds) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // above them
+  });
+
+  it('remembers every kind of chart that was added, not only the last', async () => {
+    const onAdd = vi.fn(async () => true);
+    render(<ResultCard result={RESULT} chart={null} onAdd={onAdd} />);
+    for (const kind of ['Bar', 'Pie']) {
+      fireEvent.click(screen.getByRole('button', { name: kind }));
+      fireEvent.click(screen.getByRole('button', { name: 'Add to dashboard' }));
+      await screen.findByRole('button', { name: 'On the dashboard' });
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Bar' }));
+    expect((screen.getByRole('button', { name: 'On the dashboard' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Line' }));
+    expect(screen.getByRole('button', { name: 'Add to dashboard' })).toBeTruthy();
+    expect(onAdd).toHaveBeenCalledTimes(2);
   });
 
   it('says which period it covers from its rows, whatever the model said', () => {
@@ -1124,6 +1207,23 @@ describe('the space', () => {
     svc.saveSpace.mockRejectedValueOnce(new Error('Only a SELECT query can run.'));
     fireEvent.click(screen.getByRole('button', { name: 'Save the space' }));
     expect(await screen.findByText('Only a SELECT query can run.')).toBeTruthy();
+  });
+
+  it('can be read, and not changed, by those who do not look after it', async () => {
+    const theirs = { ...SPACE, editable: false };
+    const off = (el: HTMLElement) => !!el.closest('fieldset')?.disabled; // the browser then disables what is in it
+    const { unmount } = render(<SpaceTab space={theirs} onSaved={vi.fn()} />);
+    expect(await screen.findByText(/values: placed, delivered/)).toBeTruthy();
+    expect(screen.getByText(/only whoever looks after this space can change it/)).toBeTruthy();
+    expect(off(screen.getByLabelText('Instruction 1'))).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Save the space' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reset to the starting space' })).toBeNull();
+    unmount();
+    render(<BenchmarksTab space={theirs} onSaved={vi.fn()} />);
+    expect(screen.getByText(/only whoever looks after this space can change it/)).toBeTruthy();
+    expect(off(screen.getByLabelText('Benchmark 1 question'))).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Save the benchmarks' })).toBeNull();
+    expect(off(screen.getByRole('button', { name: 'Run the benchmarks' }))).toBe(false); // changes nothing
   });
 
   it('shows the feedback people gave, and works without the tables list', async () => {

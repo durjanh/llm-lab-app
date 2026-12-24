@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { errorText } from '@/lib/format';
 import { modelLabel } from '@/lib/models';
 import { genieService as svc, type GenieBriefing, type GeniePrompt } from '@/services';
+import { Locked } from './Locked';
 import { when } from './retrieved';
 
 /* What the model is told before every question. The rules and the tables are written by code and only shown; the
@@ -9,7 +10,7 @@ import { when } from './retrieved';
 
 const author = (v: GenieBriefing) => (v.model ? `Written by ${modelLabel(v.model)}` : `Edited by ${v.by}`);
 
-export function PromptTab({ model }: { model?: string }) {
+export function PromptTab({ model, editable }: { model?: string; editable: boolean }) {
   const [prompt, setPrompt] = useState<GeniePrompt | null>(null);
   const [text, setText] = useState('');
   const [doing, setDoing] = useState('');
@@ -83,9 +84,11 @@ export function PromptTab({ model }: { model?: string }) {
         them, your instructions from the Space tab, and the briefing below. A new briefing or an edit counts from the
         next question, for everybody using this space.
       </p>
+      {!editable && <Locked />}
       {prompt.stale && (
         <p className="gn-prompt-stale small" role="status">
-          The tables have changed since this briefing was written. Regenerate it, or check it still holds.
+          The tables have changed since this briefing was written.
+          {editable && ' Regenerate it, or check it still holds.'}
         </p>
       )}
       <div className="gn-prompt-head">
@@ -95,9 +98,11 @@ export function PromptTab({ model }: { model?: string }) {
             {author(current)}, {when(current.at)}
           </span>
         )}
-        <button className="btn small" disabled={busy} onClick={regenerate}>
-          {current ? 'Regenerate from the tables' : 'Write it from the tables'}
-        </button>
+        {editable && (
+          <button className="btn small" disabled={busy} onClick={regenerate}>
+            {current ? 'Regenerate from the tables' : 'Write it from the tables'}
+          </button>
+        )}
       </div>
       <textarea
         aria-label="Briefing"
@@ -105,24 +110,29 @@ export function PromptTab({ model }: { model?: string }) {
         maxLength={prompt.max_chars}
         value={text}
         disabled={busy}
-        placeholder="No briefing yet. The model can write one from the tables, or write your own."
+        readOnly={!editable}
+        placeholder={
+          editable ? 'No briefing yet. The model can write one from the tables, or write your own.' : 'No briefing yet.'
+        }
         onChange={(e) => setText(e.target.value)}
       />
-      <div className="gn-prompt-actions">
-        <button
-          className="btn primary"
-          disabled={busy || !edited}
-          onClick={() => void change('Saving…', () => svc.saveBriefing(text, current?.id ?? ''), 'Saved.')}
-        >
-          Save changes
-        </button>
-        <button className="btn" disabled={busy || !edited} onClick={() => setText(current?.text ?? '')}>
-          Undo changes
-        </button>
-        <span className="small" role="status">
-          {doing || said}
-        </span>
-      </div>
+      {editable && (
+        <div className="gn-prompt-actions">
+          <button
+            className="btn primary"
+            disabled={busy || !edited}
+            onClick={() => void change('Saving…', () => svc.saveBriefing(text, current?.id ?? ''), 'Saved.')}
+          >
+            Save changes
+          </button>
+          <button className="btn" disabled={busy || !edited} onClick={() => setText(current?.text ?? '')}>
+            Undo changes
+          </button>
+          <span className="small" role="status">
+            {doing || said}
+          </span>
+        </div>
+      )}
       {error && <p className="small err">{error}</p>}
       {prompt.versions.length > 1 && (
         <>
@@ -135,7 +145,7 @@ export function PromptTab({ model }: { model?: string }) {
                   <span className="small muted">
                     {author(v)}, {when(v.at)}
                   </span>
-                  {i > 0 && (
+                  {editable && i > 0 && (
                     <button
                       className="btn small"
                       disabled={busy || edited}

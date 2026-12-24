@@ -815,6 +815,8 @@
 - **Full-text search**: Postgres's own word search, good at exact names and codes.
 - **Reciprocal rank fusion (RRF)**: combines two ranked lists by adding 1 / (k + rank), so items high in either list rise.
 - **Row-level security**: a database policy that hides rows the reader is not allowed to see, whatever the query.
+- **Diversified search**: choosing results from several topics, so many chunks saying one thing do not fill the whole list.
+- **Maximal marginal relevance (MMR)**: picks results one at a time, each relevant to the question but unlike those already picked.
 
 **Questions they could ask**
 
@@ -822,10 +824,12 @@
   **A:** Vectors find meaning but miss exact terms such as product codes; words find exact terms but miss paraphrases. Fusing both is more reliable than either, and in SQL it is one query.
 - **Q:** How do you stop RAG showing documents a user should not see?
   **A:** Enforce it in the database, not the prompt. Every search runs as an unprivileged role with the reader's groups, and a row-level security policy hides every other chunk. Superusers skip such policies, so searches never run as one.
+- **Q:** The top ten chunks all make the same point. What do you do?
+  **A:** Choose from a larger pool. Topic sampling assigns each chunk to its nearest topic centre and lets other topics add their best chunk if it is close enough to the leader's; MMR does it without topics, by marking down a chunk that is like one already picked. Azure AI Search has topic sampling in preview (`topicGraph`: `none`, `diverse` or `balanced`). Use it for broad questions, and measure it: variety costs similarity, and a question with one answer is better off without it.
 - **Q:** Why record the embedding model on each row?
   **A:** Vectors from two different models cannot be compared, so a change of model means re-embedding.
 
-**What I built:** `tools/vector-db.sh` (pgvector in Docker on `127.0.0.1:5433`), chunking under headings, the local embedding model, three search modes with their plans, and cited answers whose citations code checks.
+**What I built:** `tools/vector-db.sh` (pgvector in Docker on `127.0.0.1:5433`), chunking under headings, the local embedding model, three search modes with their plans, and cited answers whose citations code checks. Diversified search compares plain search, topic sampling and MMR on the same question.
 
 ## MLOps (`/mlops`)
 

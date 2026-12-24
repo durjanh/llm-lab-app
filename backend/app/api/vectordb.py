@@ -91,6 +91,22 @@ def plan_before(body: VectorSearch, service: VectorDbService = Depends(vectordb)
     return service.plan_before(body.collection, body.query.strip(), body.k, body.filters())
 
 
+class Diversify(BaseModel):
+    collection: str = Name
+    query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+    k: int = Field(default=8, ge=1, le=20)
+    reader: str | None = None
+    factor: float = Field(default=0.5, ge=0, le=1)  # topic sampling: how far below the leader another topic may be
+    weight: float = Field(default=0.5, ge=0, le=1)  # MMR: relevance against variety; 1 is relevance only
+    groups: int | None = Field(default=None, ge=2, le=8)  # topics found from the vectors; none: one a document
+
+
+@router.post("/vectordb/diversify")
+def diversify(body: Diversify, service: VectorDbService = Depends(vectordb)) -> dict[str, Any]:
+    """The same question's top k chosen several ways, from the nearest chunks to the most varied."""
+    return service.diversify(body.collection, body.query, body.k, body.reader, body.factor, body.weight, body.groups)
+
+
 class IndexLab(BaseModel):
     collection: str = Name
     k: int = Field(default=5, ge=1, le=20)

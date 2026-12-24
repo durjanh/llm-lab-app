@@ -5,6 +5,7 @@ import { forget, keep, recall } from './storage';
 afterEach(() => {
   vi.restoreAllMocks();
   localStorage.clear();
+  sessionStorage.clear();
 });
 
 describe('choices remembered in this browser', () => {
@@ -14,6 +15,15 @@ describe('choices remembered in this browser', () => {
     expect(recall('k')).toBe('v');
     forget('k');
     expect(recall('k')).toBeNull();
+  });
+
+  it('keeps a value for the visit only, apart from the lasting ones', () => {
+    keep('k', 'lasting');
+    expect(keep('k', 'visit', 'visit')).toBe(true);
+    expect([recall('k'), recall('k', 'visit')]).toEqual(['lasting', 'visit']);
+    expect(sessionStorage.getItem('k')).toBe('visit');
+    forget('k', 'visit');
+    expect([recall('k'), recall('k', 'visit')]).toEqual(['lasting', null]);
   });
 
   it('never throws where the browser will not keep anything, as in private browsing', () => {

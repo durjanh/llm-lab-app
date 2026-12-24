@@ -4,7 +4,8 @@
 # replaces itself. It uses the lab's .env and the backend's own code, and makes no paid calls.
 #
 #   ./tools/vector-samples.sh                     start PostgreSQL and the embedding model, then load every set
-#   ./tools/vector-samples.sh load handbook       load only the sets named (handbook, medassist, restricted, graphrag)
+#   ./tools/vector-samples.sh load handbook       load only the sets named (handbook, medassist, restricted, shop,
+#                                                 tickets, reviews, graphrag)
 #   ./tools/vector-samples.sh list                the sets, and what is already in the database
 #
 # Building the GraphRAG graph from its sample calls a model, so that stays on the /graphrag page (Build).

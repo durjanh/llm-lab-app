@@ -87,6 +87,12 @@ def viz_text(viz: dict[str, Any]) -> str:
     return json.dumps(viz, sort_keys=True)
 
 
+def same_chart(sql: str, viz: dict[str, Any]) -> tuple[str, str]:
+    """What makes two widgets the same: their SQL and how it is drawn. A title is only wording, and a part left empty
+    is the same as one left out."""
+    return sql, viz_text({k: v for k, v in viz.items() if v and k != "title"})
+
+
 class Boards:
     def __init__(self, pool: Pool, schema: str = SCHEMA):
         self.pool, self.schema = pool, check_schema(schema)
@@ -123,10 +129,12 @@ class Boards:
         """A dashboard's widgets, in the order they were added; a shared one says whether this person has `kept` the same
         chart on their own. No condition here keeps people apart: PostgreSQL does."""
         with self._as(person) as conn:
-            return [{**self._entry(r[:-1], person), **({"kept": r[-1]} if shared else {})} for r in conn.execute(
-                f"SELECT {COLUMNS}, EXISTS (SELECT 1 FROM {self.schema}.widgets own WHERE own.space = w.space "
-                "AND NOT own.shared AND own.sql = w.sql AND own.viz = w.viz) "
-                f"FROM {self.schema}.widgets w WHERE space = %s AND shared = %s ORDER BY place", (space, shared))]
+            rows = conn.execute(f"SELECT {COLUMNS} FROM {self.schema}.widgets WHERE space = %s ORDER BY place",
+                                (space,)).fetchall()
+        every = [self._entry(r, person) for r in rows]
+        own = {same_chart(w["sql"], w["viz"]) for w in every if not w["shared"]}
+        return [{**w, **({"kept": same_chart(w["sql"], w["viz"]) in own} if shared else {})}
+                for w in every if w["shared"] == shared]
 
     def widget(self, space: str, person: str, widget_id: str) -> dict[str, Any] | None:
         """One widget this person can see, on either dashboard."""
@@ -150,9 +158,9 @@ class Boards:
             locks.xact_lock(conn, "genie", self.schema, space, "shared" if shared else person)
             have = conn.execute(f"SELECT {COLUMNS} FROM {self.schema}.widgets "
                                 "WHERE space = %s AND shared = %s", (space, shared)).fetchall()
-            for r in have:
-                if r[2] == widget["sql"] and r[3] == viz_text(widget["viz"]):
-                    return self._entry(r, person)
+            for w in (self._entry(r, person) for r in have):
+                if same_chart(w["sql"], w["viz"]) == same_chart(widget["sql"], widget["viz"]):
+                    return w
             if len(have) >= MAX_WIDGETS:
                 raise ApiError(400, "invalid_request", f"This dashboard already has {MAX_WIDGETS} widgets.")
             return self._insert(conn, space, person, shared, widget)

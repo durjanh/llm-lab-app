@@ -5,6 +5,7 @@ import { ChatComposer, type ComposerModel } from '@/components/chat/ChatComposer
 import { CopyButton } from '@/components/CopyButton';
 import { errorText } from '@/lib/format';
 import { isLocalModel } from '@/lib/models';
+import { forget, keep as remember, recall } from '@/lib/storage';
 import {
   genieService as svc,
   type GenieChatInfo,
@@ -140,12 +141,14 @@ function TurnView({
   chatId,
   working,
   onAgain,
+  editable,
 }: {
   turn: GenieTurn;
   index: number;
   chatId: string | null;
   working?: GenieWorking | null; // given while this turn is being answered
   onAgain?: () => void; // asks the question afresh, past the saved answer
+  editable: boolean; // whether an answer may be turned into part of the space
 }) {
   const running = working !== undefined;
   const [rating, setRating] = useState(turn.feedback ?? null);
@@ -238,7 +241,7 @@ function TurnView({
               >
                 <Thumb down />
               </button>
-              {rating === 'up' && sql && (
+              {editable && rating === 'up' && sql && (
                 <>
                   <button
                     className="gn-act"
@@ -264,7 +267,7 @@ function TurnView({
               </span>
             </div>
           )}
-          {rating === 'down' && (
+          {editable && rating === 'down' && (
             <form
               className="gn-correct"
               onSubmit={(e) => {
@@ -303,6 +306,7 @@ export function ChatTab({
   model,
   onModel,
   shown = true,
+  editable,
 }: {
   samples: string[];
   chats: GenieChatInfo[];
@@ -311,7 +315,9 @@ export function ChatTab({
   model: string;
   onModel: (model: string) => void;
   shown?: boolean; // false while another tab is open
+  editable: boolean; // whether this person may change the space
 }) {
+  const [spot] = useState(() => `genie-chat-${svc.current}-${svc.person}`); // where this visit's open chat is noted
   const [chatId, setChatId] = useState<string | null>(null);
   const [turns, setTurns] = useState<GenieTurn[]>([]);
   const [pending, setPending] = useState<GenieTurn | null>(null);
@@ -319,6 +325,7 @@ export function ChatTab({
   const [question, setQuestion] = useState('');
   const [error, setError] = useState('');
   const busy = useRef(false);
+  const opening = useRef(0); // the newest choice of chat: a slower, older one changes nothing
   const abort = useRef<AbortController | null>(null);
   const scroll = useRef<HTMLDivElement>(null);
   const follow = useRef(true); // keep the newest line in view, unless the person has scrolled up to read
@@ -327,19 +334,34 @@ export function ChatTab({
     if (follow.current && scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
   }, [turns, pending, working, error, shown]);
 
-  async function open(id: string) {
+  /** Makes a chat the open one, or none, and notes it, so it is open again after a visit to another page. */
+  function choose(id: string | null) {
+    setChatId(id);
+    if (id) remember(spot, id, 'visit');
+    else forget(spot, 'visit');
+  }
+
+  /** Opens a saved chat. One opened again by the page itself, not a click, may be gone,
+   *  or not saved yet when the page was left as it was answered: that is not worth a message. */
+  async function open(id: string, again = false) {
     if (busy.current) return;
+    const turn = ++opening.current;
     setError('');
     try {
       const c = await svc.chat(id);
-      if (busy.current) return; // a question was asked while it loaded
+      if (turn !== opening.current) return; // another chat, a new one or a question came while it loaded
       follow.current = true;
-      setChatId(c.id);
+      choose(c.id);
       setTurns(c.turns);
     } catch (err) {
-      setError(errorText(err));
+      if (turn === opening.current && !again) setError(errorText(err));
     }
   }
+  useEffect(() => {
+    const last = recall(spot, 'visit');
+    if (last) void open(last, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on coming to the page
+  }, [spot]);
 
   async function remove(id: string) {
     try {
@@ -353,7 +375,8 @@ export function ChatTab({
 
   function newChat() {
     if (busy.current) return;
-    setChatId(null);
+    opening.current++;
+    choose(null);
     setTurns([]);
     setError('');
   }
@@ -363,6 +386,7 @@ export function ChatTab({
     const q = text.trim();
     if (!q || busy.current) return false;
     busy.current = true;
+    opening.current++;
     follow.current = true;
     setError('');
     void answer(q, fresh);
@@ -383,7 +407,7 @@ export function ChatTab({
         (e) => {
           if (e.type === 'chat') {
             id = e.chat_id;
-            setChatId(e.chat_id);
+            choose(e.chat_id);
           } else if (e.type === 'working') {
             setWorking(e);
           } else if (e.type === 'error') {
@@ -469,11 +493,14 @@ export function ChatTab({
               turn={t}
               index={i}
               chatId={chatId}
+              editable={editable}
               // only for the last answer: further up, "show that as a pie" meant something else
               onAgain={pending || i < turns.length - 1 ? undefined : () => ask(t.question, true)}
             />
           ))}
-          {pending && <TurnView turn={pending} index={turns.length} chatId={null} working={working} />}
+          {pending && (
+            <TurnView turn={pending} index={turns.length} chatId={null} editable={editable} working={working} />
+          )}
           {error && (
             <p className="small err gn-error" role="alert">
               {error}

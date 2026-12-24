@@ -44,6 +44,32 @@ describe('course data', () => {
   });
 });
 
+describe('the well-known AI channels on YouTube', () => {
+  it.each([
+    'Khan Academy',
+    'freeCodeCamp',
+    'StatQuest with Josh Starmer',
+    'Data School',
+    'codebasics',
+    'sentdex',
+    'Krish Naik',
+    'Yannic Kilcher',
+    'deeplizard',
+    'Aladdin Persson',
+    'AssemblyAI',
+    'Sam Witteveen',
+    'Prompt Engineering',
+    'LangChain',
+    'LlamaIndex',
+    'Weights & Biases',
+    'Arize AI',
+    'Hugging Face',
+    'DeepLearning.AI',
+  ])('has a playlist from %s', (provider) => {
+    expect(COURSES.some((c) => c.provider === provider && c.url.includes('youtube.com/playlist?list='))).toBe(true);
+  });
+});
+
 describe('search and filters', () => {
   it('matches every word anywhere, in any order, ignoring case', () => {
     const c = course({});

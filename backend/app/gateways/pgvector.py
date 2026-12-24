@@ -115,6 +115,8 @@ class VectorStore(Protocol):
     def remove(self, model: str, dims: int, collection: str, source: str | None) -> int: ...
     def search(self, model: str, dims: int, collection: str, text: str, vector: list[float],
                k: int, groups: list[str] | None = None, filters: Filters = Filters()) -> dict[str, Any]: ...
+    def candidates(self, model: str, dims: int, collection: str, vector: list[float], n: int,
+                   groups: list[str] | None = None) -> list[dict[str, Any]]: ...
     def plan_before(self, model: str, dims: int, collection: str, vector: list[float], k: int,
                     filters: Filters = Filters()) -> str | None: ...
     def build_half_index(self, dims: int) -> dict[str, Any]: ...
@@ -237,6 +239,16 @@ FROM {t}
 WHERE model = %(model)s AND collection = %(collection)s{filters.sql()}
 ORDER BY embedding {operator} %(vector)s::vector                    -- {DISTANCES[operator]}
 LIMIT %(k)s"""
+
+
+def candidates_sql(dims: int) -> str:
+    """The pool diversified search picks from: the n nearest chunks, each with its vector."""
+    return f"""SELECT source, chunk, content, embedding::text AS vector,
+       1 - (embedding <=> %(vector)s::vector) AS similarity
+FROM {table(dims)}
+WHERE model = %(model)s AND collection = %(collection)s
+ORDER BY embedding <=> %(vector)s::vector
+LIMIT %(n)s"""
 
 
 def keyword_sql(dims: int, filters: Filters = Filters()) -> str:
@@ -411,6 +423,40 @@ class PgVector:
                                    (model, collection, source))
             return cur.rowcount
 
+    @staticmethod
+    def _reach(conn: Any, rows: int) -> None:
+        """Lets the HNSW index return this many rows, to the end of the transaction. An index scan stops at ef_search
+        rows (40 unless set, 1,000 at most), and the WHERE clause then removes some. pgvector 0.8 can keep walking the
+        graph until enough rows match; older versions have no such setting, and a savepoint keeps that failure from
+        ending the transaction."""
+        conn.execute("SELECT set_config('hnsw.ef_search', %s, true)", (str(min(max(rows, 40), 1000)),))
+        try:
+            with conn.transaction():
+                conn.execute("SET LOCAL hnsw.iterative_scan = strict_order")
+        except Exception:
+            pass
+
+    @staticmethod
+    def _read_as(conn: Any, groups: list[str] | None) -> None:
+        """To the end of the transaction, this connection reads as someone in these groups: an unprivileged role, so
+        the row-level security policy applies. With None it stays the trusted server, which sees everything."""
+        if groups is not None:
+            conn.execute("SET LOCAL ROLE vector_reader")
+            conn.execute("SELECT set_config('app.groups', %s, true)", (",".join(groups),))
+
+    def candidates(self, model: str, dims: int, collection: str, vector: list[float], n: int,
+                   groups: list[str] | None = None) -> list[dict[str, Any]]:
+        """The n chunks nearest the vector, nearest first, each with its own vector, read as someone in these groups."""
+        with self._connect() as conn:
+            self._ensure(conn, dims)
+            with conn.transaction():
+                self._reach(conn, n)
+                self._read_as(conn, groups)
+                rows = conn.execute(candidates_sql(dims), {"vector": literal(vector), "model": model,
+                                                           "collection": collection, "n": n}).fetchall()
+        return [{"source": source, "chunk": place, "content": content, "vector": json.loads(own),
+                 "similarity": float(similarity)} for source, place, content, own, similarity in rows]
+
     def search(self, model: str, dims: int, collection: str, text: str, vector: list[float],
                k: int, groups: list[str] | None = None, filters: Filters = Filters()) -> dict[str, Any]:
         """The top k chunks three ways (by meaning, by words, and both fused), each with its SQL and time, and plans
@@ -424,20 +470,10 @@ class PgVector:
         with self._connect() as conn:
             self._ensure(conn, dims)
             with conn.transaction():
-                # pgvector 0.8: with a WHERE clause, keep walking the HNSW graph until k rows match, not just 40.
-                # Older pgvector has no such setting: a savepoint keeps that failure from ending the transaction.
-                try:
-                    with conn.transaction():
-                        conn.execute("SET LOCAL hnsw.iterative_scan = strict_order")
-                except Exception:
-                    pass
+                self._reach(conn, params["pool"])
                 count = f"SELECT count(*) FROM {table(dims)} WHERE model = %(model)s AND collection = %(collection)s"
                 total = conn.execute(count, params).fetchone()[0]
-                if groups is not None:
-                    # From here to the end of the transaction, this connection reads as the user: an unprivileged
-                    # role, so the policy applies, with the user's groups.
-                    conn.execute("SET LOCAL ROLE vector_reader")
-                    conn.execute("SELECT set_config('app.groups', %s, true)", (",".join(groups),))
+                self._read_as(conn, groups)
                 out["visible"] = conn.execute(count, params).fetchone()[0]
                 out["hidden"] = total - out["visible"]
                 for name, sql in (("semantic", semantic_sql(dims, filters)), ("keyword", keyword_sql(dims, filters)),

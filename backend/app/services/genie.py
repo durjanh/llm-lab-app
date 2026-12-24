@@ -376,6 +376,15 @@ class GenieService:
         sp, p = self.spaces[key], person(who)
         return replace(sp, db=sp.db.reading_as(p.key), person=p)
 
+    def _to_change(self, key: str, who: str) -> Space:
+        """The space, for somebody changing it. What it says goes into the prompt of everybody's questions, so only its
+        curator may. The methods that use this have no default person, so a caller that forgets
+        to say who it is for gets an error, not the curator's rights."""
+        sp = self._space(key, who)
+        if not sp.person.curator:
+            raise ApiError(403, "not_allowed", "Only whoever looks after this space can change it.")
+        return sp
+
     # ----- the space -----
     def status(self, key: str) -> dict[str, Any]:
         """Whether the space's views exist, and what to run if not."""
@@ -394,7 +403,7 @@ class GenieService:
         if not sp.person.curator:  # what others asked, and the SQL it ran, is theirs
             space["feedback"] = [f for f in space["feedback"] if owner(f) == who]
         return {**space, "key": key, "views": list(sp.defn.views), "status": self.status(key),
-                "chats": sp.store.chats(who), "person": who,
+                "chats": sp.store.chats(who), "person": who, "editable": sp.person.curator,
                 "people": [{"key": p.key, "name": p.name, "title": p.title, "sees": p.sees[key]}
                            for p in PEOPLE.values()],
                 "spaces": [{"key": k, "title": v.store.space()["title"]} for k, v in self.spaces.items()]}
@@ -427,16 +436,17 @@ class GenieService:
                 made["documents_error"] = exc.message
         return made
 
-    def save_space(self, edits: dict[str, Any], key: str, who: str = ANDREW.key) -> dict[str, Any]:
+    def save_space(self, edits: dict[str, Any], key: str, who: str) -> dict[str, Any]:
         """The author's edits to the space; trusted queries and benchmarks keep only SQL that passes the checks."""
+        sp = self._to_change(key, who)
         for kind in ("trusted", "benchmarks"):
             for item in edits.get(kind) or []:
                 item["sql"] = self.check_space_sql(item["sql"])
-        self._space(key, who).store.save_space(edits)  # who first: nothing changes for somebody unknown
+        sp.store.save_space(edits)
         return self.space(key, who)
 
-    def reset_space(self, key: str, who: str = ANDREW.key) -> dict[str, Any]:
-        self._space(key, who).store.reset_space()
+    def reset_space(self, key: str, who: str) -> dict[str, Any]:
+        self._to_change(key, who).store.reset_space()
         return self.space(key, who)
 
     def check_space_sql(self, sql: str) -> str:
@@ -578,26 +588,28 @@ class GenieService:
         except GenieSqlError as exc:
             raise ApiError(409, "not_set_up", str(exc)) from exc
 
-    def save_briefing(self, text: str, base: str, key: str, who: str = ANDREW.key) -> dict[str, Any]:
-        """A person's own wording, as the newest version."""
-        sp = self._space(key, who)
+    def save_briefing(self, text: str, base: str, key: str, who: str) -> dict[str, Any]:
+        """The curator's own wording, as the newest version."""
+        sp = self._to_change(key, who)
         sp.store.briefings.add(text.strip(), sp.person.name, genie_prompt.fingerprint(self._described(sp)), base=base)
         return self.prompt(key, who)
 
-    def restore_briefing(self, version_id: str, key: str, who: str = ANDREW.key) -> dict[str, Any]:
-        self._space(key, who).store.briefings.restore(version_id)
+    def restore_briefing(self, version_id: str, key: str, who: str) -> dict[str, Any]:
+        self._to_change(key, who).store.briefings.restore(version_id)
         return self.prompt(key, who)
 
-    def write_briefing(self, model: str | None, key: str, who: str = ANDREW.key) -> Iterator[str]:
+    def write_briefing(self, model: str | None, key: str, who: str) -> Iterator[str]:
         """Reads the tables again from the database and has the model write the briefing. It becomes the current one;
         the one before it is kept. A refused or cut-off reply changes nothing."""
-        sp = self._space(key, who)
+        sp = self._to_change(key, who)
         model = model or DEFAULT_MODEL
 
         def work(run: Run) -> None:
             run.publish({"type": "working", "kind": "tool", "label": "Reading the tables", "detail": "from the database"})
             described = self._described(sp, fresh=True)
             with self._in_line(run):
+                if run.cancelled.is_set():  # while it waited: nobody is there to read it, so it is not paid for
+                    return
                 run.publish({"type": "working", "kind": "model", "label": "Writing the briefing", "detail": model})
                 try:
                     r = self.claude.create(model=model, max_tokens=MAX_TOKENS, system=genie_prompt.DRAFT_SYSTEM, messages=[
@@ -1017,13 +1029,14 @@ class GenieService:
                                   "question": t["question"], "sql": (t.get("result") or {}).get("sql")})
         return {"turn": turn, "feedback": rating}
 
-    def add_to_space(self, kind: str, item: dict[str, Any], key: str) -> dict[str, Any]:
+    def add_to_space(self, kind: str, item: dict[str, Any], key: str, who: str) -> dict[str, Any]:
         """An instruction, trusted query or benchmark, usually from feedback on an answer."""
+        sp = self._to_change(key, who)
         if kind in ("trusted", "benchmarks"):
             item = {**item, "sql": self.check_space_sql(item["sql"])}
         if kind == "instructions":
             item = {**item, "source": "feedback"}
-        return self._space(key).store.add(kind, item)
+        return sp.store.add(kind, item)
 
     # ----- the dashboard -----
     @staticmethod
@@ -1095,7 +1108,7 @@ class GenieService:
         self.boards.remove(key, who, widget_id)
         return self.dashboard(key, who, shared)
 
-    def reset_dashboard(self, key: str, who: str = ANDREW.key) -> dict[str, Any]:
+    def reset_dashboard(self, key: str, who: str) -> dict[str, Any]:
         """The shared dashboard back to its starting widgets, by whoever looks after it."""
         sp = self._board(key, who)
         self.boards.reset(key, who, sp.defn.dashboard["widgets"])

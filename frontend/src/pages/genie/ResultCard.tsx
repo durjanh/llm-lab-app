@@ -62,11 +62,12 @@ export function ResultCard({
   onAdd?: (viz: Viz) => Promise<boolean>; // keeps it on the dashboard as it is shown; whether it was added
 }) {
   const [kind, setKind] = useState<Viz['kind'] | null>(null);
-  const [added, setAdded] = useState<Viz['kind'] | null>(null);
+  const [added, setAdded] = useState<Viz['kind'][]>([]);
   const [adding, setAdding] = useState(false);
   const rows = `${result.row_count} row${result.row_count === 1 ? '' : 's'}`;
   const columns = `${result.columns.length} column${result.columns.length === 1 ? '' : 's'}`;
   const shown = vizFor(kind ?? chart?.kind ?? 'table', result, chart);
+  const kept = added.includes(shown.kind);
   const covers = shown.kind === 'number' ? '' : period(result, chart?.x);
   return (
     <div className="gn-result">
@@ -83,16 +84,16 @@ export function ResultCard({
         <span className="gn-result-do">
           {onAdd && (
             <button
-              className={`btn small gn-star${added === shown.kind ? ' on' : ''}`}
-              disabled={adding || added === shown.kind}
+              className={`btn small gn-star${kept ? ' on' : ''}`}
+              disabled={adding || kept}
               onClick={async () => {
                 setAdding(true);
-                if (await onAdd(shown)) setAdded(shown.kind);
+                if (await onAdd(shown)) setAdded((all) => [...all, shown.kind]);
                 setAdding(false);
               }}
             >
               <Star size={14} />
-              {added === shown.kind ? 'On the dashboard' : 'Add to dashboard'}
+              {kept ? 'On the dashboard' : 'Add to dashboard'}
             </button>
           )}
           <button
